@@ -79,7 +79,10 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
    docker build --platform linux/amd64 -t swarm-ref . && \
    docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml
    ```
-   Send back the whole printed block, from `# CAL-PSTAGE-1` to the `c_LLR` lines. The same block appears in the CI log of the `main` job, step "Calibration entries on the reference platform", after you push. I then replace the two entries in `configs/engineering_v0.toml`, and the CI re-run must be green.
+   Send back the whole printed block, from `# CAL-PSTAGE-1` to the `c_LLR` lines. The same block appears in the CI log of the job **`reference-platform (main)`**, step **`REFERENCE CALIBRATION BLOCK`**, between the lines `----- BEGIN CALIBRATION BLOCK` and `----- END CALIBRATION BLOCK -----`, after you push. I then replace the two entries in `configs/engineering_v0.toml`, and the CI re-run must be green. The job fails if:
+   - the container does not declare the reference platform;
+   - the block is incomplete;
+   - any test is skipped, deselected or fails.
 1. **Container and CI (A1, A2, A8, A13, A15, T1.1, T1.2, D-4, D-5, D-7).** Nothing since your commit `e544c93` is committed. That includes `code/Dockerfile`, which the CI `main` job needs. In your terminal:
    ```bash
    cd ~/Desktop/swarm && git add -A && git status        # check the list: no .venv, no logs

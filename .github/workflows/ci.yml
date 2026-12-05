@@ -23,15 +23,36 @@ jobs:
       - run: python3 -I .claude/hooks/guard.py --selftest
       - run: cmp .claude/hooks/guard.py .claude/hooks/guard.known_good.py
   main:
+    name: reference-platform (main)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash  # GitHub runs this as bash -eo pipefail: any failing command, also inside a pipe, fails the step
     steps:
       - uses: actions/checkout@v4
       - name: Build the reference container
         run: docker build --platform linux/amd64 -t swarm-ref code
-      - name: Calibration entries on the reference platform (P entries are frozen from this output, DECISION_LOG 33)
-        run: docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml
-      - name: Full test suite inside the container
-        run: docker run --rm --platform linux/amd64 swarm-ref
+      - name: Check that the container is the reference platform
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -c "import os, sys; v = os.environ.get('SWARMSIM_REFERENCE_PLATFORM'); print('SWARMSIM_REFERENCE_PLATFORM =', v); sys.exit(0 if v == '1' else 1)"
+      - name: REFERENCE CALIBRATION BLOCK
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml > calibration_block.toml
+          echo "----- BEGIN CALIBRATION BLOCK (python -m swarmsim.calibration configs/engineering_v0.toml) -----"
+          cat calibration_block.toml
+          echo "----- END CALIBRATION BLOCK -----"
+          grep -q '^# CAL-PSTAGE-1' calibration_block.toml
+          grep -q '^\[MULTI_AGENT_VERIFICATION.p_stage\]' calibration_block.toml
+          grep -q '^\[MULTI_AGENT_VERIFICATION.c_LLR\]' calibration_block.toml
+      - name: Full test suite inside the container (exact-match assertions active, no skips allowed)
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests | tee pytest.log
+          last=$(tail -n 1 pytest.log)
+          case "$last" in
+            *skipped*|*xfailed*|*xpassed*|*deselected*|*error*|*failed*|*"no tests ran"*)
+              echo "::error::the suite must run every test with none skipped: $last"; exit 1 ;;
+          esac
+          grep -Eq '^[0-9]+ passed' <<< "$last" || { echo "::error::unexpected pytest summary: $last"; exit 1; }
       - name: Determinism in the container (ENVIRONMENT_PLAN §5.4)
         run: |
           d() { docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run \
