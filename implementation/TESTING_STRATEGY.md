@@ -1,0 +1,132 @@
+# Testing Strategy
+
+**Status:** [PROPOSED]. This file specifies the testing architecture. The label-by-label oracles, the defect regression rows and the scenario catalogue are in [TEST_PLAN](TEST_PLAN.md). *Update 2026-12-05:* MS0 is recorded (DECISION_LOG 23); P1 test code exists in `code/tests/` (373 tests pass on the development machine, Python 3.11, 3.13 and 3.14, [code/README](../code/README.md) §3). Everything below remains the specification.
+
+## 1. Test Levels
+
+| Level | Scope | Examples | Runs in |
+|---|---|---|---|
+| Unit | Single equation or function | RW-3 counts unique coverage correctly; TR-1 bounds; JS divergence on known distributions; SPRT thresholds from α_err, β_err | every commit |
+| Property-based | Invariants over random inputs (Hypothesis) | CRDT merge commutative/associative/idempotent; replicas equal after full anti-entropy under random partitions; no two contradictory DECIDEs under random partitions; CBBA conflict-free on connected graphs; ω ∈ [0,1] always; safety messages never compressed | every commit (bounded example budget), nightly (large budget) |
+| Mechanism sanity | Mechanism on a synthetic problem | LinUCB on linear synthetic data (regret flattens); TD on a small known MDP; naming game with 3 agents converges on shared words for frequent meanings | every commit (short), nightly (full) |
+| Integration | Module combinations | Detection → evidence sharing → verification → team status; failure → reallocation; partition → reconnection | nightly, and before a phase gate |
+| System / scenario | Full missions | Scenario catalogue (TEST_PLAN §4) per map family and comm condition | before a phase gate |
+| Soak | Long runs | Memory bounds, no invariant violations, no unbounded growth | weekly, and before the P9 gate |
+| Fault injection | Adversity on purpose | §4 below; TEST_PLAN §4 scenarios with faults | nightly |
+| Statistical acceptance | Pre-registered population tests | MAV-8 rule for M-FPR and M-FRR (P8); H1–H7 analyses (P10) | once per gate, on held-out data |
+| Regression | Fixed seeds and audited defects | Metric values unchanged unless intended; one test per audit defect (TEST_PLAN §3) | every commit |
+| Reproducibility | Bit-identical re-runs on the reference container (same build and platform, [ENVIRONMENT_PLAN](ENVIRONMENT_PLAN.md) §5) | [REPRODUCIBILITY](../experiments/REPRODUCIBILITY.md) §5 | every commit (short run), each gate (10 % re-run) |
+
+## 2. Invariant Catalogue (asserted at runtime in debug builds)
+
+1. Independence (I1)–(I3).
+2. Bounds: α_i, ω, T, ς, η, D, q̂ in their domains.
+3. Every target hypothesis has exactly one state.
+4. Unverified never transitions to Rejected without new evidence.
+5. Quorum required for every DECIDE.
+6. No message of a safety type contains private symbols.
+7. Memory sizes ≤ capacities.
+8. Monitoring outputs are never read by decision modules (static import check).
+9. No pheromone-like state (static review checklist item).
+10. Bandit matrices satisfy A ⪰ λ_A I (CB-4) [PROPOSED].
+11. Vector clocks are contiguous: vc_i[j] = s implies all of j's updates 1…s are in the G-Set ([PRIVATE_SHARED_KNOWLEDGE](../mathematical_model/PRIVATE_SHARED_KNOWLEDGE.md) §3) [PROPOSED].
+12. Beliefs equal the recomputation over unique evidence ids (MAV-1); an incremental shortcut never diverges from it [PROPOSED].
+13. Every quantity that enters a comparison carries a unit tag, and both sides of the comparison carry the same tag (§5.4) [PROPOSED].
+
+## 3. Test Architecture [PROPOSED]
+
+### 3.1 Directory layout
+
+*Rewritten 2026-12-05 to the folders that exist (owner decision D5, option B; [DECISION_LOG](../DECISION_LOG.md) entry 27).* The test tree is `code/tests/`, beside the source tree `code/src/swarmsim/`. It has five areas:
+- **unit**: one file per simulator module group, holding the oracle tests of TEST_PLAN §2 for the labels that the module implements;
+- **integration**: the Phase 1 acceptance tests that run module chains and whole episodes;
+- **regression**: one test per audit defect, named by its audit identifier (for example `test_e2_…`, `test_d9_…`), so a search for the identifier finds the test;
+- **validation**: tests against independent oracles (exact geometry, exact rational arithmetic, theory-based statistical bounds) and of the experiment tooling; written by the developer, so not independent QA;
+- **qa_independent**: the provisional QA suite with its design, signatures and report (`QA_REPORT.md`).
+
+**Required from Phase 5 onward:** a **property** area with property-based tests written with the Hypothesis package (in the research lock), grouped by invariant family (CRDT and vector clocks, consensus safety under random network partitions, domain bounds, communication safety). The Phase 5 and Phase 7 gates (§7) depend on it. The other areas planned earlier (sanity problems for the learners, a scenario catalogue as data, the statistical acceptance procedure of MAV-8, and read-only fixtures, §3.2) are added when the phase that first needs them starts.
+
+Each test module carries a phase marker (`pytest.mark.gate`, the phase that first gates on it). Level and label markers are present only on some tests; they must be added before the coverage report of §6 can be generated from them.
+
+### 3.2 Fixtures and test data
+
+| Fixture family | Content | Ground truth available |
+|---|---|---|
+| Synthetic bandit instances | Linear contextual bandits with known θ* per arm, fixed context sequences, a stationary and a switching variant | optimal arm per step, hence per-step regret |
+| Synthetic MDP / SMDP instances | Small chains and grids with known transitions and rewards; options with known durations τ_u | exact Q under a fixed policy (linear solve) |
+| Synthetic evidence streams | Stage scores drawn from known class-conditional densities (for example equal-variance Gaussians), so LLR_e has a closed form | true class per item; exact LLR |
+| Scripted maps | Small hand-built maps with known reachable-cell count, known unique-coverage events, known loop closures | exact ΔCov, ΔCov_i^uniq, pose-graph ground truth |
+| Decoy placements | Placement files with a known decoy set 𝒟^dec and real-target set, several decoys per episode (m̄) | FP_g per decoy, X, n_dec |
+| Calibration datasets | Simulated detector scores labelled real/decoy, split into calibration, pilot and held-out parts by seed | held-out part used only by the MAV-8 test |
+| Fault schedules | Timed partitions, packet-loss profiles, robot failures, corrupted-evidence injections | which robot is faulty, when, and how |
+| Lexicon fixtures | Scripted dialogues with a known intended meaning per utterance, version changes, unknown words | intended z per message |
+
+The calibration, pilot and held-out partitions are fixed by seed lists in the config, so no fixture used to fit a parameter (c_LLR, likelihood tables, pilot design point p_1) is ever reused for its acceptance test (§13.1 of [MULTI_AGENT_VERIFICATION](../mathematical_model/MULTI_AGENT_VERIFICATION.md#131-p8-acceptance-criterion-for-the-error-rates-resolves-g-2-proposed-supervisor)).
+
+### 3.3 Determinism and seeding
+
+- Every test derives its random streams from one master seed per test, as in [REPRODUCIBILITY](../experiments/REPRODUCIBILITY.md): one named stream per stochastic element, so adding a draw in one stream never shifts another.
+- The default CI run uses a fixed seed list, so every test is deterministic and a failure is always reproducible from its (commit, config hash, seed).
+- A nightly job re-runs the property, sanity and Monte-Carlo tests with fresh seeds. A failing fresh seed is added to the fixed list as a regression example.
+- Property-based tests store their shrunk counterexamples in the fixtures area, so a found failure becomes a permanent example.
+- Tests never depend on wall-clock time. Simulated time is injected.
+- Each robot instance is checked for hidden shared state by running the same seed with the robots in one process and in separate processes; the logs must be identical (roadmap P2 risk).
+
+## 4. Fault and Adversity Tests
+
+Packet loss sweeps, partitions at protocol-critical moments (mid-negotiation, mid-anti-entropy), robot failure during a meeting, a faulty peer with corrupted evidence or degraded strategies, map loop-closure jumps, clock offsets inside and outside the bound δ_clk, reordered and duplicated relayed messages, long silences for the failure detector. The concrete scenarios and their expected observables are TEST_PLAN §4.
+
+**Fault end times (D9, [DECISION_LOG](../DECISION_LOG.md) entry 27).** Every fault in a schedule may carry an end time; without one it is permanent. A "dead" robot failure with an end time revives the robot at that time (if its battery is not empty): it moves and communicates again, and its controller resumes with the map and path it held before. This realises the intermittent failure of the fault-injection study (FAILURE_RECOVERY §9, ABLATION_STUDIES). Regression test: `test_d9_dead_fault_with_end_time_revives_the_robot` in `code/tests/regression/test_audit_defects.py`.
+
+## 5. Oracles and Tolerances [PROPOSED]
+
+No tolerance in the test plan is a free number. Each one is derived by one of the rules below, and each test states which rule it uses.
+
+### 5.1 Exact and closed-form values (floating point)
+
+- Expected values are computed exactly first (rationals, such as RW-6's λ^ROC = 137/300, 77/300, …), then compared with the float64 result.
+- Tolerance: |x − x*| ≤ γ_k · Σ|terms|, with γ_k = k·u/(1 − k·u), u = 2⁻⁵³ the float64 unit roundoff and k the number of floating-point operations on the longest evaluation path of the expression under test. This is the standard worst-case forward-error bound for k rounded operations. k is counted from the formula, not tuned.
+- Pure domain and logic checks (ω ∈ [0,1], quorum counts, state transitions, vector-clock values) use exact comparisons, with no tolerance.
+- Matrix bounds (A ⪰ λ_A I) are checked through the smallest eigenvalue: λ_min(A) ≥ λ_A − d·u·‖A‖₂, with d the matrix dimension. A backward-stable symmetric eigensolver has error of order u·‖A‖₂; the factor d is the convention adopted here and is stated in the test.
+- Functions evaluated by a library special-function routine (erfc, log-erfc, Beta quantile) are compared with the routine's documented accuracy, quoted in the test, or with an independent closed form (TEST_PLAN §2 gives these cases).
+
+### 5.2 Statistical oracles
+
+- **Level.** Statistical unit and sanity tests use a = 0.05, the significance level of [STATISTICAL_ANALYSIS](../experiments/STATISTICAL_ANALYSIS.md) and of MAV §13.1. In the nightly fresh-seed run, the statistical tests of one module form a family and are Holm-corrected [Holm1979], as in STATISTICAL_ANALYSIS.
+- **Direction.** A test that a rate does not exceed a theoretical bound b (for example the Ville bound) fails only if the one-sided Clopper–Pearson *lower* bound at level a [ClopperPearson1934] exceeds b. So the test fails only on significant evidence of a violation, and a correct implementation fails with probability ≤ a per fresh seed.
+- **Sample size.** The number of Monte-Carlo replicates M is the smallest M for which a true rate of 2b is detected with power ≥ 0.8, found by the same exact binomial search as the MAV §13.1 table. The power 0.8 is the convention of STATISTICAL_ANALYSIS. The factor 2 is the smallest violation the test is required to catch; it is a stated design choice of the test, reported with the result.
+- **Power check (mutation).** Each such test has a negative control: a deliberately broken variant (for example LLR inflated by an overconfident c_LLR) that the test must flag. A test that cannot flag its control is not accepted.
+- **Distribution checks** (channel loss, sensor emulator) use an exact binomial test for rates and a one-sample Kolmogorov–Smirnov test for continuous distributions, two-sided at level a.
+
+### 5.3 Metamorphic relations and boundary guards
+
+Where no closed form exists, a test asserts a relation between two runs (for example "changing λ_0 does not change any SPRT decision", MAV-7) or the behaviour at a domain edge (for example "Z_j(w) = 0 gives ẑ = ∅", EC-2). These need no tolerance beyond §5.1.
+
+### 5.4 Dimensional tags
+
+Every quantity that is compared or summed in a decision rule carries a unit tag in debug builds: reward (amount), reward rate (per primitive step), count, nats, metres, probability, dimensionless. Arithmetic propagates the tags; a comparison or sum of mismatched tags raises an error. This makes the unit defects of audit A18 (#4–#8, #12) and A19 (#5, #6) a test failure rather than a review finding.
+
+## 6. Coverage Rule
+
+- Every one of the 83 labels of [MATHEMATICAL_MODEL_REPORT](../reports/MATHEMATICAL_MODEL_REPORT.md) has at least one oracle test (TEST_PLAN §2). A new or changed label is not merged until its row exists.
+- Every defect listed in [CONSISTENCY_AUDIT](../reports/CONSISTENCY_AUDIT.md) §9 has a regression test (TEST_PLAN §3).
+- Line or branch coverage is reported but is not a gate; label and defect coverage are.
+
+## 7. CI Gating per Phase [PROPOSED]
+
+A phase is complete only when its tests pass in CI ([IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md)). Gates are cumulative: a later phase re-runs all earlier gates.
+
+| Phase | Gate adds |
+|---|---|
+| P0 | `tools/doccheck.py` exits 0; consistency audit |
+| P1 | determinism and reproducibility tests; channel and sensor distribution checks (§5.2); MAV-2a stage-score emulator unit tests; logging-schema tests |
+| P2 | II-1 hash test; SF-1/SF-3 update-order and read-set test; write-access audit; process-isolation test; invariants 1–3 |
+| P3 | CS-1, CS-2, CS-3 tests; CBBA conflict-freedom property; RL-4 common-shift test; M-MAPC (a) on nominal scenario |
+| P4 | RW, CB, RL, HL, BD oracle rows (SE rows gate at P7 with M20); synthetic bandit and MDP sanity; dimensional-tag checks of RW, BD; pilots completed per [PILOT_PROTOCOLS](../experiments/PILOT_PROTOCOLS.md): P-2 Stage A, P-3 Stage 0, and P-1 as the last P4 task |
+| P5 | TR, KS, NC, MP, CR, MO oracle rows; NC-2 partition safety property; faulty-peer trust test; budget compliance |
+| P6 | EC, VM, SC oracle rows; safety-type non-compression property; historical decoding after version change |
+| P7 | CRDT convergence and vector-clock properties; relay-loop no-double-counting; MM, KR, KT, SI rows; compaction tests |
+| P8 | MAV and FR oracle rows; Ville Monte-Carlo test; MAV-8 equivalence test; pilot P-6 passed, then pilot P-4 completed (it fixes the pre-registered n_dec); only then the MAV-8 acceptance test on held-out data |
+| P9 | full scenario catalogue; soak run with zero invariant violations; full regression suite |
+| P10 | analysis-script tests on synthetic data with known effects; independent 10 % re-run |
+| P11 | launch tests; scenario subset in Gazebo; message-interface conformance |

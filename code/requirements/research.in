@@ -1,0 +1,10 @@
+# Research input list (ENVIRONMENT_PLAN §4): runtime plus the test and analysis packages.
+# Compile with:  pip-compile --generate-hashes -o research.lock research.in
+# Compiled 2026-12-05 with pip-tools 7.7.0 on CPython 3.14.0, macOS arm64 (DECISION_LOG 28).
+-r runtime.in
+pytest
+hypothesis
+threadpoolctl
+statsmodels
+pandas
+matplotlib

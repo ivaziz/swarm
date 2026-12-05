@@ -1,0 +1,237 @@
+# Final Scientific Quality Audit
+
+**Date:** 2026-11-18 · **Scope:** the whole repository · **Method:** (a) automated checks (links, forbidden terms, diagram syntax), (b) manual review of every mathematical file against NOTATION and INTEGRATED_MODEL, (c) review of the ten interaction pairs named in the project directive.
+
+## 1. Automated Checks
+
+| Check | Result |
+|---|---|
+| Relative Markdown links resolve | All resolve after the report files were created. The only broken links found pointed to report files not yet written at check time. |
+| ACO / pheromone terms appear only in allowed contexts (constraints, predecessor assessment, related work, baseline B5, audit/test checklists) | Pass. Occurrences are confined to DESIGN_DECISIONS, PROJECT_REQUIREMENTS, README, DECISION_LOG, RESEARCH_PROGRESS_LOG, research/PREDECESSOR_ACO_ASSESSMENT, research/RELATED_WORK_COMPARISON, experiments/BASELINE_COMPARISONS, INTEGRATED_MODEL §5 (negative check), TESTING_STRATEGY (invariant 9), RISK_REGISTER (R13). |
+| Mermaid syntax hazards (semicolons inside sequence messages break parsing) | 12 occurrences found and fixed |
+| No implementation code | Pass. Only equations, pseudocode, Mermaid and interface tables. |
+
+## 2. Defects Found and Fixed During the Audit
+
+| # | Defect class | Finding | Fix |
+|---|---|---|---|
+| A1 | Contradictory equations | TR-6 was written as an *incremental* belief update, while MAV-1 *recomputes* beliefs over unique evidence. Applied incrementally, TR-6 would double count relayed evidence. | TR-6 restated as a per-evidence contribution inside the MAV-1 recomputation |
+| A2 | Duplicate module responsibility | M13 (consensus) was described as providing CBBA consensus, which M22 (allocation) also owned | CBBA consensus assigned solely to M22. M13 handles quorum decisions only. |
+| A3 | Unbounded parameter | κ_type in KS-2 had only a lower bound | Upper clip κ_max added |
+| A4 | Unjustified assumption behind a convergence citation | CBBA convergence [Choi2009] assumes fixed bids, but our bids change with learning | Bid-freezing rule per allocation round (TASK_ALLOCATION §3, PSEUDOCODE) |
+| A5 | Communication bottleneck | Anti-entropy after a long partition could exceed the window budget and starve normal traffic | Prioritised streaming over windows with a budget fraction (PRIVATE_SHARED_KNOWLEDGE §5) |
+| A6 | Undefined variables | T_hb, D_G, w_0, η_init, κ_max were used but not defined | Added to NOTATION §14 |
+| A7 | Malformed equation text | Page–Hinkley statement in STRATEGY_EVOLUTION was garbled | Rewritten (SE-2) |
+| A8 | Notation drift | NOTATION listed per-strategy weights w_{i,z}, while REINFORCEMENT_LEARNING used shared w_i | NOTATION updated; per-strategy weights marked as an extension |
+
+## 3. Interaction Review (required pairs)
+
+| Pair | Potential conflict | How the design resolves it | Residual risk |
+|---|---|---|---|
+| Independent vs. collective learning | Sharing could override independent learning | Receiver-only adoption (HAE gates H1–H6). Invariants (I1)–(I3). | Low |
+| Behavioural diversity vs. coordination | Diverse behaviour could cause conflicts | CBBA keeps allocation conflict-free regardless of strategy. Diversity acts on *how* robots value tasks, not on *who* takes them. | Low |
+| Adaptive trust vs. knowledge sharing | Senders might withhold from low-trust peers, causing isolation | Trust is receiver-side only. Senders filter by value, not by trust. | Low |
+| Emergent communication vs. semantic consistency | Free invention causes drift | Grounded introductions, versioning, digests, frozen safety core (CL-1) | Medium. Drift during long partitions is measured (M-SEM). |
+| Private memory vs. shared knowledge | Shared repository could leak or overwrite private state | Evidence is shared and beliefs are private. Private stores have no replication path. | Low |
+| Strategy evolution vs. continual learning | Replacement and adoption could cause forgetting | Snapshot library + rehearsal + restore. EWC-style extension. | Medium. Linear EWC adaptation is a hypothesis. |
+| Negotiation vs. autonomous decision-making | Collective decisions could micromanage | Collective scope limited to shared facts and conventions (DECISION_MAKING §2) | Low |
+| Communication efficiency vs. accuracy | Compression increases decode errors | MOAC profiles, echo verification CR-3, non-inferiority test H5 | Medium |
+| Adaptive meetings vs. communication cost | Meeting storms | MP-3 cost-benefit, cooldown, quorum | Low |
+| Collaborative SLAM vs. knowledge reconciliation | Loop closures move positions and create false spatial conflicts | Anchored positions (CS-3) re-derive automatically. The spatial test defers to SLAM when transform uncertainty dominates. | Medium. Data-association errors remain. |
+
+## 4. Checklist of Defect Classes
+
+| Class | Status |
+|---|---|
+| Contradictory equations | A1 fixed. No others found. |
+| Undefined variables | A6 fixed. Every symbol in the math files is listed in NOTATION. A symbol-level automated cross-check is recommended once the notation is final (Tier-2). |
+| Circular dependencies | None within a step (INTEGRATED_MODEL §2). Cross-step loops L1–L6 are identified and bounded. |
+| Unjustified assumptions | Listed explicitly: AS-1 … AS-6, the naive-Bayes assumptions in MAV-2a and FR-2, factorisation in CL-9. A4 fixed. |
+| Duplicate module responsibilities | A2 fixed |
+| Missing interfaces | Interfaces exist for map, knowledge, learner, trust, comm, lexicon, verification, allocation and simulator. Perception-calibration data format is to be fixed in Phase 8. |
+| Unbounded parameters | A3 fixed. All other adaptive quantities are clipped or naturally bounded. |
+| Computational bottlenecks | Ray-casting for information gain (mitigated by U_max and vectorisation). SLAM framework load (Phase 11). |
+| Communication bottlenecks | Map channel volume, reconnection bursts (A5) |
+| Unproven convergence claims | None claimed for learning. Claims for CBBA (with A4), CRDT convergence and quorum safety are argued from cited results or simple arguments, and are verified by property tests. |
+| Unresolved synchronisation problems | Asynchronous macro-steps across robots are by design. Compaction vs. late evidence is open (Q-K2). Delayed reward correction horizon H_corr is a parameter. |
+
+## 5. Items Needing Citation Verification Before Final Submission
+
+Page–Hinkley test; rank-order-centroid weights (Q-R3). **Resolved 2026-11-22** (see §7): [Page1954], [Hinkley1971], [Barron1992], [BarronBarrett1996], [Hatefi2023].
+
+## 6. Conclusion of the Audit
+
+No blocking inconsistency remains. Tier-1 items in [OPEN_RESEARCH_QUESTIONS](../project_management/OPEN_RESEARCH_QUESTIONS.md) require supervisor decisions, not further design work.
+
+## 7. Re-audit of 2026-11-22 (Phase P0a)
+
+**Scope:** symbol-level notation cross-check (recommended in §4) and equation-label check over `mathematical_model/` and `algorithm/`. **Method:** an independent read-only audit agent used scripted extraction plus line-by-line reading, and the orchestrator re-read every finding before fixing it. `architecture/`, `experiments/` and `implementation/` were not scanned for symbols.
+
+**Equation labels:** 69 labels are defined. None is defined twice, and all 69 are in MATHEMATICAL_MODEL_REPORT.
+
+| # | Defect class | Finding | Fix |
+|---|---|---|---|
+| A9 | Undefined label | `MAV-2` was cited, but only MAV-2a and MAV-2b exist (KNOWLEDGE_RECONCILIATION) | Changed to MAV-2a/b, or to MAV-2b for the independence discount |
+| A10 | Contradictory definitions | The bandit macro-step reward was a discounted sum in HYBRID_REWARD_MODEL §4 but an undiscounted rate in CB-3 | HYBRID_REWARD_MODEL now refers to CB-3. CB-3 is the defining equation and is unchanged. |
+| A11 | Notation drift | NOTATION's ξ_{i,t} lacked x_{i,t} (SF); its episodic record ε disagreed with MEMORY_MODEL; INDEPENDENT_INTELLIGENCE used w_{i,z} for the shared w_i; NOTATION's band D_k^lo/D_k^hi differed from the constant D^lo/D^hi used in the files | NOTATION and INDEPENDENT_INTELLIGENCE aligned with the defining files |
+| A12 | Symbol collisions | 𝒳 (conflict classes vs. candidate items); z (strategy vs. meaning); g (target vs. granularity); e (episode vs. evidence); c (action, cluster, map cell); q, φ, ε, ℓ, T overloads | Conflict classes renamed 𝒳^conf (used only in NOTATION). The other overloads are listed with their scope in NOTATION §15. Full renaming is deferred to Q-N1. |
+| A13 | Inconsistent spellings | Failure posterior P(F_j \| evidence) vs. P(H_fail \| ev); t_last vs. t_last_meet; Ĝ_off vs. Ĝ_gain^off; T^{W,F_i} vs. T^{Wi}; FR-3 used the macro-step index k for the helper robot; MO-1 used an undefined index c | Unified on the forms in the defining equations (FR-2, MP-3, SI-1, T^{Wi}). FR-3 now writes d_i(j), risk_i(j); MO-1 writes h_i. |
+| A14 | Undefined symbols | 𝒢𝓇, G_t, E_t, s^env/s^rob/s^net, o^sense, μ_{j→i}, UCB_{i,k}, t_k, E_π, E_obj, v_0, ℓ_0, ω_ε, φ̄_x, φ̄_j, Ḡ_{k′}, Ḡ_trial, Ḡ_own, G_ε^target, ψ_ε, t_last_meet, T^{Wi}, x_node, n_c, evidence index e | Added to NOTATION §12 and §14. ω_ε was used only in the pseudocode, so its definition is marked [PROPOSED]. |
+
+None of these fixes changes an approved decision (D1–D29) or a clarification (CL-1–CL-9).
+
+## 8. Closure Audit of 2026-11-22 (Phase P0a closure)
+
+**Scope:** symbol audit of `architecture/`, `experiments/` and `implementation/` (17 files), which §7 did not cover. Regression of A1–A14 over the whole repository. A spot check of `reports/` for stale notation. **Method:** an independent read-only audit agent read every line of the 17 files. The orchestrator re-read each cited line before any fix, applied only local single-occurrence edits (no global renaming), and re-ran the automated validator ([tools/doccheck.py](../tools/doccheck.py), CL-10).
+
+### 8.1 New Findings
+
+| # | Class | Finding | Resolution |
+|---|---|---|---|
+| A15 | Undefined symbols | T_end (EVALUATION_METRICS, STATISTICAL_ANALYSIS); o_e (MODULE_SPECIFICATIONS); E_train, E_test, p_loss, p_fault (EXPERIMENTAL_DESIGN, ADAPTIVE_TRUST); per-dimension profile p_{i,k}^d(ℓ) (BD-1) not in NOTATION | Added to NOTATION §14 (new EXPERIMENTAL_DESIGN and EVALUATION_METRICS rows) |
+| A16 | Inconsistent spellings | Λ_priv → 𝒱_i^priv; v_sender → v_i; T_ij (a transform, but a subscripted T is trust) → T^ij; ρ_ind → ρ^ind; c_int → c^int; bare κ for κ_type; bare α for α_i; p_i^d → p_{i,k}^d; A_{z^d}, b_{z^d} → A_{i,z^d}, b_{i,z^d}; blend ρ → ρ_b; T_{ij}^{target} → T_{ij}^{target-evidence}; bare SPRT thresholds A, B → A^SPRT, B^SPRT (also in MAV §5–§6 and the MAV-4 catalogue row); informal ε field lists in INTEGRATED_MODEL and REINFORCEMENT_LEARNING | Aligned locally to the defining equation; every edit is a single exact occurrence |
+| A17 | Ambiguous symbols | H1–H6 (adoption gates) vs. H1–H7 (hypotheses); c as a policy-component argument; α = 0.05 as significance level; L as dropout length; bare φ for φ-accrual suspicion; NOTATION §3 described q_{ij,t} as an estimate although the files use q̂_{ij,t}; loop names L1–L6 vs. language invariants (L1)–(L4) | Local fixes: "HAE gates H1–H4/H6", `component`, "significance level 0.05", L_drop, φ_{ij}; NOTATION now separates q_{ij,t} (true) from q̂_{ij,t} (estimate, CR-1); the H/L/SPRT conventions are added to §15 |
+
+**Not changed (documented instead):** the library entry ℓ in STRATEGY_EVOLUTION keeps the robot-free A_{z^d}, b_{z^d}, because a library entry can originate from a peer. The §15 overloads stay deferred to Q-N1.
+
+### 8.2 Regression Against Earlier Findings
+
+| Earlier findings | Regression result (2026-11-22) |
+|---|---|
+| A1–A8 (§2) | Still resolved. No contradiction re-introduced; the validator passes. |
+| A9–A14 (§7) | Still resolved. A whole-repository search for the stale forms (`MAV-2` without suffix, P(F_j …), t_last, Ĝ_off, T^{W,F_i}, w_{i,z} = w_0, D_k^lo/hi, discounted bandit reward, h_{i,c}, d_k(j), 𝒳 = {…}) finds them only in this audit's own quotations. One residue of A11, informal ε field lists, was found and fixed (A16). |
+| Q-R3 citations | Still resolved. Hatefi2023 is upgraded to **V** after the orchestrator verified it directly (publisher metadata, Crossref, open-access full text). Barron1992 and BarronBarrett1996 remain **V-partial**, because the closed-access originals have not been inspected. |
+
+### 8.3 Validator Result After the Fixes
+
+`python3 tools/doccheck.py` checks 79 Markdown files, 57 reference keys, 69 defined labels and 69 catalogue labels. All ten checks pass (exit 0). A mutation test on a throw-away copy confirmed that each check detects its defect ([tools/README](../tools/README.md)).
+
+### 8.4 Readiness Gaps Found (not notation)
+
+- **G-1:** the conversion from the RW-1 priority ordering to numerical weights is unspecified. **G-2:** the Phase 8 FPR acceptance tolerance is unspecified. Both are in [T1_DECISION_BRIEF](T1_DECISION_BRIEF.md).
+- The supervisor PDFs (`reports/*.pdf`, generated 2026-11-18) predate the Markdown edits of 2026-11-22 and must be regenerated before sending.
+
+## 9. Mathematical Verification of 2026-11-22 (two independent rounds)
+
+**Scope:** the mathematics itself (units, domains, numerical stability, cross-equation consistency, correct use of cited results), not the notation, plus the new G-1 and G-2 resolutions.
+
+**Method:**
+- Round 1: an independent verification agent reviewed every mechanism file (read-only).
+- The orchestrator re-read all four CRITICAL findings before any change.
+- Fixes were made by two agents with disjoint file ownership. The orchestrator owned HYBRID_REWARD_MODEL, MULTI_AGENT_VERIFICATION, NOTATION and the reports.
+- Round 2: a second independent verification agent re-checked every changed equation and recomputed the sample-size table.
+- The orchestrator re-derived RW-6/RW-7, re-ran the sample-size search after the Bonferroni change, and re-ran the validator.
+
+### 9.1 Round 1 (A18): 44 findings: 4 CRITICAL, 24 MAJOR, 16 MINOR
+
+| Severity | Findings (numbering of the round-1 report) | Resolution |
+|---|---|---|
+| CRITICAL | #1 BD-3 target could never move; #2 BD-4 likely wrong sign (between- vs. within-robot spread); #3 RL-4 per-robot bid shift broke CBBA comparability; #4 MP-1/MP-3 compared a rate with a total | BD-3 direction memory; BD-4 online sign estimate with probe [HYPOTHESIS]; common shift bid⁺ = Q + w_max d_q + ε_b; MP-1 as a total over W_post·N_reach |
+| MAJOR | #5–#8, #12 unit mismatches (KT-1, SI-1 vs. BD-5, KS-1 sign, KS-2, FR-3); #9–#11 domain guards (MO-1, FR-1, FR-2); #13 SPRT guarantee misstated; #14 KR threshold; #15 pivot definition; #16 re-confirmation loophole; #17 double time decay; #18 trust self-confirmation; #19 CS-2 without ω; #20 rumour amplification; #21 private ω in shared compaction; #22 vector-clock loss; #23 unsafe concurrent votes; #24 off-policy replay; #25 delayed correction credited to the wrong arm; #26 MAV-6 vs. RL features; #27 RW-4 division by zero; #28 EC-2 0/0 | All fixed locally: KS-5, KS-6, FR-4, TR-7, NC-2, RL-5, HL-1, HL-2 and MAV-7 added; equations corrected in place |
+| MINOR | #29–#44, itemised below so that each can have a regression test | Fixed (#42 was already present) |
+
+**Round-1 MINOR findings, itemised** (recorded 2026-11-22 from the round-1 report, so that TEST_PLAN can give each a regression row):
+
+| # | Location | Finding | Fix applied |
+|---|---|---|---|
+| 29 | SC-1 | Undefined when the shared vocabulary is empty | Δ^sem = 0 |
+| 30 | CB-4 | Positive-definiteness bound stated loosely; complexity understated (the discounted update is not rank-1) | A ⪰ λ_A I by induction; O(d_b³) per macro-step |
+| 31 | RW-1 with CB-3 | The constant time cost has no effect on the rate-based bandit | Noted in CONTEXTUAL_BANDITS |
+| 32 | CB-4 | Discounting shrinks unchosen θ̂ to 0, which looks optimistic when rewards are negative | Centring on Ḡ^b |
+| 33 | MAV-5 | 0/0 when P(pos) ∈ {0,1} | Convention 0·H_b = 0 |
+| 34 | RL and CB features | Battery margin can be negative; the slope sign is outside [0,1] | Clipped; mapped to {0, ½, 1} |
+| 35 | MO §4 | ROC weight symbol clashed with the risk price λ_r; partial orders unspecified | λ_r^ROC; ties share the mean weight |
+| 36 | MO f_cost | Can be negative; online values can fall outside the pilot range | Clipped to [0,1] |
+| 37 | SE-2 | No reset after an alarm or a Replace | Reset of g and the running mean |
+| 38 | SYSTEM_FORMALIZATION | Alignment claim overstated for the episode-level Γ | Restricted to the per-step R^col |
+| 39 | TR-4 | "Mahalanobis uncertainty" is not a distance | d_ctx = √tr(J Σ_T J^⊤) |
+| 40 | KS-1 | Entropy written on log-odds | H_b(σ(λ)) |
+| 41 | KS-4 | One κ_query for topics with mixed units | κ_query per topic type |
+| 42 | RL-4 / CBBA | Bid freezing per round | Already present; cross-referenced |
+| 43 | SI-2 | Interleaved A/B samples are autocorrelated | Welch test on block means |
+| 44 | EC-3 | δ_+^eff can be negative; "adds or reinforces" undefined | Clipped at 0; ς ← max(ς, ς_0) |
+
+### 9.2 Round 2 (A19): 0 CRITICAL, 6 MAJOR, 11 MINOR
+
+| # | Finding | Resolution |
+|---|---|---|
+| 1 | RW-7 used a posterior bound that ignores λ_0 and the trust weights | Replaced by a frequentist bound: κ_fp = 1 + π_1 r̂_1/(π_0 α_W) |
+| 2 | Netting reversals double-charged false confirmations and punished honest contradiction | First-confirmation counting per association cluster; N_fp charged once, to the confirmation's pivots |
+| 3 | The SPRT bound's assumptions were violated by construction (conf in ω, decay, value-based RETRACT, ρ order) | conf ≡ 1 for target evidence; RETRACT only for provenance or fault reasons; ρ ordered by reception; bound claimed for static properties only |
+| 4 | Union over proposers contradicted the test against α_W | Bonferroni shares α_err/N, β_err/N in MAV-3; α_W redefined; sample-size table recomputed |
+| 5 | FR-4 units | Δ̄_type factor added |
+| 6 | MP-2 sign inversion when r̄_R < 0 | Opportunity cost max(0, r̄_R − r̄_R^pause) |
+| 7–17 | Shared scale s_tgt; split-hypothesis loophole; BD index edge cases; NC lock release; HL-1 approximation; KS-6 censoring; CS-2 per-submap clamp; σ_ctx per class; compaction timing; pseudocode reversal branch; symbol collisions | All fixed; the collisions Λ_i vs. Λ_{i,g} and the design effect are documented in NOTATION §15 or renamed (D_eff, n_dec) |
+
+**Residual (not defects, stated as limitations):**
+- BD-4's sign estimate and RL-5's behaviour-policy bias are [HYPOTHESIS], tested in pilots (AB5, AB1).
+- NC-2 safety assumes bounded clock offset and persistent locks.
+- The SPRT bound for moving targets is a hypothesis.
+- No convergence claim is made for the coupled learners (CL-3).
+
+### 9.3 Validator After Both Rounds
+
+`python3 tools/doccheck.py`: 79 files, 67 reference keys, 83 labels defined and catalogued. All ten checks pass.
+
+## 10. Pre-Implementation Preparation Review (2026-11-22/23)
+
+**Scope:** the architecture, environment, ROS 2, test, pilot and phase-readiness deliverables. Independent reviewer: Agent G (read-only). The planning agent reported 11 cross-document inconsistencies.
+
+| Source | Findings | Resolution |
+|---|---|---|
+| Planning agent (PHASE_READINESS §5) | 11 sequencing and ownership inconsistencies, e.g. P8 dependency, minimal M21 needed in P5, owner of M22, bit-identity scope | All resolved by orchestrator planning decisions (PHASE_READINESS §5; DECISION_LOG 21). No mathematics changed. |
+| Agent G | 0 blocking, 6 major, 10 minor | All fixed by the owning agents, using shared field names fixed by the orchestrator. |
+| Major findings | (1) TR-3/TR-5 inputs missing outside EVIDENCE; (2) failure evidence not carried by HEARTBEAT; (3) frame counter conflated with msg_id; (4) lockstep replay not bit-identical across builds; (5) P-6 pass rule would fail correct code; (6) pilots not scheduled in the roadmap | (1) `t_obs`, `n_obs` on all records, `ctx_mean` on strategy TRANSFER. (2) HEARTBEAT `heard`, `current_goal`; frames never re-sent; FAILURE_RECOVERY updated. (3) `frame_seq` vs. `msg_id = (sender, msg_seq)`. (4) Reference run inside the Phase 11 image. (5) Lower-bound direction rule with a negative control. (6) Pilots added to the P4/P8 tasks and gates; provisional reward weights before P8. |
+| Orchestrator checks | KS-6 clip contradiction and window truncation; a P-6 R_MC value recomputed and found inconsistent | KS-6 fixed. R_MC corrected by the owning agent (stable-n definition) and matched the orchestrator's independent value (492 first, 588 stable for the 0.05/0.10 row). |
+
+Kilted Kaiju end of life: the official sources disagree (REP 2000: November 2026; distributions table: December 2026). Both are recorded. The choice is unaffected.
+
+## 11. Phase 1 Self-Audit and Corrections (2026-11-28)
+
+This audit was a review of the agent's own implementation. It is **not** independent QA. Details are in [P1_ENGINEERING_DECISIONS](../implementation/P1_ENGINEERING_DECISIONS.md) and DECISION_LOG 25.
+
+| ID | Defect | Fix | Regression test |
+|---|---|---|---|
+| E1 | Ground truth recorded `delivered` for messages dropped because the receiver died | `delivery` record with its outcome; metrics counted from it | `test_e1_*` |
+| E2 | Controllers received the ground-truth map and the true densities | `MapGeometry` only; B1 uses the calibrated p_stage | `test_e2_*` |
+| E3 | `inject` skipped validation, and a malformed partition crashed the run | `validate_fault`, and a defined `FaultError` | `test_e3_*` |
+| E4 | The last street band could exceed street_width_max (13 cells against 4) | Band generator with exact feasibility | `test_e4_*` |
+| E5 | Unknown or misspelt entries were accepted | Validator rejects them | `test_e5_*` |
+| E6 | Turn energy used the wrapped heading change | Integrated \|ω\| | `test_e6_*` |
+| E7 | Cancellation near ω → 0 (error up to 6.2e-7 m) | Stable sinc form | `test_e7_*` (exact rational oracle) |
+| E8 | Status count "11 of 15" (actually 12), and outdated security texts | Documents and guard message corrected | doccheck; guard suite |
+| E9 | Untyped message payloads (D17) | Typed schemas in the `messages` module | `test_untyped_or_malformed_payloads_are_rejected` |
+| E10 | M25 lacked bytes per channel and message type | `bytes_by_type` in the step record | schema tests |
+| E11 | Ad hoc test tolerances | Derived per TESTING_STRATEGY §5.1 | updated tests |
+| E12 | Simulator symbols missing from NOTATION | NOTATION §14 row SIMULATOR | doccheck |
+| E13 | B1 adapter never cleared OCCUPIED; robots stopped; earlier coverage 0.66 was an artifact | Log-odds evidence adapter | `test_e13_*` |
+| E14 (second audit) | Calibration drew from the run stream `perception`, so a run whose seed equals a calibration seed reused the calibration's random numbers | Dedicated `calibration` stream (index 10); p_stage and c_LLR re-calibrated (c_LLR 1.0061 → 0.977) | `test_e14_*` |
+| E15 (second audit) | Controllers received the whole configuration, including the true emulator means; the E2 test checked object attributes only | `Config.view(ROBOT_SIDE_PREFIXES)` | `test_e15_*` |
+| E16 (independent QA, O-1) | Energy and odometry charged the sub-step chord instead of the arc length (−1 % at v = ω = 1, dt = 0.5) | Arc length \|v\|·dt per completed sub-step | `test_e16_*` |
+| E17 (independent QA, O-2) | P1_ENGINEERING_DECISIONS P4 stated the obsolete c_LLR = 1.0 | Document corrected | — |
+| F-1 (independent QA) | `derive()` returned thresholds for α^rob + β^rob ≥ 1 and crashed for α_err = 0 | MAV-3 domain guard in `derive()` | `test_qa_mav3_3a_*` |
+
+## 12. Stale-Document Corrections (2026-12-05)
+
+Source: DECISIONS-NEEDED.md, "Actions, not decisions". Each formula was replaced verbatim from its defining equation. No approved design decision, equation label or symbol changed.
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E18 | README banner said no implementation code exists; repository map lacked `code/`, `docs/`, `.github/` | Banner set to the Phase 1 status; three map rows added | `sed -n 3p README.md`; doccheck |
+| E19 | Line-3 status of IMPLEMENTATION_ROADMAP, PHASE_READINESS, TESTING_STRATEGY, TEST_PLAN and ENVIRONMENT_PLAN denied that code or tests exist; PHASE_READINESS §1 placed the code in a separate repository | Dated status updates; code location noted (DECISION_LOG 24 (a)) | `sed -n 3p` per file |
+| E20 | SOFTWARE_INTERFACES §9 said `reset` returns initial observations; the code returns a full step result at k = 0 | Return description corrected | `simulator.py` `reset` |
+| E21 | MATH_DESIGN_PACKAGE, SUPERVISOR_HANDOFF and PHASE_0A_CLOSURE_REPORT stated that MS0 is not recorded and no code exists | Dated note: superseded by DECISION_LOG entry 23 | grep "Superseded" |
+| E22 | SUPERVISOR_PROPOSAL status outdated; SPRT thresholds without the division by N (MAV-3); older forms of BD-4, MP-1/MP-3, FR-1 and FR-3 | Status updated; the four lines now quote the defining equations | grep for the labels |
+| E23 | PROJECT_STATUS: 87 files (now 97); QA row ignored the provisional QA suite and cited PROJECT_ROADMAP §5 instead of §3; §6 still listed pre-MS0 steps | Counts, QA row and §6 refreshed | doccheck; pytest |
+| E24 | OPEN_RESEARCH_QUESTIONS Q-V2 gave α_W = α_err/(1−β_err); the definition is α_err/(1−β_err/N) (MULTI_AGENT_VERIFICATION §4) | Corrected | grep |
+| E25 | RESEARCH_PROGRESS_LOG: C-SLAM framework choice "Before Phase 1", and criteria cited as COLLABORATIVE_SLAM §7 (actually §8) | "Before Phase 3" (`IMapProvider` freeze); §8 | grep |
+
+## 13. Owner Decisions D1–D12 Applied (2026-12-05)
+
+Source: the owner's answers to DECISIONS-NEEDED.md, recorded in DECISION_LOG entries 27 and 28. The conflicts D1–D12 are closed by those answers; the rows below list only the defects found while applying them.
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E26 | Locked SciPy 1.18.1 raises a TypeError for `kstest(x, "norm", args=(loc, scale))`, so three QA tests failed on Python 3.14 | Frozen CDF passed instead; same hypothesis and negative control; disclosed in QA_REPORT | 373 passed on 3.14, 3.13; 372 + 1 skipped on 3.11 |
+| E27 | `tools/doccheck.py` scanned third-party Markdown inside `code/.venv/` (100 files instead of 98) | `.venv` skipped like `.git` | doccheck `files=98`; `--selftest` ok |
+| E28 | PHASE_READINESS §6 still required the signed checklist and T1-1 for step D-1 after the D1 amendment | Both rows aligned with D1 | grep "DECISION_LOG 27" in PHASE_READINESS |

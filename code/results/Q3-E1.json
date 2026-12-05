@@ -1,0 +1,604 @@
+{
+ "experiment": "Q3-E1",
+ "family": "validation",
+ "level": 0.05,
+ "rows": [
+  {
+   "A_SPRT": 4.060443010546419,
+   "S": 2.64,
+   "analytic_best_view": {
+    "p_cross_decoy": 0.0004640960560711698,
+    "p_cross_real": 0.04583763689671842
+   },
+   "c_LLR": 0.9770389814973887,
+   "decoys": {
+    "detected": 95,
+    "false_confirmed": 0,
+    "mean_looks": 17.5,
+    "p_false_confirm": 0.0,
+    "p_false_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "placed": 100,
+    "union_bound_mean": 0.30172413793103453
+   },
+   "kappa": 1.0,
+   "per_look": {
+    "decoy": {
+     "ci": [
+      0.0,
+      0.002105710990072233
+     ],
+     "crossings": 0,
+     "n": 1750,
+     "rate": 0.0
+    },
+    "real": {
+     "ci": [
+      0.0,
+      0.0022025197527075126
+     ],
+     "crossings": 0,
+     "n": 1673,
+     "rate": 0.0
+    }
+   },
+   "real_per_look_by_view_quartile": {
+    "v in [0.00,0.25)": {
+     "analytic_at_upper_v": 6.03196357239365e-23,
+     "ci": [
+      0.0,
+      0.004874016296968284
+     ],
+     "crossings": 0,
+     "n": 755
+    },
+    "v in [0.25,0.50)": {
+     "analytic_at_upper_v": 2.196587086041653e-06,
+     "ci": [
+      0.0,
+      0.005040513289316363
+     ],
+     "crossings": 0,
+     "n": 730
+    },
+    "v in [0.50,0.75)": {
+     "analytic_at_upper_v": 0.003237178679007903,
+     "ci": [
+      0.0,
+      0.02121862262512599
+     ],
+     "crossings": 0,
+     "n": 172
+    },
+    "v in [0.75,1.00)": {
+     "analytic_at_upper_v": 0.04583763689671842,
+     "ci": [
+      0.0,
+      0.2059072142078227
+     ],
+     "crossings": 0,
+     "n": 16
+    }
+   },
+   "targets": {
+    "confirmed": 0,
+    "detected": 92,
+    "p_confirm": 0.0,
+    "p_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "p_detected_ci": [
+     0.848442364135579,
+     0.9648284374818372
+    ],
+    "placed": 100,
+    "time_to_confirmation_median": null
+   }
+  },
+  {
+   "A_SPRT": 4.060443010546419,
+   "S": 5.94,
+   "analytic_best_view": {
+    "p_cross_decoy": 0.001959396345237243,
+    "p_cross_real": 0.3272880172834
+   },
+   "c_LLR": 0.9749404062419543,
+   "decoys": {
+    "detected": 95,
+    "false_confirmed": 0,
+    "mean_looks": 17.5,
+    "p_false_confirm": 0.0,
+    "p_false_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "placed": 100,
+    "union_bound_mean": 0.30172413793103453
+   },
+   "kappa": 1.5,
+   "per_look": {
+    "decoy": {
+     "ci": [
+      0.0,
+      0.002105710990072233
+     ],
+     "crossings": 0,
+     "n": 1750,
+     "rate": 0.0
+    },
+    "real": {
+     "ci": [
+      0.0003699508145166454,
+      0.005231424316773103
+     ],
+     "crossings": 3,
+     "n": 1673,
+     "rate": 0.0017931858936043037
+    }
+   },
+   "real_per_look_by_view_quartile": {
+    "v in [0.00,0.25)": {
+     "analytic_at_upper_v": 1.0125298175689083e-10,
+     "ci": [
+      0.0,
+      0.004874016296968284
+     ],
+     "crossings": 0,
+     "n": 755
+    },
+    "v in [0.25,0.50)": {
+     "analytic_at_upper_v": 0.0032371786790079127,
+     "ci": [
+      0.0,
+      0.005040513289316363
+     ],
+     "crossings": 0,
+     "n": 730
+    },
+    "v in [0.50,0.75)": {
+     "analytic_at_upper_v": 0.09553749665439587,
+     "ci": [
+      0.0036114761304165653,
+      0.05012416288661771
+     ],
+     "crossings": 3,
+     "n": 172
+    },
+    "v in [0.75,1.00)": {
+     "analytic_at_upper_v": 0.3272880172834,
+     "ci": [
+      0.0,
+      0.2059072142078227
+     ],
+     "crossings": 0,
+     "n": 16
+    }
+   },
+   "targets": {
+    "confirmed": 3,
+    "detected": 92,
+    "p_confirm": 0.03,
+    "p_confirm_ci": [
+     0.006229971538306393,
+     0.08517605297428002
+    ],
+    "p_detected_ci": [
+     0.848442364135579,
+     0.9648284374818372
+    ],
+    "placed": 100,
+    "time_to_confirmation_median": 43.5
+   }
+  },
+  {
+   "A_SPRT": 4.060443010546419,
+   "S": 8.085,
+   "analytic_best_view": {
+    "p_cross_decoy": 0.0021878603328550975,
+    "p_cross_real": 0.49748254055060137
+   },
+   "c_LLR": 0.970235635992068,
+   "decoys": {
+    "detected": 95,
+    "false_confirmed": 0,
+    "mean_looks": 17.5,
+    "p_false_confirm": 0.0,
+    "p_false_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "placed": 100,
+    "union_bound_mean": 0.30172413793103453
+   },
+   "kappa": 1.75,
+   "per_look": {
+    "decoy": {
+     "ci": [
+      0.0,
+      0.002105710990072233
+     ],
+     "crossings": 0,
+     "n": 1750,
+     "rate": 0.0
+    },
+    "real": {
+     "ci": [
+      0.00328665826899359,
+      0.011733998352481977
+     ],
+     "crossings": 11,
+     "n": 1673,
+     "rate": 0.00657501494321578
+    }
+   },
+   "real_per_look_by_view_quartile": {
+    "v in [0.00,0.25)": {
+     "analytic_at_upper_v": 4.239150412351986e-08,
+     "ci": [
+      0.0,
+      0.004874016296968284
+     ],
+     "crossings": 0,
+     "n": 755
+    },
+    "v in [0.25,0.50)": {
+     "analytic_at_upper_v": 0.015969195654234117,
+     "ci": [
+      3.468132733446453e-05,
+      0.007608532037236124
+     ],
+     "crossings": 1,
+     "n": 730
+    },
+    "v in [0.50,0.75)": {
+     "analytic_at_upper_v": 0.20108759731035702,
+     "ci": [
+      0.028229130188839473,
+      0.10431987138175913
+     ],
+     "crossings": 10,
+     "n": 172
+    },
+    "v in [0.75,1.00)": {
+     "analytic_at_upper_v": 0.49748254055060137,
+     "ci": [
+      0.0,
+      0.2059072142078227
+     ],
+     "crossings": 0,
+     "n": 16
+    }
+   },
+   "targets": {
+    "confirmed": 8,
+    "detected": 92,
+    "p_confirm": 0.08,
+    "p_confirm_ci": [
+     0.03517156251816281,
+     0.15155763586442095
+    ],
+    "p_detected_ci": [
+     0.848442364135579,
+     0.9648284374818372
+    ],
+    "placed": 100,
+    "time_to_confirmation_median": 116.75
+   }
+  },
+  {
+   "A_SPRT": 4.060443010546419,
+   "S": 10.56,
+   "analytic_best_view": {
+    "p_cross_decoy": 0.0020244755337755073,
+    "p_cross_real": 0.646278610274668
+   },
+   "c_LLR": 0.9638991963437142,
+   "decoys": {
+    "detected": 95,
+    "false_confirmed": 0,
+    "mean_looks": 17.5,
+    "p_false_confirm": 0.0,
+    "p_false_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "placed": 100,
+    "union_bound_mean": 0.30172413793103453
+   },
+   "kappa": 2.0,
+   "per_look": {
+    "decoy": {
+     "ci": [
+      0.0,
+      0.002105710990072233
+     ],
+     "crossings": 0,
+     "n": 1750,
+     "rate": 0.0
+    },
+    "real": {
+     "ci": [
+      0.005930210093642563,
+      0.016219660929099336
+     ],
+     "crossings": 17,
+     "n": 1673,
+     "rate": 0.010161386730424387
+    }
+   },
+   "real_per_look_by_view_quartile": {
+    "v in [0.00,0.25)": {
+     "analytic_at_upper_v": 2.196587086041653e-06,
+     "ci": [
+      0.0,
+      0.004874016296968284
+     ],
+     "crossings": 0,
+     "n": 755
+    },
+    "v in [0.25,0.50)": {
+     "analytic_at_upper_v": 0.04583763689671842,
+     "ci": [
+      0.0003319659152594827,
+      0.009861479324097
+     ],
+     "crossings": 2,
+     "n": 730
+    },
+    "v in [0.50,0.75)": {
+     "analytic_at_upper_v": 0.32728801728339996,
+     "ci": [
+      0.040856279553824294,
+      0.12577863027942765
+     ],
+     "crossings": 13,
+     "n": 172
+    },
+    "v in [0.75,1.00)": {
+     "analytic_at_upper_v": 0.646278610274668,
+     "ci": [
+      0.015513603815413885,
+      0.38347623684926346
+     ],
+     "crossings": 2,
+     "n": 16
+    }
+   },
+   "targets": {
+    "confirmed": 14,
+    "detected": 92,
+    "p_confirm": 0.14,
+    "p_confirm_ci": [
+     0.07870540492696577,
+     0.22372798137056774
+    ],
+    "p_detected_ci": [
+     0.848442364135579,
+     0.9648284374818372
+    ],
+    "placed": 100,
+    "time_to_confirmation_median": 91.0
+   }
+  },
+  {
+   "A_SPRT": 4.060443010546419,
+   "S": 16.5,
+   "analytic_best_view": {
+    "p_cross_decoy": 0.0012202545864851862,
+    "p_cross_real": 0.8488228047418669
+   },
+   "c_LLR": 0.9477746955874353,
+   "decoys": {
+    "detected": 95,
+    "false_confirmed": 0,
+    "mean_looks": 17.5,
+    "p_false_confirm": 0.0,
+    "p_false_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "placed": 100,
+    "union_bound_mean": 0.30172413793103453
+   },
+   "kappa": 2.5,
+   "per_look": {
+    "decoy": {
+     "ci": [
+      0.0,
+      0.002105710990072233
+     ],
+     "crossings": 0,
+     "n": 1750,
+     "rate": 0.0
+    },
+    "real": {
+     "ci": [
+      0.026428211359611146,
+      0.0445882075078889
+     ],
+     "crossings": 58,
+     "n": 1673,
+     "rate": 0.034668260609683206
+    }
+   },
+   "real_per_look_by_view_quartile": {
+    "v in [0.00,0.25)": {
+     "analytic_at_upper_v": 0.0002408825210554294,
+     "ci": [
+      0.0,
+      0.004874016296968284
+     ],
+     "crossings": 0,
+     "n": 755
+    },
+    "v in [0.25,0.50)": {
+     "analytic_at_upper_v": 0.16262681407956775,
+     "ci": [
+      0.014677595986958676,
+      0.03869037972886413
+     ],
+     "crossings": 18,
+     "n": 730
+    },
+    "v in [0.50,0.75)": {
+     "analytic_at_upper_v": 0.57551830912069,
+     "ci": [
+      0.1511067993848895,
+      0.27779511138540425
+     ],
+     "crossings": 36,
+     "n": 172
+    },
+    "v in [0.75,1.00)": {
+     "analytic_at_upper_v": 0.8488228047418669,
+     "ci": [
+      0.07266203825288216,
+      0.5237708198961273
+     ],
+     "crossings": 4,
+     "n": 16
+    }
+   },
+   "targets": {
+    "confirmed": 37,
+    "detected": 92,
+    "p_confirm": 0.37,
+    "p_confirm_ci": [
+     0.27556657961455144,
+     0.47235164055168316
+    ],
+    "p_detected_ci": [
+     0.848442364135579,
+     0.9648284374818372
+    ],
+    "placed": 100,
+    "time_to_confirmation_median": 139.0
+   }
+  },
+  {
+   "A_SPRT": 4.060443010546419,
+   "S": 23.76,
+   "analytic_best_view": {
+    "p_cross_decoy": 0.0005373165177678204,
+    "p_cross_real": 0.9456651831514095
+   },
+   "c_LLR": 0.9286761661210217,
+   "decoys": {
+    "detected": 95,
+    "false_confirmed": 0,
+    "mean_looks": 17.5,
+    "p_false_confirm": 0.0,
+    "p_false_confirm_ci": [
+     0.0,
+     0.03621669264517641
+    ],
+    "placed": 100,
+    "union_bound_mean": 0.30172413793103453
+   },
+   "kappa": 3.0,
+   "per_look": {
+    "decoy": {
+     "ci": [
+      0.0,
+      0.002105710990072233
+     ],
+     "crossings": 0,
+     "n": 1750,
+     "rate": 0.0
+    },
+    "real": {
+     "ci": [
+      0.07417883529825862,
+      0.10182605140373083
+     ],
+     "crossings": 146,
+     "n": 1673,
+     "rate": 0.08726838015540944
+    }
+   },
+   "real_per_look_by_view_quartile": {
+    "v in [0.00,0.25)": {
+     "analytic_at_upper_v": 0.0032371786790079127,
+     "ci": [
+      0.0,
+      0.004874016296968284
+     ],
+     "crossings": 0,
+     "n": 755
+    },
+    "v in [0.25,0.50)": {
+     "analytic_at_upper_v": 0.3272880172834,
+     "ci": [
+      0.07183630223487623,
+      0.11509331189655715
+     ],
+     "crossings": 67,
+     "n": 730
+    },
+    "v in [0.50,0.75)": {
+     "analytic_at_upper_v": 0.7633834960323703,
+     "ci": [
+      0.3217579283702623,
+      0.4726119309015576
+     ],
+     "crossings": 68,
+     "n": 172
+    },
+    "v in [0.75,1.00)": {
+     "analytic_at_upper_v": 0.9456651831514095,
+     "ci": [
+      0.41337936354864135,
+      0.8898300452828825
+     ],
+     "crossings": 11,
+     "n": 16
+    }
+   },
+   "targets": {
+    "confirmed": 57,
+    "detected": 92,
+    "p_confirm": 0.57,
+    "p_confirm_ci": [
+     0.46713373832484634,
+     0.6686089833686168
+    ],
+    "p_detected_ci": [
+     0.848442364135579,
+     0.9648284374818372
+    ],
+    "placed": 100,
+    "time_to_confirmation_median": 102.0
+   }
+  }
+ ],
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25
+ ]
+}

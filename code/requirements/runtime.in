@@ -1,0 +1,6 @@
+# Runtime input list (ENVIRONMENT_PLAN §4): lower bounds only, so the robot side also accepts the ROS 2 system builds.
+# Compile into a hash-locked lock with:  pip-compile --generate-hashes -o runtime.lock runtime.in
+# Compiled 2026-12-05 with pip-tools 7.7.0 on CPython 3.14.0, macOS arm64 (DECISION_LOG 28).
+numpy>=1.26
+scipy>=1.11
+msgpack>=1.0

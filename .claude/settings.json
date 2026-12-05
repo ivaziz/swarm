@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "deny": ["Edit(~/Desktop/swarm_car_search/**)"],
+    "ask": [
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(~/.claude/settings.json)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": ["~/Desktop/swarm_car_search", ".claude/settings.json", ".claude/hooks"]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "/bin/sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh\" pre", "timeout": 10, "onFailure": "block" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "/bin/sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh\" post", "timeout": 45, "onFailure": "block" }]
+      }
+    ]
+  }
+}

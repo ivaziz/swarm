@@ -1,0 +1,19 @@
+[project]
+name = "swarmsim"
+version = "0.1.0"
+description = "Phase 1 deterministic 2-D urban simulation foundation (IMPLEMENTATION_ROADMAP Phase 1)"
+requires-python = ">=3.12"
+# Runtime input list: lower bounds only, so the robot side also accepts the ROS 2 system builds (ENVIRONMENT_PLAN §4).
+dependencies = ["numpy>=1.26", "scipy>=1.11", "msgpack>=1.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:cacheprovider"
+markers = [
+    "label(name): equation label of MATHEMATICAL_MODEL_REPORT covered by the test",
+    "gate(phase): first CI gate that runs the test (TESTING_STRATEGY §7)",
+    "statistical: distribution check at level a = 0.05 (TESTING_STRATEGY §5.2)",
+    "integration: crosses module boundaries",
+    "regression(defect): audit defect identifier (TEST_PLAN §3)",
+]

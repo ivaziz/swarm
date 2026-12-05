@@ -1,0 +1,127 @@
+# Phase 1 Engineering Decisions P1–P8
+
+**Authority:** These decisions were made by the project team under the supervisor's general engineering and scientific delegation (DECISION_LOG 25). The supervisor did not approve any of these technical solutions individually.
+
+**Scope:** These are simulator and baseline decisions. None of them changes a decision D1–D29 or an equation label of the mathematical model. Symbols are listed in [NOTATION §14](../mathematical_model/NOTATION.md) (row SIMULATOR). Code and tests are in [code/README](../code/README.md).
+
+**Evidence status values:**
+- **Theory:** a derivation or a property of the specification.
+- **Verified:** checked by a test against an independent oracle.
+- **Provisional:** a modelling choice whose parameter values still need calibration data, which does not exist yet.
+
+## P1 Energy model
+
+| Item | Content |
+|---|---|
+| Decision | ΔE^sim = e_mv·Δs + e_turn·∫\|ω\|dt + e_idle·dt per step. A robot with E ≤ 0 is dead. |
+| Rationale | RW-1 needs an energy increment ΔE (M04), and MODULE_SPECIFICATIONS does not prescribe a form. The three terms charge travel, turning and time separately. The turn term integrates \|ω\|, so turning in place costs energy (audit E6). |
+| Alternatives | (a) A quadratic, drag-like term in v: no data supports any curvature. (b) A motor-current model: it needs a motor model the project does not have. (c) Distance only: makes turning in place free, which is wrong for a differential drive. |
+| Trade-offs | Linear in its parameters, so e_mv, e_turn and e_idle can be fitted by least squares from one log of a real platform. It ignores acceleration and payload. |
+| Implementation | `robot.move` |
+| Tests | `test_e6_turn_energy_is_the_integrated_rotation` (hand value \|ω\|·dt), `test_command_limits_and_energy_formula` |
+| Status | **Final as a form; values provisional (ENG-0).** Calibration: least squares on a platform log (EXPERIMENTAL_DESIGN §5). |
+
+## P2 Channel delivery probability
+
+| Item | Content |
+|---|---|
+| Decision | q_ji = (1 − p_loss)·(1 − (d/R_comm)^{b_d})·a_occ^{n_occ}·(1 − p_extra), with ℓ_ji = 0 beyond R_comm. Delay d_min + (d̄ − d_min)·Exp(1), with d_min ≥ dt. |
+| Rationale | EXPERIMENTAL_DESIGN §3 asks for a "distance-dependent delivery probability with occlusion attenuation". The earlier form only had a hard cut-off at R_comm. The new factor falls continuously from 1 at d = 0 to 0 at R_comm, so link quality degrades with distance instead of jumping from full quality to nothing at the range limit. b_d sets the shape: b_d → ∞ recovers the hard cut-off, b_d = 1 gives a linear fall. |
+| Alternatives | (a) A hard cut-off (previous): not distance-dependent inside the range. (b) Log-distance path loss with an SNR threshold and a logistic packet model: physically richer, but it needs radio parameters (transmit power, noise floor, path-loss exponent) that the project has not chosen. It can replace the distance factor without changing the interface. (c) A Gilbert–Elliott bursty channel: needed only if burst losses matter; deferred. |
+| Trade-offs | Two shape parameters (R_comm, b_d) are easy to calibrate from a delivery-versus-distance curve. Losses are independent across messages, so there are no bursts. |
+| Implementation | `channel.distance_factor`, `Channel.quality`, `Channel.transmit` |
+| Tests | Binomial tests against q (`test_loss_rate_*`, `test_occlusion_*`). Continuity and monotonicity property: `test_distance_factor_is_continuous_and_monotone` (independent of the formula). Delay KS: `test_delay_distribution_ks`. |
+| Status | **Provisional.** Form chosen by theory; values ENG-0. Calibration: delivery fraction against distance bins from a radio test or the P11 Gazebo plug-in. |
+
+## P3 Stage scores and their dependence on range and viewing angle
+
+| Item | Content |
+|---|---|
+| Decision | Stage scores are equal-variance Gaussians. Real targets have mean s̄^decoy + v^view·(s̄^real − s̄^decoy), with v^view(r, b) = max(0, 1 − r/r^cam)·(1 − β_off·\|b\|/(φ^cam/2)). Here b is the bearing in the camera frame, which is the viewing angle the robot observes. |
+| Rationale | MAV §3 calibrates p_stage "binned by range and viewing angle". The earlier emulator made the scores independent of the viewpoint, which made that calibration empty and the MAV-2b viewpoint bins meaningless for evidence quality. The view quality makes evidence weaken with distance and towards the image edge. It keeps equal variances, so the P1 oracle of TEST_PLAN §2.8 (closed-form LLR) still holds at known v. |
+| Alternatives | (a) Range-independent scores (previous): contradicts the MAV §3 binning. (b) Variance growing with range: changes the LLR form to unequal variances, which can be added later without an interface change. (c) An angle relative to the target's own heading: objects carry no orientation in P1, and the robot cannot observe it. |
+| Trade-offs | It is linear and has one parameter per effect. It does not model occlusion by partial overlap, lighting or motion blur. |
+| Implementation | `perception.view_quality`, `GaussianStageModel.mean` / `sample` / `llr(v)`, `perception.detect` |
+| Tests | `test_view_quality_hand_values` (hand values), `test_emulated_scores_follow_the_configured_gaussians` (KS at the hand value v = 1/3), `test_calibrated_bin_means_match_the_analytic_expectation` (analytic E[v] per bin) |
+| Status | **Provisional.** The functional form is a modelling assumption, verified to behave as specified. The values (s̄, σ, β_off) are ENG-0. **Consequence, observed:** with the ENG-0 means a single detection has LLR ≤ 1.75 < A^SPRT = 4.06, so B1 confirms nothing (Q-SIM3). |
+
+## P4 c_LLR calibration method
+
+| Item | Content |
+|---|---|
+| Decision | (1) CAL-PSTAGE-1: a per-viewpoint-bin Gaussian fit (class means, pooled σ) on the **calibration** partition. Bins with fewer than n_min detections per class give LLR = 0. (2) CAL-CLLR-1: c_LLR is the maximum-likelihood slope of σ(λ₀ + c·LLR) on the **pilot** partition, clipped to (0, 1]. (3) Check: a reliability diagram with a Hosmer–Lemeshow-type χ² on fresh data. |
+| Rationale | MAV §3 asks for c_LLR "so that predicted probabilities match observed frequencies (reliability-diagram calibration)". The maximum-likelihood slope minimises the log-loss, a strictly proper scoring rule. The probabilities that minimise it are the ones that best match the observed frequencies, which the reliability diagram then checks on data used by neither fit. Fitting the diagram directly with binned least squares depends on the bin choice and discards information. LLR = 0 for an uncalibrated bin can never move the SPRT statistic, so it is safe for the Ville bound. |
+| Alternatives | (a) Binned least squares on the reliability diagram: bin-dependent. (b) Isotonic regression: not a single scale factor, so it contradicts the one-parameter c_LLR of MAV §3. (c) Platt scaling with an intercept: the intercept would absorb the prior λ₀, which MAV-7 keeps out of the test statistic. |
+| Trade-offs | Viewpoints are sampled uniformly over the visible region, not from robot trajectories. The real viewpoint distribution of runs is not used yet. |
+| Implementation | `calibration.emulate`, `fit_binned`, `BinnedStageModel`, `reliability`, `calibrate`; `perception.fit_c_llr`; tool `python -m swarmsim.calibration` |
+| Tests | `test_reliability_of_calibrated_probabilities_on_fresh_data`, with a negative control that must be flagged. `test_stored_calibration_entries_are_reproducible_from_their_procedure`. `test_c_llr_interval_covers_one_on_correct_data`, plus its negative control. |
+| Status | **Final as a method** (theory plus tests). Its result on the ENG-0 emulator: 14 calibrated bins and c_LLR = 0.977. This is the value after the E14 correction (dedicated calibration stream, DECISION_LOG 26). The earlier value 1.0061 → 1.0 came from the shared stream and is obsolete; correcting the stale value is E17. Re-run whenever the perception parameters change; the reproducibility test fails otherwise. |
+
+## P5 B1 and the true density
+
+| Item | Content |
+|---|---|
+| Decision | B1 uses the calibrated p_stage and c_LLR from the configuration. It never receives the emulator's generating densities or the ground-truth map. |
+| Rationale | BASELINE_COMPARISONS: "All baselines use the same simulator, perception model …". An oracle density would give B1 information that no robot of the proposed system gets, which biases every comparison in B1's favour. It also hid the P3 consequence. |
+| Alternatives | (a) Keep the oracle until P8 (previous): biased. (b) Uncalibrated fixed weights: arbitrary. |
+| Implementation | `baselines/b1.py` (`B1Controller.for_robot(robot_id, geometry, config)`), `run.run_episode` |
+| Tests | `test_e2_controllers_never_receive_the_ground_truth_map` (no UrbanMap, no Simulator, no object with `occupied`, `reachable` or `mu_real`), `test_robot_side_never_receives_ground_truth` |
+| Status | **Final.** Verified. **Correction (second audit, E15):** the first implementation still passed the whole configuration to the controller, including the true emulator means, so "never receives the generating densities" did not hold. Since DECISION_LOG 26 the controller receives `Config.view(ROBOT_SIDE_PREFIXES)` only. Test: `test_e15_robot_side_config_holds_no_world_or_emulator_parameters`. |
+
+## P6 ENG-0 values and α_err, β_err
+
+| Item | Content |
+|---|---|
+| Decision | α_err = 0.05 and β_err = 0.10 become a **provisional team requirement** (source R, DECISION_LOG-25) until the MAV-9 cost ratios exist. All other simulator values stay ENG-0, and the validator keeps refusing them in evaluation configurations. |
+| Rationale | The MAV-9 rule derives α_err and β_err from the cost ratios C_FP/C_FN and c_obs/C_FN (T1-4), and no costs exist. Inventing costs to reproduce chosen rates would be circular. The values are those of the TEST_PLAN MAV-3 fixture and are conventional error-rate levels. Calling them a requirement makes the choice traceable. The other values need data (EXPERIMENTAL_DESIGN §5), so promoting them would invent constants (CLAUDE.md rule 4). |
+| Alternatives | (a) Keep everything ENG-0: hides that α and β were in fact chosen. (b) Choose costs and derive the rates with MAV-9: no basis for any cost value. |
+| Implementation | `code/configs/engineering_v0.toml` |
+| Tests | `test_check4_evaluation_partition_and_engineering_values`, `test_run_refuses_*` |
+| Status | **Provisional.** Re-decided when the MAV-9 cost inputs exist (P8). |
+
+## P7 Map sharing and retransmission
+
+| Item | Content |
+|---|---|
+| Decision | Every share_period the robot sends a delta of its own cells. Every full_share_period it sends a full snapshot of its own cells (anti-entropy). There are no ACKs or retransmissions in B1. Received maps go to a peer layer that keeps the latest value per sender (by message seq). The robot uses peer cells only where it has no evidence of its own, and it shares only its own evidence. |
+| Rationale | BASELINE_COMPARISONS says B1 "shares the map", nothing more. Under loss, a lost delta was lost forever before, and robot maps diverged by 17 % (audit probe). Periodic full snapshots bound the staleness by full_share_period without the ACK machinery of M19 (P5), in the spirit of D26 anti-entropy. Sharing only own cells respects "no forwarding of foreign frames" (COMMUNICATION_ARCHITECTURE). |
+| Alternatives | (a) ACK plus retransmission: M19 belongs to P5, and B1 would then partly test D21. (b) Full snapshots every share: higher bytes. (c) Relaying peer cells: forbidden. |
+| Trade-offs | Snapshot bytes grow with the map. Peer information is up to full_share_period old. |
+| Implementation | `baselines/b1.py` (`GridMap.delta`, `snapshot`, `merge`, `grid`) |
+| Tests | `test_peer_layer_is_latest_per_sender_and_occupied_dominates`, `test_map_merge_does_not_depend_on_delivery_order` (property), `test_own_evidence_overrides_peers_and_snapshots_share_only_own_cells` |
+| Status | **Final for B1**; the period values are ENG-0. |
+
+**Related correction (E13, found during this work):** B1's first map adapter never cleared OCCUPIED. Every pose- or range-noise error became permanent, blocked streets and stopped robots. In every map family one robot never moved once the range refinement had removed an accidental masking. The adapter now keeps per-cell log-odds evidence: l_hit > 0 > l_miss, clamped, never applied to the robot's own cell. **The B1 coverage reported earlier (0.66) was an artifact of this defect.** After the fix, coverage over the same runs is 0.97–1.00.
+
+## P8 Vehicles as obstacles and occluders
+
+| Item | Content |
+|---|---|
+| Decision | Real targets and decoys occupy their cell. They block motion, range beams, camera line of sight and the channel, like any occupied cell. They are placed only where occupying them disconnects no reachable cell. |
+| Rationale | The targets are parked or standing vehicles (EXPERIMENTAL_DESIGN §3, "parking lots, occluders"). Treating them as non-physical let robots drive through them and see through them. The connectivity rule keeps coverage well defined and prevents a vehicle from sealing off an alley. |
+| Alternatives | (a) Non-physical targets (previous): unrealistic, and undocumented. (b) Obstacles without a connectivity rule: a vehicle in a 1-cell alley would cut the map. |
+| Implementation | `maps.place_objects`, `maps.with_objects`, `Simulator.reset` |
+| Tests | `test_vehicles_block_motion_sensing_and_view` (all families), `test_physical_and_accounting_invariants` (no robot inside an occupied cell, 12 runs) |
+| Status | **Final.** Verified. Vehicles are static in P1. |
+
+## Q-SIM3 B1 detection power (DECISION_LOG 26)
+
+| Item | Content |
+|---|---|
+| Question | With the ENG-0 values B1 confirms no target (largest single-detection LLR 1.75 < A^SPRT = 4.06). Why, and what follows? |
+| Root cause (mathematical) | For the equal-variance model at view quality v, a single detection has LLR \| real ~ N(v²S/2, v²S), with S = Σ_k (Δ_k/σ_k)² = 2.64. At v = 1, P(LLR ≥ A) = Φ((S/2 − A)/√S) = 0.046. On average a single detection reaches A only if S ≥ 2A ≈ 8.1, which is κ ≥ 1.75. |
+| Root cause (experimental, Q3-E1) | 89 % of B1's detections of real targets have v < 0.5, because frontier exploration never approaches targets. Both causes act together. Detection power rises monotonically with κ: P(confirm) = 0.00 [0, 0.04] at κ = 1 and 0.57 [0.47, 0.67] at κ = 3. False confirmations are 0/100 [0, 0.036] for every κ. |
+| SPRT validity | B1 tests every detection on its own. Ville's bound applies to one accumulated likelihood-ratio statistic, so it gives **no** per-hypothesis guarantee for B1. The per-decoy false-confirmation probability is bounded only by n·e^{−A} (union bound, 0.30 on average). Accumulation with the independence discount is MAV-1/MAV-2b (M21, P8), which is exactly what B1 lacks. |
+| Decision | (1) Keep A^SPRT, α_err, β_err and B1's single-detection rule unchanged: the rule *is* the baseline's definition (BASELINE_COMPARISONS). (2) Keep the ENG-0 stage-score means. No data justifies another value, and choosing κ so that B1 "works" would tune the simulator to the baseline. (3) Report B1's detection power as the Q3-E1 operating curve against S. |
+| Alternatives rejected | Lowering A, or raising α_err: forbidden, it manufactures success. Adopting κ ≥ 1.75 without perception data: an invented constant. Making B1 approach targets: that changes the baseline definition. |
+| Status | **PROVISIONAL.** The mechanism is resolved, analytically and experimentally. The realistic value of S is **blocked** on M01 calibration data from the perception pipeline (PHASE_READINESS P8). |
+
+## Q-SIM4 Calibration viewpoint population (DECISION_LOG 26)
+
+| Item | Content |
+|---|---|
+| Question | Should CAL-PSTAGE-1 sample viewpoints from robot trajectories instead of uniformly over the visible region? |
+| Analysis | Calibration is per viewpoint bin. If scores depend on the viewpoint only through quantities the bins resolve, the within-bin population matters only through the within-bin spread of v. A trajectory population concentrates data in few bins and leaves the rest uncalibrated (LLR = 0). |
+| Evidence (Q4-E1) | On held-out B1 trajectory detections from the pilot family, the uniform calibration is reliable (p = 0.77 at κ = 1, 0.56 at κ = 2) and has lower log-loss than a trajectory-fitted model at both κ. The trajectory fit fails the reliability test at κ = 1 (p = 0.0055), and 95 evaluation detections fall into bins it has not calibrated (14 for the uniform calibration). |
+| Decision | Keep CAL-PSTAGE-1 with uniform viewpoints. |
+| Status | **RESOLVED for the P1 emulator, experimentally validated.** Repeat Q4-E1 with real perception data in P8, because a real pipeline may depend on factors the bins do not resolve. |

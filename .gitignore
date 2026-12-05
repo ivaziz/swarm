@@ -1,0 +1,12 @@
+# Generated and machine-local files (never versioned)
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+code/results_*.err
+# Claude Code machine-local settings (may hold personal permissions)
+.claude/settings.local.json
+# Run logs written by `python -m swarmsim.run --out` (regenerate from config + seed)
+code/logs/

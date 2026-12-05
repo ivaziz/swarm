@@ -1,0 +1,49 @@
+# CI matrix of ENVIRONMENT_PLAN §6 (P1 task 1.2; owner decision D3, option A, DECISION_LOG 27).
+# NOT YET RUN: this folder is not a git repository and has no remote. `git init` and the remote must be created by the
+# owner outside the Claude Code sandbox. main/dev install only from the hash-locked research lock (ENVIRONMENT_PLAN §4).
+# main does not yet run inside the reference container: the container recipe is blocked by the guard (DECISION_LOG 28).
+# ros-lyrical (ENVIRONMENT_PLAN §6) is to be added before Phase 11, on the Phase 11 image.
+name: ci
+on: [push, pull_request]
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  VECLIB_MAXIMUM_THREADS: "1"
+  PYTHONHASHSEED: "0"
+jobs:
+  doc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/doccheck.py
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I .claude/hooks/guard.py --selftest
+      - run: cmp .claude/hooks/guard.py .claude/hooks/guard.known_good.py
+  main:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.14"}
+      - run: pip install --require-hashes -r code/requirements/research.lock
+      - run: cd code && python -m pytest -q tests
+  dev:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.14"}
+      - run: pip install --require-hashes -r code/requirements/research.lock
+      - run: cd code && python -m pytest -q tests
+  ros-floor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install numpy==1.26.4 scipy==1.11.4 msgpack pytest
+      - run: cd code && python -m pytest -q tests/unit tests/regression
