@@ -8,3 +8,6 @@ threadpoolctl
 statsmodels
 pandas
 matplotlib
+# shortcut: formulaic's "wrapt>=1.17.0rc1" lets pip choose pre-releases; this keeps wrapt on final releases
+# (DECISION_LOG 32). Raise the bound once a final wrapt 2.6 exists.
+wrapt<2.6.0.dev0

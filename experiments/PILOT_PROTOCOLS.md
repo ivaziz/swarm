@@ -1,6 +1,6 @@
 # Pilot Protocols (P-1 … P-6)
 
-> **No results exist.** This file specifies the pilots that must run before the main experiments are pre-registered (REPRODUCIBILITY §4). Every outcome below is a prediction or a decision rule, not a finding. All protocols are [PROPOSED] and need supervisor approval together with the mathematical model.
+> **Results exist for P-6 only** (2026-12-05, [P1_EXPERIMENTS](../implementation/P1_EXPERIMENTS.md#p-6-robot-level-vs-team-level-guarantee-check-synthetic-pilot-2026-12-05)); for P-1 … P-5 no results exist. This file specifies the pilots that must run before the main experiments are pre-registered (REPRODUCIBILITY §4). Every outcome below is a prediction or a decision rule, not a finding. All protocols are [PROPOSED] and need supervisor approval together with the mathematical model.
 
 ## 0. Common Rules
 

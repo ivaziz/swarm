@@ -1,6 +1,6 @@
 # Test Plan
 
-**Status:** [PROPOSED]. Specification. *Update 2026-12-05:* P1 test code exists in `code/tests/` (DECISION_LOG 23; 373 tests pass, [code/README](../code/README.md) §3). Architecture, tolerance rules (§5.1–§5.4) and CI gates are in [TESTING_STRATEGY](TESTING_STRATEGY.md). Symbols: [NOTATION](../mathematical_model/NOTATION.md). Equation catalogue: [MATHEMATICAL_MODEL_REPORT](../reports/MATHEMATICAL_MODEL_REPORT.md).
+**Status:** [PROPOSED]. Specification. *Update 2026-12-05:* P1 test code exists in `code/tests/` (DECISION_LOG 23; 386 tests pass, [code/README](../code/README.md) §3). Architecture, tolerance rules (§5.1–§5.4) and CI gates are in [TESTING_STRATEGY](TESTING_STRATEGY.md). Symbols: [NOTATION](../mathematical_model/NOTATION.md). Equation catalogue: [MATHEMATICAL_MODEL_REPORT](../reports/MATHEMATICAL_MODEL_REPORT.md).
 
 ## 1. Oracle Types
 

@@ -97,7 +97,8 @@ def code_violation(raw, p, shebang=False):
     top = pk[len(ROOT_KEY):].lstrip("/").split("/")[0]
     raw_ok = not is_code(rk) or rk.endswith(".py")
     if top == CODE_DIR and ((pk.endswith(".py") and raw_ok)
-                            or (pk.endswith("/pyproject.toml") and rk.endswith("pyproject.toml"))):
+                            or (pk.endswith("/pyproject.toml") and rk.endswith("pyproject.toml"))
+                            or (pk.endswith("/dockerfile") and rk.endswith("dockerfile"))):  # DECISION_LOG 32
         return False  # MS0 recorded (DECISION_LOG 23): Python system code only, inside code/
     return not (top in TOOL_DIRS and pk.endswith(".py") and raw_ok)
 

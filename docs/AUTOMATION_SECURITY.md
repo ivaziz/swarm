@@ -34,7 +34,7 @@ All comparisons use NFC + casefold, because APFS is case- and normalisation-inse
 - The build files `CMakeLists.txt package.xml Makefile Dockerfile setup.py setup.cfg pyproject.toml`.
 - Any `Write` whose content starts with `#!`.
 
-Allowed exceptions: a `.py` file inside `tools/` or `.claude/` (documentation or Claude tooling), `.claude/hooks/guard.sh` (the hook entry point), and, since MS0 (DECISION_LOG 23), a `.py` file or `pyproject.toml` inside `code/`. A `.launch`, C/C++, CMake or shell file stays blocked everywhere, including `code/`, until P11. In Bash, a code path is resolved against the directory of the command segment it appears in; heredoc bodies are checked against every directory the command visits. Files outside the project, such as the scratchpad, are not affected by rule 3.
+Allowed exceptions: a `.py` file inside `tools/` or `.claude/` (documentation or Claude tooling), `.claude/hooks/guard.sh` (the hook entry point), and, since MS0 (DECISION_LOG 23), a `.py` file or `pyproject.toml` inside `code/`, and, since DECISION_LOG 32 (owner approval), a `Dockerfile` inside `code/` (`.dockerignore` is not a code file, so it was never blocked). A `.launch`, C/C++, CMake or shell file stays blocked everywhere, including `code/`, until P11. In Bash, a code path is resolved against the directory of the command segment it appears in; heredoc bodies are checked against every directory the command visits. Files outside the project, such as the scratchpad, are not affected by rule 3.
 
 ## 3. Bash Mitigation Strategy
 

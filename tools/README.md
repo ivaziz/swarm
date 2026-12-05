@@ -26,6 +26,18 @@ It can be run from any working directory. Exit code `0` means every check passed
 | `label_missing_from_report` / `catalogue_label_undefined` | A label and the catalogue in `reports/MATHEMATICAL_MODEL_REPORT.md` do not match (grouped rows such as `RW-2/3` are expanded) | same |
 | `undefined_label_reference` | A reference to a label that does not exist. Labels in inline code are skipped, so that audit records can quote old defects. | same |
 
+## `make_pdfs.py`: regenerate the supervisor PDFs
+
+**Requirements:** Python ≥ 3.8, standard library only, and Google Chrome. Chrome cannot start inside the Claude Code sandbox, so run it in your own terminal:
+
+```bash
+python3 tools/make_pdfs.py                 # rewrites reports/SUPERVISOR_PROPOSAL.pdf and reports/EXECUTIVE_SUMMARY.pdf
+python3 tools/make_pdfs.py --selftest      # check the Markdown converter
+python3 tools/make_pdfs.py --html-only DIR # write the intermediate HTML only (no Chrome)
+```
+
+The 2026-11-18 PDFs were printed by headless Chrome 157 (their PDF metadata), the same engine this tool uses. The original Markdown-to-HTML step and its style were not recorded, so the layout can differ (DECISION_LOG 30). Read the result before sending it.
+
 ## Known Limits
 
 - **ACO allow-list:** the allow-list is per file. A new pheromone-like mechanism added to an allowed file, for example `INTEGRATED_MODEL.md`, would not be flagged. The manual review of invariant 9 in `implementation/TESTING_STRATEGY.md` remains the real control.

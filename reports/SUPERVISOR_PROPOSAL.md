@@ -159,7 +159,7 @@ Details: [KNOWLEDGE_TRANSFER](../mathematical_model/KNOWLEDGE_TRANSFER.md), [ADA
 
 ## 24. Multi-Agent Verification
 
-- **Belief:** λ_{i,g} = λ_0(g) + Σ_{unique e} ω ρ^ind LLR_e. Stage LLRs from the perception pipeline are calibrated on held-out data. ρ^ind discounts repeated evidence from the same robot and viewpoint.
+- **Belief:** λ_{i,g} = λ_0(g) + Σ_{e∈E_g \ retracted} ω_{i,e} · ρ_e^ind · LLR_e (MAV-1). Stage LLRs from the perception pipeline are calibrated on held-out data. ρ_e^ind = 1 for the first evidence from its (robot, viewpoint-bin) cluster and ρ_c otherwise, so repeated evidence from the same robot and viewpoint is discounted (MAV-2b). The thresholds below are compared with the evidence statistic Λ_{i,g} = λ_{i,g} − λ_0(g) (MAV-7), never with λ_{i,g}.
 - **SPRT thresholds:** A^SPRT = ln((1 − β^rob)/α^rob), B^SPRT = ln(β^rob/(1 − α^rob)) [Wald1945], with the per-robot Bonferroni shares α^rob = α_err/N and β^rob = β_err/N, so that the team-level bound meets the requirement (MAV-3) [PROPOSED].
 - **States:** Detected → VerificationPending → {Confirmed, Rejected, Unverified}. Unverified means the budget was exhausted or the target was inaccessible, and it is *not* Rejected.
 - **Verifier selection:** V_j = κ_EIG ρ^ind EIG_j − λ_d d_j − λ_r risk_j, subject to accessibility and battery, with a closed-form binary-sensor EIG that depends on each robot's sensor model. These values are the initial RL weights for verification bids, so analytic and learned behaviour are one mechanism.
@@ -242,7 +242,7 @@ Tier 1 (before approval): approval of clarifications CL-1 … CL-13; the minimal
 
 ## 34. Supervisor Approval Requirements
 
-Approval of the items in [DESIGN_REVIEW_CHECKLIST](DESIGN_REVIEW_CHECKLIST.md), in particular CL-1 … CL-13 and Tier-1 items T1-1 … T1-7.
+Approval of the items in [DESIGN_REVIEW_CHECKLIST](DESIGN_REVIEW_CHECKLIST.md), in particular CL-1 … CL-13 and Tier-1 items T1-1 … T1-7. *Update 2026-12-05:* MS0 was recorded on the supervisor's global approval ([DECISION_LOG](../DECISION_LOG.md) entry 23), and by owner decision D1 (entry 27) the signed checklist is not required for MS0. CL-1 … CL-13 and T1-1 … T1-7 remain open; T1-3 is needed before Phase 4 and T1-4 before Phase 8.
 
 ## 35. Implementation Feasibility
 

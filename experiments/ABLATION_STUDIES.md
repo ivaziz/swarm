@@ -15,7 +15,7 @@ The 29 mechanisms are grouped into 8 subsystem ablations (CL-7). Each group remo
 
 **Focused studies (not ablations):**
 - **Fault-injection study (D16, D26):** comm dropout length sweep, permanent failure at random times, intermittent failure. Metrics: M-FRT, M-MAPC (c), M-COLL ratio. Hypothesis H7.
-- **Forgetting study (D9):** map family A → B → A (STRATEGY_EVOLUTION §11).
+- **Forgetting study (D9):** map layout A → B → A (STRATEGY_EVOLUTION §11).
 - **Symmetry control C0 (D1).**
 
 **Interpretation rules**

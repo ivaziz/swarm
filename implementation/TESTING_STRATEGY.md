@@ -1,6 +1,6 @@
 # Testing Strategy
 
-**Status:** [PROPOSED]. This file specifies the testing architecture. The label-by-label oracles, the defect regression rows and the scenario catalogue are in [TEST_PLAN](TEST_PLAN.md). *Update 2026-12-05:* MS0 is recorded (DECISION_LOG 23); P1 test code exists in `code/tests/` (373 tests pass on the development machine, Python 3.11, 3.13 and 3.14, [code/README](../code/README.md) §3). Everything below remains the specification.
+**Status:** [PROPOSED]. This file specifies the testing architecture. The label-by-label oracles, the defect regression rows and the scenario catalogue are in [TEST_PLAN](TEST_PLAN.md). *Update 2026-12-05:* MS0 is recorded (DECISION_LOG 23); P1 test code exists in `code/tests/` (386 tests pass on the development machine on Python 3.14 and 3.13 (385 and 1 skipped on 3.11), [code/README](../code/README.md) §3). Everything below remains the specification.
 
 ## 1. Test Levels
 
@@ -10,7 +10,7 @@
 | Property-based | Invariants over random inputs (Hypothesis) | CRDT merge commutative/associative/idempotent; replicas equal after full anti-entropy under random partitions; no two contradictory DECIDEs under random partitions; CBBA conflict-free on connected graphs; ω ∈ [0,1] always; safety messages never compressed | every commit (bounded example budget), nightly (large budget) |
 | Mechanism sanity | Mechanism on a synthetic problem | LinUCB on linear synthetic data (regret flattens); TD on a small known MDP; naming game with 3 agents converges on shared words for frequent meanings | every commit (short), nightly (full) |
 | Integration | Module combinations | Detection → evidence sharing → verification → team status; failure → reallocation; partition → reconnection | nightly, and before a phase gate |
-| System / scenario | Full missions | Scenario catalogue (TEST_PLAN §4) per map family and comm condition | before a phase gate |
+| System / scenario | Full missions | Scenario catalogue (TEST_PLAN §4) per map layout and comm condition | before a phase gate |
 | Soak | Long runs | Memory bounds, no invariant violations, no unbounded growth | weekly, and before the P9 gate |
 | Fault injection | Adversity on purpose | §4 below; TEST_PLAN §4 scenarios with faults | nightly |
 | Statistical acceptance | Pre-registered population tests | MAV-8 rule for M-FPR and M-FRR (P8); H1–H7 analyses (P10) | once per gate, on held-out data |

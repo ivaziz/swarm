@@ -235,3 +235,37 @@ Source: the owner's answers to DECISIONS-NEEDED.md, recorded in DECISION_LOG ent
 | E26 | Locked SciPy 1.18.1 raises a TypeError for `kstest(x, "norm", args=(loc, scale))`, so three QA tests failed on Python 3.14 | Frozen CDF passed instead; same hypothesis and negative control; disclosed in QA_REPORT | 373 passed on 3.14, 3.13; 372 + 1 skipped on 3.11 |
 | E27 | `tools/doccheck.py` scanned third-party Markdown inside `code/.venv/` (100 files instead of 98) | `.venv` skipped like `.git` | doccheck `files=98`; `--selftest` ok |
 | E28 | PHASE_READINESS §6 still required the signed checklist and T1-1 for step D-1 after the D1 amendment | Both rows aligned with D1 | grep "DECISION_LOG 27" in PHASE_READINESS |
+
+## 14. Round-1 Questions Answered (2026-12-05)
+
+Source: the owner's answers to the round-1 questions (DECISION_LOG entry 29).
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E29 | SOFTWARE_INTERFACES §9 wrote the `step` return as a tuple, while the code returns the same `StepResult` as `reset` | Return described as a full step result | `Simulator.step` is annotated `-> StepResult` |
+| E30 | SUPERVISOR_PROPOSAL §24 gave the belief without indices, retraction or the MAV-1/MAV-2b/MAV-7 labels; §34 did not reflect MS0 and owner decision D1 | §24 quotes MAV-1, MAV-2b and the Λ comparison of MAV-7; §34 updated | doccheck `undefined_label_reference` 0 |
+
+## 15. Independent Test, Round 3 (2026-12-05)
+
+Source: the independent test report of round 3 (DECISION_LOG entry 31).
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E31 | P1_EXPERIMENTS P-6 finding 3 said every unflagged stress setting has a rate at or below e^{−A}; 4 of 17 have point rates slightly above it (not significant). The decision paragraph did not state the protocol's literal rule for an unflagged control | Finding 3 reworded ("not significantly above"); the decision states that P-4 and P8 stay blocked until Q-P6 is decided | numbers recomputed from `code/results/P6.json` |
+| E32 | Test counts 373 left in PROJECT_STATUS §6, TESTING_STRATEGY, TEST_PLAN, P1_ACCEPTANCE row 15 and code/README after the suite grew to 386; several places still said there is no git repository | Counts and repository status updated | full suite on 3.14, 3.13, 3.11 |
+| E33 | Pilot P-6 deviated from its protocol: T-noBonf also dropped the β share; only the overshoot mean was stored; the 64 · R_MC control re-run was not reproducible from the repository | All three fixed in the pilot module; results re-generated; counts unchanged | byte-identical re-run |
+
+## 16. Owner Approvals, Round 3 (2026-12-06)
+
+Source: DECISION_LOG entry 32.
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E34 | "Map family" still meant the map layout in ABLATION_STUDIES, STRATEGY_EVOLUTION §11 and TESTING_STRATEGY §1, against the D11 convention | Renamed to "map layout"; TEST_PLAN SCN-13 kept, as it means the train partition | grep of the four files |
+| E35 | The research lock pinned the pre-release wrapt 2.6.0.dev1, admitted by formulaic's specifier `wrapt>=1.17.0rc1` | `research.in` keeps wrapt below 2.6 pre-releases; lock recompiled, only wrapt changed (2.5.2) | `pip check`; 386 tests pass |
+
+## 17. First CI Result (2026-12-06)
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E36 | The class P entries p_stage and c_LLR were frozen on macOS, not on the reference platform, so their exact provenance test failed in the reference container (one unit in the last place); the test also demanded exactness on every platform, which ENVIRONMENT_PLAN §5.3 does not claim | Test exact on the reference platform, stated tolerance elsewhere (ENVIRONMENT_PLAN §5.3); entries to be re-frozen from the reference output (pending, owner) | negative controls; CI `main` after re-freezing |

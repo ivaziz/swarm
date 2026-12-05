@@ -8,7 +8,7 @@
 |---|---|
 | Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). MS1 **not** recorded. |
 | Completed | P0a closure; mathematical design package (CL-11…CL-13); **pre-implementation preparation** (architecture, environment, ROS 2, tests, pilots, phase readiness), independently reviewed |
-| Blocked | P1 task 1.1, container part only (Docker socket denied, guard blocks a container recipe; the locks and the Python 3.14 environment exist since 2026-12-05) and task 1.2 (CI): no repository. Independent QA of P1 is provisional (same model family, DECISION_LOG 26). P2–P11 wait for MS1. |
+| Blocked | P1 task 1.1, container run only (recipe `code/Dockerfile` written 2026-12-06, DECISION_LOG 32; the sandbox cannot reach Docker, so the first build is the CI `main` job or the owner's Mac) and task 1.2 (CI): a git repository with remote `origin` (GitHub `ivaziz/swarm`), created and pushed by the owner on 2026-12-05 (DECISION_LOG 31); the CI result is not visible from the sandbox (private repository, no GitHub login inside it). Independent QA of P1 is provisional (same model family, DECISION_LOG 26). P2–P11 wait for MS1. |
 
 | Progress dimension | Honest estimate |
 |---|---|
@@ -64,7 +64,7 @@ The files changed are listed in [CONSISTENCY_AUDIT §7–§8](reports/CONSISTENC
 
 | ID | Severity | Issue | Owner |
 |---|---|---|---|
-| PDF | **High (before sending)** | `reports/*.pdf` date from 2026-11-18. Not regenerated: the original conversion workflow is undocumented and no converter is installed (DECISION_LOG 22). | Team: regenerate with their original tool |
+| PDF | **High (before sending)** | `reports/*.pdf` date from 2026-11-18. Their producer is headless Chrome 157 (PDF metadata, DECISION_LOG 30). `tools/make_pdfs.py` regenerates both from the current Markdown, but Chrome cannot run inside the Claude Code sandbox. The Arabic overview PDF has no Markdown source. | Owner: run `python3 tools/make_pdfs.py` in a terminal and read the result; decide on the Arabic overview |
 | G-1 | Closed (proposal) | CL-12. The ordering itself awaits the supervisor. | Supervisor |
 | G-2 / Q-V2 | Closed (proposal) | CL-13. Cost ratios and the decoy budget await the supervisor. | Supervisor |
 | IMapProvider | Medium | No record of the SLAM sub-team's agreement | SLAM sub-team |
@@ -72,12 +72,21 @@ The files changed are listed in [CONSISTENCY_AUDIT §7–§8](reports/CONSISTENC
 | Q-N1 | Low | Overloaded letters documented but not yet renamed | Team, at the notation freeze |
 | Q-R3 residual | Low | The ROC formula has not been read in the closed-access originals (V-partial kept) | Team (library) |
 | T1-1…T1-7 | **Open** | Approval reported as a whole; individual outcomes not recorded. T1-4 inputs block P8; T1-3 blocks P4 weights. | Supervisor / team |
-| WRAPT | Low | The research lock pins the pre-release `wrapt==2.6.0.dev1` (through formulaic, a statsmodels dependency; DECISION_LOG 28). Replace it with a final release at the next deliberate lock upgrade (ENVIRONMENT_PLAN §4 step 4). | Team |
-| ENV | **High (P1)** | Hash-locked locks and the Python 3.14 environment exist since 2026-12-05 (DECISION_LOG 28). The reference container does not: the sandbox denies the Docker socket and the guard blocks a container recipe in `code/`. | Owner (container build outside the sandbox) |
+| WRAPT | Closed 2026-12-06 | The lock now pins the final release `wrapt==2.5.2`; `research.in` keeps wrapt below 2.6 pre-releases until a final 2.6 exists (DECISION_LOG 32). | — |
+| ENV | **High (P1)** | Hash-locked locks and the Python 3.14 environment exist since 2026-12-05 (DECISION_LOG 28). The reference container is defined in `code/Dockerfile` (DECISION_LOG 32) and is built by the CI `main` job; its first run is pending. | Owner: push, then read the CI result |
 | QA | **High (P1)** | Provisional only: 167 tests in `code/tests/qa_independent/` were written from the specifications by a separate agent of the same model family (DECISION_LOG 26; [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) row 14 PROVISIONAL). PROJECT_ROADMAP §3 (rule 4) requires independent QA before MS1; a human tester or another model family is still needed (P1_ACCEPTANCE, "What would complete MS1" item 4). | Team / QA agent |
 
 ## 6. Next Execution Steps
 
 1. **Done 2026-11-28:** MS0 recorded (DECISION_LOG 23) and P1 started. The earlier handoff steps remain in [PHASE_0A_CLOSURE_REPORT §7](reports/PHASE_0A_CLOSURE_REPORT.md); the PDFs are still not regenerated (known issue PDF, DECISION_LOG 22).
-2. **To complete MS1** ([P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md), "What would complete MS1"): the reference container (hash-locked locks and the Python 3.14 environment done 2026-12-05, DECISION_LOG 28), a git repository with a remote so that CI can run, and non-provisional QA. Development tests: 373 pass on Python 3.11, 3.13 and 3.14 (2026-12-05, after DECISION_LOG 27–28; `python3 -m pytest -q tests` in `code/`).
-3. **Owner choices:** D1–D12 in [DECISIONS-NEEDED.md](DECISIONS-NEEDED.md) are open and are not decided here.
+2. **To complete MS1** ([P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md), "What would complete MS1"): the reference container (hash-locked locks and the Python 3.14 environment done 2026-12-05, DECISION_LOG 28), a git repository with a remote so that CI can run, and non-provisional QA. Development tests: 386 pass on Python 3.14 and 3.13, and 385 pass with 1 skipped on 3.11 (2026-12-05, after DECISION_LOG 29; `python3 -m pytest -q tests` in `code/`).
+3. **Owner choices:** D1–D12 of [DECISIONS-NEEDED.md](DECISIONS-NEEDED.md) were decided by the owner on 2026-12-05 and applied (DECISION_LOG 27–28).
+
+**Remaining P1 tasks and owners** (PHASE_READINESS step D-10, 2026-12-05). The step's assignment of groups A–D to agents is superseded for the tasks already done: those were done by one developer agent, a provisional QA agent and the orchestrator, as recorded in DECISION_LOG 24–28 and RESEARCH_PROGRESS_LOG. A list written now would describe a plan that never existed. The tasks still open, with disjoint owners:
+
+| Task | Owner | Done when |
+|---|---|---|
+| Reference container, image digest, determinism test inside it (1.1; acceptance rows 1, 2, 15) | CI `main` job after the owner's push (or the owner's local build); recipe `code/Dockerfile` ready | Base digest recorded in the Dockerfile; suite and determinism check pass in the container |
+| First CI run on the pushed repository (1.2; rows 8, 13); the repository and remote exist since 2026-12-05 (DECISION_LOG 31) | Project owner: report the result of `gh run list -R ivaziz/swarm` | CI `doc`, `security`, `main`, `dev`, `ros-floor` green |
+| Independent QA review (row 14) | Reviewer chosen by the owner (human or a different model family) | P1_ACCEPTANCE "Independent review plan" accepted |
+| MS1 record (row 17) | Orchestrator | All rows above PASS, with evidence |

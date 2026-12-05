@@ -94,6 +94,9 @@ class FileTools(Base):
             ("Write", {"file_path": "code/src/swarmsim/streams.py", "content": "x = 1"}),
             ("Write", {"file_path": "code/pyproject.toml", "content": "[project]"}),
             ("Write", {"file_path": "code/tests/test_x.py", "content": "#!/usr/bin/env python3"}),
+            ("Write", {"file_path": "code/Dockerfile", "content": "FROM python:3.14"}),  # DECISION_LOG 32
+            ("Write", {"file_path": "code/.dockerignore", "content": ".venv/"}),
+            ("Bash", {"command": "cat > code/Dockerfile <<EOF\nFROM python:3.14\nEOF"}),
         ], 0)
         code, err = self.pre("Edit", {"file_path": "../README.md"}, cwd=r / "algorithm")
         self.assertEqual(code, 0, err)
@@ -135,6 +138,9 @@ class FileTools(Base):
             ("Write", {"file_path": "code/src/node.cpp"}),
             ("Write", {"file_path": "code/CMakeLists.txt"}),
             ("Write", {"file_path": "code/runner", "content": "#!/bin/sh\necho"}),
+            ("Write", {"file_path": "Dockerfile"}),  # a Dockerfile is allowed only inside code/ (DECISION_LOG 32)
+            ("Write", {"file_path": "algorithm/Dockerfile"}),
+            ("Write", {"file_path": "code/../Dockerfile"}),
             ("Write", {"file_path": ".claude/hooks/other.sh"}),
             ("NotebookEdit", {"notebook_path": "algorithm/a.ipynb"}),
         ], 2)

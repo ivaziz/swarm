@@ -1,108 +1,115 @@
 # Phase Status (Phase 0 and Phase 1)
 
-**Last updated:** 2026-12-05, after loop round 2 (owner decisions D1–D12 applied, [DECISION_LOG](DECISION_LOG.md) entries 27–28). **Scope:** Phase 0 (design documentation) and Phase 1 (Python simulation foundation, `code/`) only. No later phase was started.
+**Last updated:** 2026-12-06, after loop round 4 (owner approvals: guard rule for a container recipe, Docker, network, git; [DECISION_LOG](DECISION_LOG.md) entry 32). **Scope:** Phase 0 (design documentation) and Phase 1 (Python simulation foundation, `code/`) only. No later phase was started.
 
 **Statuses.**
 
 - **PASS**: checked by running a command; the evidence column gives the command and its real output.
 - **WAIVED (D1)**: no longer required for the phase, by the owner's decision D1 (a global approval suffices for MS0). The item itself stays open for the owner.
-- **OPEN**: not done and not blocked; it waits for the owner's answer or choice (questions in §6).
-- **BLOCKED**: needs an action that cannot be done inside this session: a build outside the sandbox, a git repository, a human or a different-model reviewer, the supervisor, or the team's own tool. §5 lists the exact action.
+- **OPEN (owner)**: the owner's own answer, which the owner said will come later. Not needed for Phase 0 or 1.
+- **BLOCKED**: cannot be done inside this session. Each one needs an action outside the Claude Code sandbox, a person, or the university; §5 gives the exact action.
 
-**Abbreviations.** MS0/MS1 = Milestone 0 ("design approved") and Milestone 1 ("deterministic simulator and baseline 1 running"). CI = Continuous Integration (automatic test runs on every change). QA = Quality Assurance (tests written by someone other than the developer). BLAS = Basic Linear Algebra Subprograms (the numeric library under NumPy). POSG = Partially Observable Stochastic Game (the formal model of the system). B1 = Baseline 1 (robots that explore greedily without coordinating). SLAM = Simultaneous Localisation and Mapping. PDF = Portable Document Format. KS = Kolmogorov–Smirnov (a statistical test).
+**Abbreviations.** MS0/MS1 = Milestone 0 ("design approved") and Milestone 1 ("deterministic simulator and baseline 1 running"). CI = Continuous Integration (automatic test runs on every push). QA = Quality Assurance (tests written by someone other than the developer). BLAS = Basic Linear Algebra Subprograms (the numeric library under NumPy). POSG = Partially Observable Stochastic Game (the formal model of the system). B1 = Baseline 1 (robots that explore greedily without coordinating). SLAM = Simultaneous Localisation and Mapping. PDF = Portable Document Format. KS = Kolmogorov–Smirnov (a statistical test). SPRT = Sequential Probability Ratio Test.
 
 ## 1. Summary
 
-| Phase | PASS | WAIVED (D1) | OPEN | BLOCKED | FAIL | Verdict |
+| Phase | PASS | WAIVED (D1) | OPEN (owner) | BLOCKED | FAIL | Verdict |
 |---|---|---|---|---|---|---|
-| Phase 0 | 22 | 5 | 3 | 3 | 0 | Complete for everything this session can do. The remaining items are the owner's T1 answers (needed only from Phase 4), the PDFs and the university calendar. |
-| Phase 1 | 27 | 1 | 3 | 17 | 0 | The simulator is built and verified, now also on the locked Python 3.14 environment. **MS1 is not achieved**: the container, the CI run and the independent QA review need owner actions. One requirement (QA tests before code) is a recorded deviation. |
+| Phase 0 | 22 | 5 | 3 | 3 | 0 | Done for everything that can be done inside the sandbox. Left: the PDFs (one command on your Mac), the university calendar, and your later T1 answers. |
+| Phase 1 | 31 | 1 | 0 | 16 | 0 | The simulator is built and verified on the locked Python 3.14 environment. The reference container and the CI are now fully defined. **MS1 cannot be recorded yet**: rows 1, 8, 13 and 15 need the first container build and CI run (your push), row 2 needs the two platforms compared, and row 14 needs the independent QA reviewer (§5). |
 
-## 2. Evidence (round 2, 2026-12-05)
+## 2. Evidence (round 4, 2026-12-06)
 
 | Command | Output |
 |---|---|
 | `python3 tools/doccheck.py` | `files=98 reference_keys=67 labels_defined=83 catalogue_labels=83`; 10 of 10 checks PASS |
-| `python3 tools/doccheck.py --selftest` | `selftest ok` |
-| `python3 -I .claude/hooks/guard.py --selftest` | `Ran 18 tests ... OK` |
-| `cd code && .venv/bin/python -m pytest -q -p no:cacheprovider` (CPython 3.14.0, numpy 2.5.5, scipy 1.18.1) | `373 passed` |
-| same with `python3.13` / `python3` (3.11) | `373 passed` / `372 passed, 1 skipped` (the skipped test needs threadpoolctl) |
-| `.venv/bin/python -m pip check` | `No broken requirements found.` |
-| run without the four BLAS thread variables (D6) | `RuntimeError: BLAS/OpenMP pools must be pinned to one thread …`; with them set to 1 the run completes |
-| D9 regression test against a copy in which a dead robot never revives (independent tester, scratch copy) | `1 failed`, so the test does detect a broken revival |
+| `python3 -I .claude/hooks/guard.py --selftest` (with the new Dockerfile tests) | `Ran 18 tests … OK`; `cmp guard.py guard.known_good.py`: identical |
+| `cd code && .venv/bin/python -m pytest -q -p no:cacheprovider` (CPython 3.14.0, new lock) | `386 passed` |
+| `.venv/bin/python -m pip check` | `No broken requirements found.` (wrapt 2.5.2) |
+| Docker Hub registry, `python:3.14-slim` | index digest `sha256:f57c4c23…a604`, `PYTHON_VERSION=3.14.10` |
+| `pip download --only-binary=:all: … --platform manylinux x86_64 --python-version 3.14 -r research.lock` (independent tester) | 28 wheels, no source package: the container needs no compiler |
+| Git: decision log entries 1–26 in commits `0bda534`, `e544c93` and the working copy | identical (26 of 26); no line removed, no file deleted since `0bda534` |
+| `docker info` inside the sandbox | `permission denied … docker.sock` (expected) |
+| Independent test agent, round 4 | 25 PASS, 2 FAIL (out-of-date README §5 and this file); both fixed and re-checked |
 
 ## 3. Phase 0 requirements
 
 | ID | Requirement (source) | Status | Evidence |
 |---|---|---|---|
-| P0-1, P0-3, P0-4, P0-6, P0-7 | Signed design-review checklist and its ticked sections A, B, D, E (DESIGN_REVIEW_CHECKLIST; IMPLEMENTATION_ROADMAP Phase 0) | WAIVED (D1) | PHASE_READINESS step D-1 amended: a global approval suffices (DECISION_LOG 27) |
-| P0-2, P0-5, P0-8 | Answers T1-1 … T1-7, approval of CL-1 … CL-13, values for T1-3 and T1-4 | OPEN (owner) | Not needed for Phase 0 or 1. T1-3 blocks Phase 4; T1-4 blocks Phase 8 (PHASE_READINESS D-1, §6) |
-| P0-9 | MS0 recorded | PASS | DECISION_LOG 23, meets the amended step D-1 |
-| P0-10 … P0-15 | Consistency audit clean; doccheck; validator self-test; symbol audits; citations; brief and closure report | PASS | doccheck 10/10; `selftest ok`; CONSISTENCY_AUDIT §12–§13 list every defect as fixed |
-| P0-16, P0-33 | Regenerate the three outdated PDFs | BLOCKED | No converter of the original workflow (DECISION_LOG 22) |
+| P0-1, P0-3, P0-4, P0-6, P0-7 | Signed design-review checklist and its sections A, B, D, E | WAIVED (D1) | PHASE_READINESS step D-1 amended (DECISION_LOG 27) |
+| P0-2, P0-5, P0-8 | Answers T1-1 … T1-7, approval of CL-1 … CL-13, values for T1-3 and T1-4 | OPEN (owner) | Listed with the phases they block (DECISION_LOG 30 (a)) |
+| P0-9 | MS0 recorded | PASS | DECISION_LOG 23 |
+| P0-10 … P0-15 | Consistency audit clean; doccheck; self-test; symbol audits; citations; brief and closure report | PASS | doccheck 10/10; CONSISTENCY_AUDIT §12–§16 list every defect found as fixed |
+| P0-16, P0-33 | Regenerate the outdated PDFs | BLOCKED | `tools/make_pdfs.py` ready; Chrome cannot start inside the sandbox (§5, item 5) |
 | P0-17 | Map the timeline to university deadlines | BLOCKED | Needs the university calendar |
-| P0-18 … P0-24 | Links, excluded-algorithm terms (CLAUDE.md rule 1), placeholders, citation keys, equation labels, Mermaid, guard self-test | PASS | doccheck 10/10; guard `OK` |
-| P0-25 … P0-32 | Stale-document corrections ("Actions, not decisions") | PASS (round 1) | CONSISTENCY_AUDIT §12, E18–E25 |
+| P0-18 … P0-24 | Links, excluded-algorithm terms, placeholders, citation keys, equation labels, Mermaid, guard self-test | PASS | doccheck 10/10; guard `OK` |
+| P0-25 … P0-32 | Stale-document corrections | PASS | CONSISTENCY_AUDIT §12, §14, §16 |
 
 ## 4. Phase 1 requirements
 
-Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md).
+Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md). The **reference platform** is the container (CPython 3.14.10, linux/amd64); the `code/.venv` environment (CPython 3.14.0, macOS) is the locked development environment.
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| A1 | Bit-identical logs on the reference container | BLOCKED | No container (§5, item 1) |
-| A1a, A11 | Bit-identical logs on the development machine; determinism test | PASS | digest and determinism tests pass on 3.11, 3.13 and 3.14 |
-| A2 | Metrics agree across platforms | BLOCKED | Needs the reference container as the comparison platform |
-| A3, A4, A6, A7, A9, A10, A12 | POSG mapping; channel statistics; seed sensitivity; validator; MAV-2a; binomial and KS tests; logging schema | PASS | within the 373 passing tests (per-row test names: round-1 report) |
-| A5 | B1 runs end to end on all map families | PASS | "family" means the data partition (D11) |
-| A8, A13 | CI jobs `ros-floor`, `main`, `dev` green | BLOCKED | No git repository or remote (§5, item 2). The jobs now install from the hash-locked lock |
-| A14 | Independent QA | BLOCKED | Review planned (P1_ACCEPTANCE, "Independent review plan"); needs a human or a different model family (§5, item 3) |
-| A15 | Python 3.14, hash-locked locks, container | BLOCKED (container only) | Venv and both locks done: `pip check` clean, 373 passed |
-| A16 | v_sim recorded | PASS | B1 runs print v_sim |
-| A17 | MS1 recorded | BLOCKED | Depends on A1, A2, A8, A13, A14, A15 |
-| T1.1 | Environment | BLOCKED (container only) | as A15 |
-| T1.2 | CI | BLOCKED | as A13 |
-| T1.3 | Random streams; refuse multi-threaded BLAS at start | PASS | D6: `run_episode` refuses; threadpoolctl reads the live pools; 2 new tests |
-| T1.4, T1.5, T1.13 | Validator and config hash; map generator; B1 and its coverage metric | PASS | Documents now match the code (D8, D11, D7) |
-| T1.6, T1.10, T1.11, T1.12, T1.15 | Kinematics and sensor; ISimulator facade; M25 log; M04 pose; v_sim | PASS | unit and integration tests pass |
-| T1.7 | Perception emulator | PASS | B1 inert at the engineering values recorded, no value tuned (D12) |
-| T1.8 | Channel model | PASS | `CHANNELS` = map, knowledge, control (D10) |
-| T1.9 | Fault injector | PASS | Revival documented, regression test detects a broken revival (D9) |
-| T1.14 | Tests and fixtures | PASS | TESTING_STRATEGY §3.1 describes the existing folders; property tests required from Phase 5 (D5) |
-| P1-1 | Deliverables, including environment spec and CI | BLOCKED | container and CI |
-| P1-2 | Precondition: MS0 and T1-2 confirmation | WAIVED (D1) | Global approval suffices; T1-2 stays open |
-| P1-3 | Phase 1 test set | PASS | 373 passed |
-| P1-4 | Independent QA in the gating protocol | BLOCKED | as A14 |
-| D-1 | Record MS0 | PASS | Amended step (D1), DECISION_LOG 23 and 27 |
-| D-2 | Register of supervisor inputs | OPEN (owner) | The open inputs and the phases they block are listed in PHASE_READINESS §6; the register is filled when the owner answers |
-| D-3 | Status files updated; doccheck exits 0 | PASS | this round |
-| D-4, D-5 | Re-verify versions, install locks, container by digest | BLOCKED (container only) | Locks and interpreter done (DECISION_LOG 28); image digest missing |
-| D-6, D-7 | Code repository and CI on it | BLOCKED | git outside the sandbox |
-| D-8 | Freeze IMapProvider with the SLAM sub-team | BLOCKED | SLAM sub-team (needed before Phase 3) |
-| D-9 | QA tests before code | Deviation recorded (D4) | Cannot be met after the fact (DECISION_LOG 27). Counted under BLOCKED in §1, together with A14 |
-| D-10 | P1 task list per agent | OPEN | question Q1 |
-| D-11 | Pilot P-6 started | OPEN | question Q2 |
+| A1 | Bit-identical logs on the reference container | BLOCKED (first build only) | Recipe `code/Dockerfile` done; CI `main` runs the determinism check inside it; needs your push (§5, item 1) |
+| A2 | Metrics agree across platforms | BLOCKED | Needs the container run; then the container's and the Mac's metrics are compared |
+| A1a, A11 | Bit-identical logs and determinism test on the development machine | PASS | same seed `8024b770…` twice, other seed `eee0cca9…` |
+| A3, A4, A6, A7, A9, A10, A12, A5, A16 | POSG mapping; statistics; seed sensitivity; validator; MAV-2a; KS tests; logging schema; B1 on all families; v_sim | PASS | within the 386 passing tests |
+| A8, A13 | CI `ros-floor`, `main`, `dev` green | BLOCKED (CI result only) | Workflow complete; needs your push and the first result (§5, item 1) |
+| A14 | Independent QA | BLOCKED | Reviewer not chosen (§5, item 2); does not stop anything else |
+| A15 | Python 3.14, hash-locked locks, container | BLOCKED (container run only) | Venv and locks done (wrapt 2.5.2); recipe done |
+| A17 | MS1 recorded | BLOCKED | See §1 |
+| T1.1, T1.2 | Environment; CI | BLOCKED (first build and CI result) | as A15, A13 |
+| T1.3 … T1.15 | All other Phase 1 tasks | PASS | tests pass |
+| P1-1, P1-4 | Deliverables (container, CI); independent QA | BLOCKED | as A15, A13, A14 |
+| P1-2 | Precondition: MS0 and T1-2 | WAIVED (D1) | Global approval suffices |
+| P1-3 | Phase 1 test set | PASS | 386 passed |
+| D-1, D-2, D-3, D-6, D-10, D-11 | MS0; input register; status files; repository; task owners; pilot P-6 | PASS | DECISION_LOG 23, 27, 29–31 |
+| D-4, D-5 | Versions, locks, container by digest | BLOCKED (container run only) | Base digest pinned in `code/Dockerfile` |
+| D-7 | CI green on the repository | BLOCKED (CI result only) | §5, item 1 |
+| D-8 | Freeze IMapProvider with the SLAM sub-team | BLOCKED | SLAM sub-team, before Phase 3 |
+| D-9 | QA tests before code | Deviation recorded (D4) | Counted under BLOCKED with A14 |
 
-## 5. Blocked items and the exact owner action each needs
+Reasoning for D-10 (owner left it to the orchestrator): superseded for completed tasks (a list written now would describe a plan that never existed); the remaining tasks are listed with owners in [PROJECT_STATUS §6](PROJECT_STATUS.md) (DECISION_LOG 29). Pilot P-6: [P1_EXPERIMENTS](implementation/P1_EXPERIMENTS.md), P-6.
 
-1. **Reference container (A1, A2, A15, T1.1, D-4, D-5).** (a) Decide whether the guard in `.claude/hooks/guard.py` may allow a container recipe at `code/` (a security choice that only you can make; Claude cannot edit the guard). (b) In your own terminal, outside the sandbox, build the image from the official CPython 3.14 image, install `code/requirements/research.lock` with `--require-hashes`, record the image digest, and run the test suite inside it.
-2. **CI (A8, A13, T1.2, D-6, D-7).** In your own terminal: `cd ~/Desktop/swarm && git init`, make the first commit, add a remote (for example GitHub), and push. The workflow `.github/workflows/ci.yml` then runs.
-3. **Independent QA (A14, P1-4).** Choose a human tester or a model of a different family and give them the files listed in P1_ACCEPTANCE, "Independent review plan".
-4. **SLAM sub-team (D-8).** Agree the IMapProvider 1.0 interface before Phase 3.
-5. **PDFs (P0-16, P0-33).** Regenerate the three PDFs with the team's own converter.
-6. **University calendar (P0-17).** Provide the deadlines.
+## 5. Blocked items: the exact action each needs
 
-## 6. Questions for the owner
+0. **First CI result (2026-12-06): `main` red, 385 passed, 1 failed (E36, DECISION_LOG 33).** The calibrated entries were frozen on macOS. The protocol requires them to be the reference platform's output, exact (ENVIRONMENT_PLAN §5.3). The test now follows the protocol; the entries must be re-frozen from the container. Run on your Mac, from `code/`:
+   ```bash
+   docker build --platform linux/amd64 -t swarm-ref . && \
+   docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml
+   ```
+   Send back the whole printed block, from `# CAL-PSTAGE-1` to the `c_LLR` lines. The same block appears in the CI log of the `main` job, step "Calibration entries on the reference platform", after you push. I then replace the two entries in `configs/engineering_v0.toml`, and the CI re-run must be green.
+1. **Container and CI (A1, A2, A8, A13, A15, T1.1, T1.2, D-4, D-5, D-7).** Nothing since your commit `e544c93` is committed. That includes `code/Dockerfile`, which the CI `main` job needs. In your terminal:
+   ```bash
+   cd ~/Desktop/swarm && git add -A && git status        # check the list: no .venv, no logs
+   git commit -m "Rounds 3-4: pilot P-6, container recipe, CI in container, wrapt 2.5.2" && git push
+   gh run list -R ivaziz/swarm --limit 5                  # after a few minutes
+   ```
+   - **GitHub Actions setting:** if no run appears, enable Actions under the repository's Settings → Actions → General. Private repositories have a monthly minutes limit, and the `dev` job on macOS uses minutes ten times faster.
+   - **What to send back:** the output of `gh run list`. If a job failed, also send `gh run view <id> --log-failed`.
+   - **Alternative:** the container commands of [code/README §1](code/README.md) on your Mac (build, test suite, determinism, digests), with the outputs they name.
+2. **Independent QA (A14, P1-4).** Choose a human tester or a model of a different family; hand over the files listed in P1_ACCEPTANCE, "Independent review plan".
+3. **SLAM sub-team (D-8).** Agree the IMapProvider 1.0 interface before Phase 3.
+4. **University calendar (P0-17).** Provide the deadlines.
+5. **PDFs (P0-16, P0-33).** `python3 tools/make_pdfs.py` in your terminal, then read the two PDFs before sending them.
 
-- **Q1 (D-10).** A task list per agent in PROJECT_STATUS would now be a record after the fact. Add it as history, or mark the step superseded?
-- **Q2 (D-11).** Pilot P-6 has a protocol but was never started. Part of Phase 1, or later?
-- **Q3.** "Map family" still means the map layout in places outside the three files of D11: ABLATION_STUDIES line 18, TESTING_STRATEGY line 13, STRATEGY_EVOLUTION line 81, TEST_PLAN SCN-13. Rename them too?
-- **Q4.** The research lock pins a pre-release, `wrapt==2.6.0.dev1` (through formulaic, a statsmodels dependency). It is listed as known issue WRAPT in PROJECT_STATUS. Keep it until the next deliberate lock upgrade?
-- **Q5.** Small wording left as found: SOFTWARE_INTERFACES §9 writes the `step` return as a tuple; SUPERVISOR_PROPOSAL §34 and line 162 use older notation.
+## 6. Owner questions: all answered or decided
+
+| Question | Outcome |
+|---|---|
+| "Map family" in four more files | Done where it means the layout (three files); TEST_PLAN SCN-13 means the train partition and keeps "family" (DECISION_LOG 32) |
+| wrapt pre-release | Replaced by the final release 2.5.2; only wrapt changed in the lock (DECISION_LOG 32). Raise the `wrapt<2.6.0.dev0` bound in `research.in` once a final 2.6 exists |
+| Duplicate `.venv/` in `.gitignore` | Removed; `code/.venv` is still ignored |
+| Arabic overview PDF (decided by the orchestrator) | Marked outdated, not rewritten. It has no source, it is an informational team document, not part of the supervisor package, and the Markdown files are authoritative (DECISION_LOG 22). A new Arabic overview would be a new document whose scope you set. |
+| Q-P6, the P-6 negative control at large θ (not decided) | Left for the supervisor. It changes the acceptance rule of a protocol that needs supervisor approval. It matters before Phase 4 and does not affect Phase 1 |
 
 ## 7. Round log
 
 | Round | Date | Agents | Result |
 |---|---|---|---|
 | 1 | 2026-12-05 | Requirements → Planning → Coding → Testing | 8 stale-document defects fixed (E18–E25); 0 FAIL |
-| 2 | 2026-12-05 | Owner's answers served as requirements and plan; orchestrator coded; independent Testing agent | D1–D12 applied; environment built (locks, Python 3.14); defects E26–E28 fixed. Testing: 21 PASS, 1 FAIL (two out-of-date files: code/README, PROJECT_STATUS). FAIL fixed and re-checked: doccheck 10/10, 373 passed |
+| 2 | 2026-12-05 | Owner's answers as plan; orchestrator coded; independent testing | D1–D12 applied; environment built; E26–E28; 1 FAIL fixed |
+| 3 | 2026-12-05 | same | Pilot P-6; D-2 register; D-10; PDF tool; E29–E33; 3 FAIL (wording) fixed |
+| 4b | 2026-12-06 | owner's CI report; orchestrator | First CI run: `main` 385 passed, 1 failed (calibration entry, 1 ULP). Decided from the protocol: exact on the reference platform, relative tolerance 1e-12 elsewhere (E36, DECISION_LOG 33); re-freeze pending |
+| 4 | 2026-12-06 | same | Guard rule and tests; container recipe pinned by digest; CI main in the container; wrapt 2.5.2; map layout; git check; E34–E35. Testing: 25 PASS, 2 FAIL (out-of-date README §5 and this file), fixed and re-checked |

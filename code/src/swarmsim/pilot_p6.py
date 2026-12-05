@@ -37,6 +37,7 @@ S6_KS = (100, 400, 1600, 6400, 25600)  # far beyond the mission horizon, to test
 S6_TAU = 20.0
 MISSION_LOOKS = 18      # ≈ mean evidence items per decoy in a 300 s mission (Q3-E1: 17.5)
 R_SCALE = 4             # the protocol allows R > R_MC ("synthetic draws are cheap"); the pass rule is unchanged
+FOLLOWUP_SCALE = 16     # unflagged negative control: re-run at 16 · R = 64 · R_MC (protocol: "increase R_MC")
 
 
 # ------------------------------------------------------------------ thresholds and the replicate rule
@@ -165,6 +166,7 @@ def simulate(case: Case, theta: float, A: float, B: float, r: int, rng: np.rando
         if k_fixed is not None:
             break
         se = math.sqrt(rate * (1 - rate) / r)
+        # "≤" rather than the protocol's "<", so a rate of 0 (SE = 0) stops; the cap only binds where the rate → 1
         if (prev_rate is not None and abs(rate - prev_rate) <= se) or target >= K_CAP:
             break
         prev_rate, target = rate, target * 2
@@ -172,7 +174,9 @@ def simulate(case: Case, theta: float, A: float, B: float, r: int, rng: np.rando
     return {"n": r, "K_max": k_done, "cap_hit": k_fixed is None and k_done >= K_CAP,
             "team_cross": int(team.sum()), "robot_cross": int(per_robot.sum()),
             "absorbing_cross": int(absorbed_cross.reshape(r, case.robots)[:, 0].sum()),
-            "overshoot_mean": float(np.nanmean(over)) if free.any() else None}
+            "overshoot_mean": float(np.nanmean(over)) if free.any() else None,
+            "overshoot_deciles": ([float(q) for q in np.nanquantile(over, np.linspace(0.1, 0.9, 9))]
+                                  if free.any() else None)}
 
 
 def _judge(k: int, n: int, bound: float) -> dict[str, Any]:
@@ -190,7 +194,7 @@ def run(seed: int = 1, thetas=THETAS, rows=ROWS) -> dict[str, Any]:
         A, B, b_rob, a_w = th["A"], th["B"], th["per_robot_bound"], th["alpha_W"]
         r_mc_rob, r_mc_team = stable_n(b_rob)[1], stable_n(a_w)[1]
         n_rob, n_team = R_SCALE * r_mc_rob, R_SCALE * r_mc_team
-        a_nb = math.log((1 - b_err) / a_err)                     # T-noBonf threshold
+        a_nb = math.log((1 - b_err / N_ROBOTS) / a_err)          # T-noBonf: α_err instead of α_err/N, β share kept
         row: dict[str, Any] = {"alpha_err": a_err, "beta_err": b_err, **th, "R_MC_robot": r_mc_rob,
                                "R_MC_team": r_mc_team, "R_robot": n_rob, "R_team": n_team, "by_theta": []}
         for ti, theta in enumerate(thetas):
@@ -201,7 +205,8 @@ def run(seed: int = 1, thetas=THETAS, rows=ROWS) -> dict[str, Any]:
             c = res["cases"]
             s = go(0, Case("N0"), n_rob)
             c["N0"] = {**_judge(s["robot_cross"], n_rob, b_rob), "K_max": s["K_max"], "cap_hit": s["cap_hit"],
-                       "overshoot_mean": s["overshoot_mean"], "nominal": True}
+                       "overshoot_mean": s["overshoot_mean"], "overshoot_deciles": s["overshoot_deciles"],
+                       "nominal": True}
             c["N1"] = {**_judge(s["absorbing_cross"], n_rob, b_rob), "K_max": s["K_max"], "nominal": True,
                        "not_above_N0": s["absorbing_cross"] <= s["robot_cross"]}
             s = go(1, Case("N2", weight="uniform"), n_rob)
@@ -237,6 +242,11 @@ def run(seed: int = 1, thetas=THETAS, rows=ROWS) -> dict[str, Any]:
                     e["as_predicted"] = e["fails_bound"] and not e["fails_predicted"]
                 if name.startswith("S4"):
                     e["r_star"] = None if expo is None else expo / A
+                if name.startswith("S1") and not e["fails_bound"]:
+                    # protocol remedy for an unflagged negative control: increase R (to 64 · R_MC)
+                    n_up = FOLLOWUP_SCALE * n_rob
+                    f = go(50 + j, case, n_up)
+                    e["followup"] = {**_judge(f["robot_cross"], n_up, b_rob), "K_max": f["K_max"]}
                 c[name] = e
             decay = math.exp(-1 / S6_TAU)
             ks = [go(30 + j, Case("S6", decay=decay), n_rob, k_fixed=k)["robot_cross"] for j, k in enumerate(S6_KS)]

@@ -78,4 +78,4 @@ K_P, λ_sw, n_sw, δ_PH, λ_PH, T_prob, a_prob, λ_ewc.
 
 ## 11. Validation
 
-Forgetting test: train on map family A, then B, then re-test on A. Compare (a) no library/no rehearsal, (b) rehearsal only, (c) library + rehearsal, (d) + SE-3. Metric: performance retention on A (part of AB7).
+Forgetting test: train on map layout A, then B, then re-test on A. Compare (a) no library/no rehearsal, (b) rehearsal only, (c) library + rehearsal, (d) + SE-3. Metric: performance retention on A (part of AB7).

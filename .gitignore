@@ -10,4 +10,3 @@ code/results_*.err
 .claude/settings.local.json
 # Run logs written by `python -m swarmsim.run --out` (regenerate from config + seed)
 code/logs/
-.venv/

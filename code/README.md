@@ -6,7 +6,21 @@ Python package for Phase 1 of [IMPLEMENTATION_ROADMAP](../implementation/IMPLEME
 
 ## 1. Running
 
-The development environment is Python 3.13.9 with numpy 2.2.6, scipy 1.16.2, msgpack 1.1.1 and pytest 9.0.3, all preinstalled. Since 2026-12-05 the reference environment is a CPython 3.14.0 virtual environment `code/.venv`, installed from the hash-locked `requirements/research.lock` (numpy 2.5.5, scipy 1.18.1; DECISION_LOG 28). The container does not exist yet (§5).
+The development environment is Python 3.13.9 with numpy 2.2.6, scipy 1.16.2, msgpack 1.1.1 and pytest 9.0.3, all preinstalled. Since 2026-12-05 the locked development environment is a CPython 3.14.0 virtual environment `code/.venv` (macOS arm64), installed from the hash-locked `requirements/research.lock` (numpy 2.5.5, scipy 1.18.1; DECISION_LOG 28, 32). The **reference platform** for bit-identical logs (ENVIRONMENT_PLAN §4 step 5, P1_ACCEPTANCE row 1) is the container `Dockerfile`: CPython 3.14.10 on linux/amd64, base image pinned by digest (DECISION_LOG 32). Its first build is pending (§5).
+
+**Running the reference container on your Mac** (Docker Desktop; the Claude Code sandbox cannot reach Docker). From `code/`:
+
+```bash
+docker build --platform linux/amd64 -t swarm-ref .                    # 1. build (slow on Apple silicon: amd64 is emulated)
+docker run --rm --platform linux/amd64 swarm-ref                      # 2. full test suite inside the container
+for s in 1 1 2; do docker run --rm --platform linux/amd64 swarm-ref \
+  python -m swarmsim.run --config configs/engineering_v0.toml --seed $s --family train --index 0 | grep '^digest'; done
+                                                                      # 3. determinism: lines 1 and 2 equal, line 3 different
+grep '^FROM' Dockerfile                                               # 4. base image digest (pinned)
+docker image inspect swarm-ref --format '{{.Id}}'                     # 5. id of the image you built
+```
+
+Send back the last line of step 2, the three lines of step 3, and the outputs of steps 4 and 5. The CI `main` job runs the same steps on GitHub after a push.
 
 ```bash
 cd code
@@ -41,7 +55,7 @@ Equation labels implemented: **MAV-2a** (emulator side and binned calibration) a
 
 ## 3. Test Evidence (2026-11-28, development machine)
 
-`python3 -m pytest -q tests` reports **370 passed** (2026-11-28, after DECISION_LOG 26). *Update 2026-12-05 (DECISION_LOG 27–28):* 373 passed on the Python 3.14 environment and on 3.13; 372 passed and 1 skipped on 3.11 (the skipped test needs threadpoolctl). The counts below are those of 2026-11-28:
+`python3 -m pytest -q tests` reports **370 passed** (2026-11-28, after DECISION_LOG 26). *Update 2026-12-05 (DECISION_LOG 27–29):* 386 passed on the Python 3.14 environment and on 3.13; 385 passed and 1 skipped on 3.11 (the skipped test needs threadpoolctl). The counts below are those of 2026-11-28:
 
 | Area | Tests |
 |---|---|
@@ -86,9 +100,9 @@ Before the corrections, the regression tests E1–E7 were run on the unfixed cod
 
 | Item | State | What is missing |
 |---|---|---|
-| 1.1 Python 3.14 venv, hash-locked locks, reference container | PARTLY DONE (2026-12-05) | Python 3.14 venv and both hash-locked locks done (DECISION_LOG 28). Reference container BLOCKED: the sandbox denies the Docker socket, and the guard blocks a container recipe in `code/`. |
-| 1.2 CI | PREPARED, NEVER RUN | `.github/workflows/ci.yml` defines doc, security, main, dev and ros-floor. `git init` is denied by the sandbox ("Operation not permitted" on `.git`), so there is no repository or remote. Since 2026-12-05 the main and dev jobs install from `research.lock` with `--require-hashes` (DECISION_LOG 27). |
+| 1.1 Python 3.14 venv, hash-locked locks, reference container | PARTLY DONE | Python 3.14 venv and both hash-locked locks done (DECISION_LOG 28, 32). Container recipe `Dockerfile` written (DECISION_LOG 32); its first build runs in the CI `main` job or on the owner's Mac. |
+| 1.2 CI | REPOSITORY PUSHED, RESULT NOT READ (2026-12-05, DECISION_LOG 31) | `.github/workflows/ci.yml` defines doc, security, main, dev and ros-floor. The repository `github.com/ivaziz/swarm` was created and pushed by the owner (DECISION_LOG 31). The main job builds the reference container and runs the suite and the determinism check inside it; dev installs from `research.lock` with `--require-hashes` (DECISION_LOG 27, 32). Missing: a push of the current work and the first CI result. |
 | Independent QA | PROVISIONAL | Separate-agent QA done (167 tests, finding F-1 fixed). A human or other-family tester is still needed, plus coverage of beam/camera occlusion by vehicles, the fault parser and the event tie rule. |
-| Reference container | BLOCKED | Docker socket denied in the sandbox; registry unreachable; the guard blocks a Dockerfile in `code/` (a security-scope decision for the user) |
-| Experiments | DONE (engineering) | [P1_EXPERIMENTS](../implementation/P1_EXPERIMENTS.md): Q3-E1, Q4-E1. Acceptance: [P1_ACCEPTANCE](../implementation/P1_ACCEPTANCE.md) |
+| Reference container | RECIPE DONE, NOT YET BUILT | `Dockerfile` written after the owner's approval of the guard change (DECISION_LOG 32). The sandbox cannot reach Docker, so the first build is the CI `main` job or the owner's Mac (commands in §1) |
+| Experiments | DONE (engineering) | [P1_EXPERIMENTS](../implementation/P1_EXPERIMENTS.md): Q3-E1, Q4-E1, and pilot P-6 (`swarmsim.pilot_p6`, results `results/P6.json`). Acceptance: [P1_ACCEPTANCE](../implementation/P1_ACCEPTANCE.md) |
 | MS1 | NOT RECORDED | Needs the items above |

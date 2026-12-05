@@ -1,8 +1,7 @@
-# CI matrix of ENVIRONMENT_PLAN §6 (P1 task 1.2; owner decision D3, option A, DECISION_LOG 27).
-# NOT YET RUN: this folder is not a git repository and has no remote. `git init` and the remote must be created by the
-# owner outside the Claude Code sandbox. main/dev install only from the hash-locked research lock (ENVIRONMENT_PLAN §4).
-# main does not yet run inside the reference container: the container recipe is blocked by the guard (DECISION_LOG 28).
-# ros-lyrical (ENVIRONMENT_PLAN §6) is to be added before Phase 11, on the Phase 11 image.
+# CI matrix of ENVIRONMENT_PLAN §6 (P1 task 1.2; owner decisions D2/D3, DECISION_LOG 27, 32).
+# Repository: github.com/ivaziz/swarm (DECISION_LOG 31). main runs inside the reference container (code/Dockerfile,
+# CPython 3.14.10 pinned by digest, linux/amd64); dev runs on macOS arm64. Both install only from the hash-locked
+# research lock (ENVIRONMENT_PLAN §4). ros-lyrical (ENVIRONMENT_PLAN §6) is to be added before Phase 11.
 name: ci
 on: [push, pull_request]
 env:
@@ -27,10 +26,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.14"}
-      - run: pip install --require-hashes -r code/requirements/research.lock
-      - run: cd code && python -m pytest -q tests
+      - name: Build the reference container
+        run: docker build --platform linux/amd64 -t swarm-ref code
+      - name: Calibration entries on the reference platform (P entries are frozen from this output, DECISION_LOG 33)
+        run: docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml
+      - name: Full test suite inside the container
+        run: docker run --rm --platform linux/amd64 swarm-ref
+      - name: Determinism in the container (ENVIRONMENT_PLAN §5.4)
+        run: |
+          d() { docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run \
+                  --config configs/engineering_v0.toml --seed "$1" --family train --index 0 | grep '^digest'; }
+          a=$(d 1); b=$(d 1); c=$(d 2)
+          echo "seed 1: $a"; echo "seed 1 again: $b"; echo "seed 2: $c"
+          test -n "$a" && test "$a" = "$b" && test "$a" != "$c"
+      - name: Record the platform (environment spec, ENVIRONMENT_PLAN §4 step 6)
+        run: |
+          grep '^FROM' code/Dockerfile
+          docker image inspect swarm-ref --format 'built image id {{.Id}}'
+          docker run --rm --platform linux/amd64 swarm-ref python -c "import sys, platform, numpy, scipy, threadpoolctl; print(sys.version); print(platform.platform()); print('numpy', numpy.__version__, 'scipy', scipy.__version__); print(threadpoolctl.threadpool_info())"
   dev:
     runs-on: macos-latest
     steps:

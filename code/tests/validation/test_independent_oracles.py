@@ -5,6 +5,7 @@ statistical bounds, or invariants over many seeds and all map families. These ar
 agent that wrote the code; they are not independent QA (PROJECT_ROADMAP §5).
 """
 import math
+import os
 import tomllib
 from fractions import Fraction
 
@@ -129,12 +130,31 @@ def test_reliability_of_calibrated_probabilities_on_fresh_data(eng_config):
     assert reliability(1 / (1 + np.exp(-(prior + 2 * llr))), y).pvalue < LEVEL
 
 
+REFERENCE_PLATFORM = os.environ.get("SWARMSIM_REFERENCE_PLATFORM") == "1"  # set only in code/Dockerfile
+OFF_REFERENCE_RTOL = 1e-12  # stated tolerance of ENVIRONMENT_PLAN §5.3 for platforms other than the reference
+
+
 def test_stored_calibration_entries_are_reproducible_from_their_procedure(eng_config):
-    """The P entries p_stage and c_LLR equal a fresh run of CAL-PSTAGE-1 / CAL-CLLR-1 (not hand-edited)."""
+    """The P entries p_stage and c_LLR are the frozen output of CAL-PSTAGE-1 / CAL-CLLR-1 on the reference platform
+    (ERROR_CONFIG_LOGGING §3.2, ENVIRONMENT_PLAN §5.3): equal bit for bit there. Elsewhere (ENVIRONMENT_PLAN §6, dev
+    job) the procedure must reproduce itself bit for bit, bins and counts must be equal, and the values must agree
+    with the frozen ones within OFF_REFERENCE_RTOL."""
     p_perc = eng_config.group("scenario.perception")
-    rows, c, _ = calibration.calibrate(GaussianStageModel.from_params(p_perc), p_perc,
-                                       eng_config.group("scenario.calibration"))
-    assert rows == eng_config["MULTI_AGENT_VERIFICATION.p_stage"] and c == eng_config["MULTI_AGENT_VERIFICATION.c_LLR"]
+
+    def procedure():
+        rows, c, _ = calibration.calibrate(GaussianStageModel.from_params(p_perc), p_perc,
+                                           eng_config.group("scenario.calibration"))
+        return rows, c
+
+    rows, c = procedure()
+    stored_rows, stored_c = eng_config["MULTI_AGENT_VERIFICATION.p_stage"], eng_config["MULTI_AGENT_VERIFICATION.c_LLR"]
+    if REFERENCE_PLATFORM:
+        assert rows == stored_rows and c == stored_c
+        return
+    assert (rows, c) == procedure()  # self-reproduction on this platform
+    assert [r[:4] for r in rows] == [r[:4] for r in stored_rows]  # same bins and sample counts
+    np.testing.assert_allclose(np.array(rows)[:, 4:], np.array(stored_rows)[:, 4:], rtol=OFF_REFERENCE_RTOL, atol=0)
+    assert c == pytest.approx(stored_c, rel=OFF_REFERENCE_RTOL, abs=0)
 
 
 # ---------------- P8: vehicles are obstacles and occluders ----------------
