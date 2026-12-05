@@ -74,7 +74,7 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
 
 ## 5. Blocked items: the exact action each needs
 
-0. **First CI result (2026-12-06): `main` red, 385 passed, 1 failed (E36, DECISION_LOG 33).** The calibrated entries were frozen on macOS. The protocol requires them to be the reference platform's output, exact (ENVIRONMENT_PLAN §5.3). The test now follows the protocol; the entries must be re-frozen from the container. Run on your Mac, from `code/`:
+0. **First CI result (2026-12-06): `main` red, 385 passed, 1 failed (E36, DECISION_LOG 33). Re-frozen from CI run 47578580887 (DECISION_LOG 34); only the CI re-run after your push is pending.** The calibrated entries were frozen on macOS. The protocol requires them to be the reference platform's output, exact (ENVIRONMENT_PLAN §5.3). The test now follows the protocol; the entries must be re-frozen from the container. Run on your Mac, from `code/`:
    ```bash
    docker build --platform linux/amd64 -t swarm-ref . && \
    docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml
