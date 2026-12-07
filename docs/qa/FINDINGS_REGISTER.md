@@ -8,7 +8,7 @@
 
 | ID | Raised | Stage | Severity | Finding (report wording) | Status |
 |---|---|---|---|---|---|
-| F-1 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Range-sensor noise distribution unspecified | open |
+| F-1 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Range-sensor noise distribution unspecified | resolved 2026-12-07 in the specification: model in [P1_ENGINEERING_DECISIONS P9](../../implementation/P1_ENGINEERING_DECISIONS.md#p9-range-sensor-noise-model), test nulls in [TESTING_STRATEGY §5.2](../../implementation/TESTING_STRATEGY.md#52-statistical-oracles), item "Range-sensor noise" (DECISION_LOG 39). This is the review's F-1, not the provisional-QA F-1. The tests it specifies (beam-outcome classification, KS on uncensored samples, binomial on censored counts) are not yet written |
 | F-2 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Fault-schedule document format unspecified | open |
 | F-3 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Event-type index assignments unspecified | resolved 2026-12-07 in the specification: [ENVIRONMENT_PLAN §5.2](../../implementation/ENVIRONMENT_PLAN.md#52-ordering), item "Event-type index" (DECISION_LOG 38). The canonical-copy test it requires is not yet written |
 | F-4 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Calibration fitting conventions incomplete | open |

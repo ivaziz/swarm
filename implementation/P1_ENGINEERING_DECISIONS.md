@@ -1,4 +1,4 @@
-# Phase 1 Engineering Decisions P1–P8
+# Phase 1 Engineering Decisions P1–P9
 
 **Authority:** These decisions were made by the project team under the supervisor's general engineering and scientific delegation (DECISION_LOG 25). The supervisor did not approve any of these technical solutions individually.
 
@@ -104,6 +104,21 @@
 | Implementation | `maps.place_objects`, `maps.with_objects`, `Simulator.reset` |
 | Tests | `test_vehicles_block_motion_sensing_and_view` (all families), `test_physical_and_accounting_invariants` (no robot inside an occupied cell, 12 runs) |
 | Status | **Final.** Verified. Vehicles are static in P1. |
+
+## P9 Range-sensor noise model
+
+QA finding F-1 (independent MS1 review). [APPROVED] (owner, DECISION_LOG 39): this section specifies the model as implemented.
+
+| Item | Content |
+|---|---|
+| Decision | Additive, zero-mean noise, independent across beams, with one standard deviation σ_r (configuration key `scenario.range_sensor.sigma_r`), constant in range. For a beam that hits a surface at true range r, the unclamped measurement is m = r + ε with ε ~ N(0, σ_r²), and the returned value is m clamped to [0, r_max^rng] (clamped, not dropped). |
+| Beam outcome classes | (1) **Uncensored:** the beam hits a surface and m lies strictly inside (0, r_max^rng); the returned value is a noise sample. (2) **Censored:** the beam hits a surface and m falls outside [0, r_max^rng]; the returned value is the boundary, 0 or r_max^rng. (3) **No hit:** the beam hits nothing within r_max^rng; it returns r_max^rng with `hit = False` and no noise. This is not a measurement. One normal is still drawn for every beam, including a no-hit beam, and discarded, so the draw count depends on the beam count only (ENVIRONMENT_PLAN §5.1). Classes (1) and (2) carry `hit = True`; a returned value equal to 0 or r_max^rng with `hit = True` identifies class (2), and an unclamped value equal to a boundary has probability zero. |
+| Rationale | The specification describes what was built. Clamping models a sensor that reports its limits rather than losing the beam. |
+| Alternatives | (a) A range-dependent standard deviation σ(r) = σ_0 + σ_1·r: a modelling upgrade, not a QA gap. Adopting it now would invalidate the calibration already done; it needs its own decision and evidence. (b) Dropping out-of-range measurements instead of clamping: it changes the beam count seen by the map and is not what the code does. |
+| Trade-offs | Clamping **censors** the distribution: probability mass collects at 0 and r_max^rng. It does not truncate it, so a single normal or truncated-normal null over every hit beam is the wrong null; the tests in TESTING_STRATEGY §5.2 ("Range-sensor noise") separate the classes. |
+| Implementation | `sensors.scan`, `sensors.cast` |
+| Tests | Specified in TESTING_STRATEGY §5.2 ("Range-sensor noise"), not yet written: the outcome-classification test, the KS test on class (1) and the binomial tests on class (2). The existing `test_range_noise_distribution` checks a plain normal in a geometry where clamping is negligible; it is a special case. |
+| Status | **Final as a form; value ENG-0.** Calibration: the standard deviation of range residuals against a surveyed target on the real platform. |
 
 ## Q-SIM3 B1 detection power (DECISION_LOG 26)
 
