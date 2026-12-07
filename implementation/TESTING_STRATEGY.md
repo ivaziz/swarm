@@ -78,6 +78,28 @@ Packet loss sweeps, partitions at protocol-critical moments (mid-negotiation, mi
 
 **Fault end times (D9, [DECISION_LOG](../DECISION_LOG.md) entry 27).** Every fault in a schedule may carry an end time; without one it is permanent. A "dead" robot failure with an end time revives the robot at that time (if its battery is not empty): it moves and communicates again, and its controller resumes with the map and path it held before. This realises the intermittent failure of the fault-injection study (FAILURE_RECOVERY §9, ABLATION_STUDIES). Regression test: `test_d9_dead_fault_with_end_time_revives_the_robot` in `code/tests/regression/test_audit_defects.py`.
 
+**Fault-schedule document format (QA finding F-2) [APPROVED] (owner, DECISION_LOG 41).** Derived from what the Phase 1 parser accepts (`faults.parse_fault`, `faults.parse_schedule`, `Scenario.from_dict`).
+
+- **Top level.** A scenario is a table with `family` (string, the map family), `index` (integer, the map index within the family) and `faults` (array of fault tables; optional, default empty). Other top-level keys are ignored.
+- **Targets.** A fault names robots by robot id: an integer in [0, N), where N is the number of robots and ids follow the depot slots.
+- **Times.** `t_start` and `t_end` are simulated seconds, given as an integer or a float (not a boolean, not NaN). They must satisfy 0 ≤ t_start < t_end. An absent `t_end` means +∞ (permanent), and an explicit infinite `t_end` means the same. A fault is active on the half-open interval t_start ≤ t < t_end.
+- **Fields of a fault entry.** Keys outside the eight below are rejected. A key that belongs to another kind (for example `mode` on a `loss` fault) is accepted and ignored.
+
+  | Key | Type, unit | robot_failure | partition | loss | sensor_fault |
+  |---|---|---|---|---|---|
+  | `kind` | string | required | required | required | required |
+  | `t_start` | number, s | required | required | required | required |
+  | `t_end` | number, s | optional, default +∞ | optional, default +∞ | optional, default +∞ | optional, default +∞ |
+  | `robots` | array of distinct robot ids | required, non-empty | accepted, ignored | optional; empty or absent means every link, otherwise every link with an endpoint in the list | required, non-empty |
+  | `mode` | string: `dead` or `immobile` | required | — | — | — |
+  | `groups` | array of arrays of robot ids | — | required: at least two non-empty groups, each robot in exactly one | — | — |
+  | `extra_loss` | number in [0, 1], probability | — | — | required | — |
+  | `sensor` | string: `range` or `camera` | — | — | — | required |
+
+- **Combination.** Overlapping faults are allowed. Active `loss` faults on a link combine as 1 − Π(1 − extra_loss). The parsed schedule is sorted by (t_start, kind in the order robot_failure, partition, loss, sensor_fault, robots, groups).
+- **Rejections.** Each rejection raises `FaultError`, a `ValueError`: an entry that is not a table or has an unknown key; an unknown kind; a non-numeric or NaN time; t_start < 0 or t_end ≤ t_start; robot ids that are not integers in [0, N) or repeat; a missing or invalid `mode`, `sensor` or `extra_loss`, or empty `robots`, for the kinds that require them; partition groups that do not split all N robots into at least two non-empty groups. A fault injected at run time is validated by the same rules, and its rejection is raised as `SimulatorError`.
+- **Known deviations (open implementation finding IF-1, findings register).** The parser accepts a boolean as a robot id, because a boolean is an integer in Python. A scenario table without `family` or `index` raises `KeyError`, not `FaultError`.
+
 ## 5. Oracles and Tolerances [PROPOSED]
 
 No tolerance in the test plan is a free number. Each one is derived by one of the rules below, and each test states which rule it uses.

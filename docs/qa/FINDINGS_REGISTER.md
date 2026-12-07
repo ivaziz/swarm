@@ -9,7 +9,7 @@
 | ID | Raised | Stage | Severity | Finding (report wording) | Status |
 |---|---|---|---|---|---|
 | F-1 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Range-sensor noise distribution unspecified | resolved 2026-12-07 in the specification: model in [P1_ENGINEERING_DECISIONS P9](../../implementation/P1_ENGINEERING_DECISIONS.md#p9-range-sensor-noise-model), test nulls in [TESTING_STRATEGY §5.2](../../implementation/TESTING_STRATEGY.md#52-statistical-oracles), item "Range-sensor noise" (DECISION_LOG 39). This is the review's F-1, not the provisional-QA F-1. The tests it specifies (beam-outcome classification, KS on uncensored samples, binomial on censored counts) are not yet written |
-| F-2 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Fault-schedule document format unspecified | open |
+| F-2 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Fault-schedule document format unspecified | resolved 2026-12-07 in the specification: [TESTING_STRATEGY §4](../../implementation/TESTING_STRATEGY.md#4-fault-and-adversity-tests), item "Fault-schedule document format" (DECISION_LOG 41). Two parser deviations: IF-1 |
 | F-3 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Event-type index assignments unspecified | resolved 2026-12-07 in the specification: [ENVIRONMENT_PLAN §5.2](../../implementation/ENVIRONMENT_PLAN.md#52-ordering), item "Event-type index" (DECISION_LOG 38). The canonical-copy test it requires is not yet written |
 | F-4 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Calibration fitting conventions incomplete | open |
 | F-5 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Cross-platform metric tolerances incomplete | resolved 2026-12-07 in the specification: [ENVIRONMENT_PLAN §5.3](../../implementation/ENVIRONMENT_PLAN.md#53-floating-point-and-blas-threads), item "Metric agreement tolerances" (DECISION_LOG 38) |
@@ -29,3 +29,11 @@
 | F-19 | 2026-12-07 | B | Major | No step-level causal trace, so the full operator-order oracle cannot be established (TESTING_STRATEGY §2 invariant 1) | open |
 | F-20 | 2026-12-07 | B | **Critical** | No dimensional quantity or unit-tag interface; the frozen dimensional-tag test cannot be executed (TESTING_STRATEGY §2 invariant 13; §5.4) | open |
 | F-21 | 2026-12-07 | B | Major | No versioned nightly statistical family manifest or missing-result policy (TESTING_STRATEGY §5.2; §3.10) | open |
+
+## Implementation findings raised while closing specification gaps
+
+Raised by the project (orchestrator) on 2026-12-07 while specifying the conventions the code actually follows. Each is a place where the code departs from an existing or newly written specification. Severity is left for the owner to set.
+
+| ID | Raised by | Severity | Finding | Status |
+|---|---|---|---|---|
+| IF-1 | F-2 work | unrated | The fault parser accepts a boolean as a robot id (a boolean is an integer in Python), and `Scenario.from_dict` raises `KeyError`, not `FaultError`, when `family` or `index` is missing (TESTING_STRATEGY §4, "Fault-schedule document format") | open |
