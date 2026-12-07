@@ -34,6 +34,7 @@
 | 2026-12-07 | P1 (QA finding F-1) | Specified the range-sensor noise as implemented (constant σ_r, clamped) in P1_ENGINEERING_DECISIONS P9, and its tests in TESTING_STRATEGY §5.2. The owner's first proposal was mathematically wrong: clamping censors rather than truncates, so a truncated-normal KS over all samples tests the wrong null. The corrected null separates three beam outcomes: KS on uncensored samples through their own truncated-normal distribution functions, binomial tests on censored counts, no-hit beams counted apart. Tests specified, not yet written; no code changed. | F-1 resolved in the specification (DECISION_LOG 39) |
 | 2026-12-07 | Notation (F-1 symbols) | Added the local range-noise test symbols e_i, u_i, p_low,i, p_high,i to NOTATION §14, with the clashes with e and u stated. | Notation single source kept (DECISION_LOG 40) |
 | 2026-12-07 | P1 (QA finding F-2) | Specified the fault-schedule document format from the parser (TESTING_STRATEGY §4). Two parser deviations recorded as IF-1. | F-2 resolved in the specification (DECISION_LOG 41) |
+| 2026-12-07 | P1 (QA finding F-4) | Specified the calibration fitting conventions from the code (P1_ENGINEERING_DECISIONS P4). Two disagreements recorded as IF-2 and IF-3. | F-4 resolved in the specification (DECISION_LOG 42) |
 
 ## Verification Method for References
 
