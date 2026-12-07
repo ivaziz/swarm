@@ -1,6 +1,6 @@
 # Phase 1 Acceptance Matrix (MS1)
 
-**Date:** 2026-11-28; CI rows updated 2026-12-07 from CI run 47579430994, read with the GitHub API (DECISION_LOG 35).
+**Date:** 2026-11-28; CI rows updated 2026-12-07 from CI run 47579430994, read with the GitHub API (DECISION_LOG 35); rows 2 and 17 PASS and MS1 recorded 2026-12-07 (DECISION_LOG 49).
 
 **Sources of the criteria:** [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) Phase 1, and [PHASE_READINESS](PHASE_READINESS.md) P1 (acceptance, the *added* items, and the definition of done).
 
@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|
 | 1 | Identical seed ⇒ bit-identical logs **on the reference container** | Development machine: 5 fresh processes with a random hash seed give one identical digest (2,046 main and 3,000 ground-truth records). Fresh-interpreter test. | `test_digest_reproduces_*` (dev), QA-DET tests; CI run 47579430994 (commit `31db2b7`), job `reference-platform (main)`, step `Determinism in the container`: seed 1 gives `9f08c8fb…6fad` in two separate container runs, seed 2 gives `ab20bf65…d4e7`; the step asserts both | **PASS** | — |
 | 1a | Self-reproduction on the development machine (ENVIRONMENT_PLAN §5.3) | as above | dev, QA | **PASS** | — |
-| 2 | Across platforms, metrics agree within floating-point tolerance | Python 3.13 / numpy 2.2.6 against Python 3.11 / numpy 2.4.4: identical metrics except energy_total (≈1e-14 relative). Logs not bit-identical. | developer probe | **PROVISIONAL** | The reference container now runs (row 1), but CI run 47579430994 prints only its digests, not its metrics. The digests differ across platforms (seed 1, `train` 0: container `9f08c8fb…`, macOS venv `1d94c658…`), which is allowed; the metric comparison itself is missing. Needed: the full output of `python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0` inside the container, compared line by line with the development machine's output (PHASE-STATUS §5) |
+| 2 | Across platforms, metrics agree within floating-point tolerance | Seed 1, `train` 0 on commit `1e32ad1`: reference container (linux/amd64, image rebuilt from that commit) against the macOS venv. Every metric agrees under ENVIRONMENT_PLAN §5.3; every float is identical to the last digit | [Row 2 evidence](#row-2-evidence-cross-platform-metric-comparison-2026-12-07) | **PASS** (2026-12-07) | — |
 | 3 | Each POSG element maps to a simulator component | Mapping table with attribute existence checks; R_i and γ belong to the learner (P4) | `test_every_posg_element_*` (dev, existence only), QA | **PASS** | The check is structural, not behavioural |
 | 4 | Channel statistics match the configuration within sampling error | Binomial and KS tests, a full-run check; QA hand values and binomial tests | dev, QA | **PASS** | — |
 | 5 | B1 runs end to end on all map families | 4 families, plus 12-run invariant tests and 150 + 80 experiment runs without failure. Coverage 0.97–1.00. | `test_b1_end_to_end_*`, QA-B1, Exp Q3-E1 / Q4-E1 | **PASS** | — |
@@ -27,7 +27,7 @@
 | 14 | QA report, from tests written from the specifications by a tester who did not write the code | Independent review, 2026-12-07, by OpenAI GPT-6 (a different model family; identity as declared in the report, registered by the owner). Stage A test design v2.0 (43 cases) written from the specifications and frozen before the API was seen; Stage B binding to `API_SIGNATURES` with no amendment; report verdict for item 14: SATISFIED. Findings F-1 to F-21 recorded in the [findings register](../docs/qa/FINDINGS_REGISTER.md): F-12 resolved at oracle level, all others open (F-13, F-15, F-20 Critical). Earlier provisional suite: 167 tests, `code/tests/qa_independent/QA_REPORT.md` | [MS1_INDEPENDENT_QA_REPORT_2026-12-07](../docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md) | **PASS** (owner acceptance, with recorded deviations) | Deviations: the QA tests came after the code (DECISION_LOG 27). Against the review plan below: no executable tests were written or run (report Part 6, limit 1); Scope 3 (review of the existing tests) was not performed, since no test source was supplied; the Stage A design is not stored in the repository; prior project context was disclosed by the reviewer. |
 | 15 | Environment spec: Python 3.14 venv, two hash-locked locks, reference container (task 1.1) | 2026-12-05: CPython 3.14.0 venv `code/.venv` installed from `research.lock` with `--require-hashes`; `pip check` clean; full suite passes on it (386 tests after DECISION_LOG 29) | `code/requirements/*.lock`, DECISION_LOG 28; CI run 47579430994, job `reference-platform (main)`: image built `FROM python:3.14.10-slim@sha256:f57c4c23…a604`, image id `sha256:148dc626…abc5`, `research.lock` installed with `--require-hashes`, numpy 2.5.5, scipy 1.18.1, OpenBLAS with 1 thread, `SWARMSIM_REFERENCE_PLATFORM = 1` | **PASS** | — |
 | 16 | v_sim recorded (task 1.15) | About 155–230 simulated seconds per wall-clock second on the development machine | B1 end-to-end test output | **PASS** | Measured on single runs; not on reference hardware |
-| 17 | MS1 recorded (definition of done) | — | — | **NOT ACHIEVED** (2026-12-07) | Rows 1, 8, 13 and 15 passed in CI run 47579430994. Row 14 passed by owner acceptance on 2026-12-07 (DECISION_LOG 36). MS1 is still not recorded because row 2 is PROVISIONAL: it needs the container's metrics compared with the development machine's |
+| 17 | MS1 recorded (definition of done) | Every row above is PASS (row 14 by owner acceptance with recorded deviations). Recorded with open findings | [MS1 record](#ms1-record-2026-12-07) | **PASS** (MS1 recorded 2026-12-07, with open findings) | The findings listed in the MS1 record stay open and are carried into Phase 2 ([findings register](../docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)) |
 
 ## Behavioural dimension (not an MS1 criterion, reported for completeness)
 
@@ -44,7 +44,43 @@
 2. **Container:** ~~decide whether the guard may allow `code/Dockerfile`~~ approved and done 2026-12-06 (DECISION_LOG 32); ~~build the container and rerun row 1 inside it~~ done in CI run 47579430994 (DECISION_LOG 35).
 3. **Repository:** ~~create it, add a remote~~ done by the owner 2026-12-05 (DECISION_LOG 31); ~~the CI result remains to be read~~ green in CI run 47579430994 (DECISION_LOG 35).
 4. **QA:** ~~a human tester, or another model family, should extend the agent suite to the uncovered areas~~ independent review by OpenAI GPT-6 reported 2026-12-07; row 14 accepted by the owner with recorded deviations (DECISION_LOG 36).
-5. **Row 2:** the container's metrics for one run, compared with the development machine's (PHASE-STATUS §5).
+5. **Row 2:** ~~the container's metrics for one run, compared with the development machine's~~ done 2026-12-07, row 2 PASS (DECISION_LOG 49).
+
+## Row 2 evidence: cross-platform metric comparison (2026-12-07)
+
+**Runs.** Both runs are on commit `1e32ad1`, with `python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0`. The reference container uses an image rebuilt from that commit at 22:36 EET, run with `--platform linux/amd64`. The development machine is the macOS venv `code/.venv` (CPython 3.14.0, NumPy 2.5.5). Outputs were supplied by the owner.
+
+**Rule.** ENVIRONMENT_PLAN §5.3 "Metric agreement tolerances", as written. Counts and identifiers must be exactly equal. `coverage`, `distance_total` and `energy_total` must agree to a relative difference |a − b| / max(|a|, |b|, 10⁻¹²) ≤ 10⁻⁶ across platforms. `v_sim` is excluded from agreement. Log digests are excluded across platforms and recorded only as build identities.
+
+| Metric | Reference container | macOS venv | Relative difference | Rule applied | Verdict |
+|---|---|---|---|---|---|
+| coverage | 0.9839609483960948 | 0.9839609483960948 | 0 | relative, τ = 10⁻⁶ | agrees |
+| distance_total | 704.5 | 704.5 | 0 | relative, τ = 10⁻⁶ | agrees |
+| energy_total | 8642.684562921257 | 8642.684562921257 | 0 | relative, τ = 10⁻⁶ | agrees |
+| n_confirmed | 0 | 0 | 0 | exact | agrees |
+| n_confirmed_real | 0 | 0 | 0 | exact | agrees |
+| n_confirmed_decoy | 0 | 0 | 0 | exact | agrees |
+| n_real | 4 | 4 | 0 | exact | agrees |
+| n_decoy | 4 | 4 | 0 | exact | agrees |
+| msgs_sent | 350 | 350 | 0 | exact | agrees |
+| msgs_delivered | 76 | 76 | 0 | exact | agrees |
+| msgs_dropped_receiver_dead | 0 | 0 | 0 | exact | agrees |
+| v_sim | 165.3 | 165.9 | — | excluded | not compared |
+| log digest (build identity) | `6e595dede0f1c02c22c6ff9087318d5b3b2b45ca57254d9ca01ec87ef150e1c3` | `bc4ed46c36fd32c443ccfd02b07c286ed263d37b561c9800c1279ac5137d73a4` | — | excluded across platforms | recorded only |
+
+**Provenance.** An earlier container run gave digest `9f08c8fb…` (CI run 47579430994 and the owner's first local run). Its image was built at 21:03 EET, before the IF-4 fix in `1e32ad1`, so it is not evidence for this row.
+
+## MS1 record (2026-12-07)
+
+**MS1 ("deterministic simulator and baseline 1 running") is recorded on 2026-12-07 with open findings.** Every row of the matrix above is PASS, and row 14 is PASS by owner acceptance with the deviations it lists. Phase 1 was accepted with these findings open, all carried into Phase 2 ([findings register](../docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)):
+
+- **Critical:** F-13, F-15, F-20.
+- **Major:** F-14, F-16, F-17, F-19, F-21.
+- **Minor:** F-18.
+- **Specified but not built:** F-9 and F-21. The nightly statistical family and the Holm correction are specified (TESTING_STRATEGY §5.2) but do not exist in code.
+- **Implementation findings (severity not yet rated):** IF-1, IF-2, IF-3, IF-5, IF-6.
+
+**The review did not find the specifications complete.** On the independent review's own standard, acceptance items 3 (POSG mapping), 10 (distribution checks) and 12 (logging schema) are NOT SATISFIED ([report](../docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md)). Rows 3, 10 and 12 above are PASS on the developer and agent-QA evidence they cite. That verdict is the project's, not the reviewer's. The gap between the two is recorded in F-13 for item 3, F-1 and F-10 for item 10 (both since resolved in the specification, not in an independent re-test), and F-8 and F-17 for item 12 (F-8 resolved in the specification, F-17 open). MS1 is not a statement that Phase 1 is free of open findings.
 
 ## Independent review plan (owner decision D4, option A, DECISION_LOG 27)
 

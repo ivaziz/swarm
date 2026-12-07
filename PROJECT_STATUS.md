@@ -1,14 +1,14 @@
 # Project Status
 
-**Last updated:** 2026-12-07 (first green CI run 47579430994 recorded, DECISION_LOG 35; MS1 not recorded; current detail in [PHASE-STATUS](PHASE-STATUS.md)) · **Roadmap:** [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md) · **Phase details:** [implementation/IMPLEMENTATION_ROADMAP.md](implementation/IMPLEMENTATION_ROADMAP.md) · **Handoff:** [reports/PHASE_0A_CLOSURE_REPORT.md](reports/PHASE_0A_CLOSURE_REPORT.md)
+**Last updated:** 2026-12-07 (MS1 recorded with open findings, DECISION_LOG 49; current detail in [PHASE-STATUS](PHASE-STATUS.md)) · **Roadmap:** [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md) · **Phase details:** [implementation/IMPLEMENTATION_ROADMAP.md](implementation/IMPLEMENTATION_ROADMAP.md) · **Handoff:** [reports/PHASE_0A_CLOSURE_REPORT.md](reports/PHASE_0A_CLOSURE_REPORT.md)
 
 ## 1. Current Position
 
 | Item | State |
 |---|---|
-| Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). MS1 **not** recorded. |
+| Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). **MS1 recorded 2026-12-07 with open findings** (DECISION_LOG 49; [P1_ACCEPTANCE MS1 record](implementation/P1_ACCEPTANCE.md#ms1-record-2026-12-07)). Phase 2 not started. |
 | Completed | P0a closure; mathematical design package (CL-11…CL-13); **pre-implementation preparation** (architecture, environment, ROS 2, tests, pilots, phase readiness), independently reviewed |
-| Blocked | MS1, on row 2: the container's metrics are not in the CI log, so they cannot yet be compared with the development machine's (PHASE-STATUS §5 item 1). Row 14 (independent QA) passed by owner acceptance on 2026-12-07 (DECISION_LOG 36). Tasks 1.1 (container) and 1.2 (CI) are done: CI run 47579430994, five of five jobs green (DECISION_LOG 35). P2–P11 wait for MS1. |
+| Blocked | D-8 (IMapProvider freeze with the SLAM sub-team), needed before the P2 and P3 lanes split. MS1 is no longer blocked: row 2 passed on 2026-12-07 (DECISION_LOG 49). |
 
 | Progress dimension | Honest estimate |
 |---|---|
@@ -27,8 +27,8 @@
 | P0a+ Mathematical design package | **COMPLETE (proposal)** | CONSISTENCY_AUDIT §9; MATH_DESIGN_PACKAGE |
 | P0a++ Pre-implementation preparation | **COMPLETE** | CONSISTENCY_AUDIT §10; PHASE_READINESS; SUPERVISOR_HANDOFF |
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
-| P1 Simulation foundation | **IN PROGRESS** | [code/README §3](code/README.md); CI and the reference container are green (DECISION_LOG 35); MS1 still needs the row 2 metric comparison; independent QA accepted (DECISION_LOG 36) |
-| P2–P11 | NOT STARTED | Gated on MS1 |
+| P1 Simulation foundation | **DONE (MS1 recorded 2026-12-07, with open findings)** | [code/README §3](code/README.md); [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) all rows PASS (row 14 by owner acceptance); open findings carried into Phase 2 ([register](docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)) (DECISION_LOG 49) |
+| P2–P11 | NOT STARTED | MS1 recorded; Phase 2 not yet started |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)
 

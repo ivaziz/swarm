@@ -42,3 +42,25 @@ Raised by the project (orchestrator) on 2026-12-07 while specifying the conventi
 | IF-4 | F-6 work | Minor (latent: 0 of 21,600 poses outside the 4-connected reachable set in 12 runs, 4 map families × seeds 1, 2, 3) | The reachable set is 4-connected, but `robot.move` moves a point continuously and checks only sub-step end points, so a robot can cross the shared corner of two diagonally adjacent free cells whose common edge-neighbours are occupied; the map and the motion do not use one rule (P1_ENGINEERING_DECISIONS P8) | resolved 2026-12-07: `UrbanMap.corner_blocked` called from `robot.move`; [P1_ENGINEERING_DECISIONS P8](../../implementation/P1_ENGINEERING_DECISIONS.md#p8-vehicles-as-obstacles-and-occluders), row "Reachability adjacency" (DECISION_LOG 48) |
 | IF-5 | F-7 work | unrated | ENVIRONMENT_PLAN §5.3 says the `threadpool_info()` report is written into the M25 log header; the code checks the live pools (where threadpoolctl is installed) but records only the four environment variables (`environment.blas_threads`) | open |
 | IF-6 | F-11 work | unrated | `make_header` writes the fixed placeholders `lock_hash` = `none:unlocked-development-environment` and `image_digest` = `none`, while ERROR_CONFIG_LOGGING §4.4 item 6 requires the dependency lock-file hash and the container image digest, so equal headers do not imply equal environments | open |
+
+## Findings carried into Phase 2
+
+MS1 was recorded on 2026-12-07 with the findings below open ([P1_ACCEPTANCE, MS1 record](../../implementation/P1_ACCEPTANCE.md#ms1-record-2026-12-07); DECISION_LOG 49). **Reason for deferral, the same for every row:** each was logged and graded before the milestone was recorded, and fixing it was deferred to Phase 2 by an explicit owner decision.
+
+| ID | Severity | Finding | What remains |
+|---|---|---|---|
+| F-13 | **Critical** | POSG mapping not evidenced through the public surface | Expose reward and discount correspondence |
+| F-15 | **Critical** | Live BLAS/OpenMP pool state and pre-numerical-library refusal not independently evidenced | Evidence of the live pool state (see also IF-5) |
+| F-20 | **Critical** | No dimensional quantity or unit-tag interface | Build the interface so the frozen test can run |
+| F-14 | Major | G-5 provenance oracle cannot establish calibration partitions | Observable provenance of calibration outputs (see also IF-2) |
+| F-16 | Major | SPRT thresholds and team-level Wald–Ville bounds not exposed | Expose them as outputs |
+| F-17 | Major | Semantic record validation not verifiable through the public surface | Semantic validation against the record schemas of ERROR_CONFIG_LOGGING §4.2 |
+| F-19 | Major | No step-level causal trace | A trace that supports the operator-order oracle |
+| F-21 | Major | No nightly statistical family or missing-result policy in code | Build the nightly job, fresh seeds and Holm step specified for F-9 |
+| F-18 | Minor | No independent oracle for connectivity preservation | Independent oracle for the adjacency rule specified in P8 |
+| F-9 | Minor | Statistical family manifest | Specified (TESTING_STRATEGY §5.2) but not built; built together with F-21 |
+| IF-1 | unrated | Fault parser: boolean robot ids; `KeyError` on a missing `family` or `index` | Code fix |
+| IF-2 | unrated | Calibration and pilot seeds may be equal | Configuration check |
+| IF-3 | unrated | No lower clip of c_LLR | Code fix or specification change |
+| IF-5 | unrated | Header records the BLAS variables, not the live pool report | Code fix or specification change |
+| IF-6 | unrated | Header lock hash and image digest are placeholders | Record the real values |

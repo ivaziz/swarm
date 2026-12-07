@@ -16,7 +16,7 @@
 | Phase | PASS | WAIVED (D1) | OPEN (owner) | BLOCKED | FAIL | Verdict |
 |---|---|---|---|---|---|---|
 | Phase 0 | 22 | 5 | 3 | 3 | 0 | Done for everything that can be done inside the sandbox. Left: the PDFs (one command on your Mac), the university calendar, and your later T1 answers. |
-| Phase 1 | 44 | 1 | 0 | 3 | 0 | The simulator passes in the reference container and in all five CI jobs (run 47579430994). Independent QA accepted by the owner with recorded deviations (DECISION_LOG 36). **MS1 is not recorded:** row 2 needs the container's metrics compared with the Mac's (§5, item 1). |
+| Phase 1 | 46 | 1 | 0 | 1 | 0 | **MS1 recorded 2026-12-07 with open findings** (DECISION_LOG 49). Row 2: container and Mac metrics identical on `1e32ad1`. Open and carried into Phase 2: F-13, F-15, F-20 (Critical); F-14, F-16, F-17, F-19, F-21 (Major); F-18 (Minor); F-9 not built; IF-1, IF-2, IF-3, IF-5, IF-6 ([register](docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)). Left blocked: D-8 (SLAM sub-team, needed before the P2 and P3 lanes split). |
 
 ## 2. Evidence
 
@@ -67,13 +67,13 @@ Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANC
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
 | A1 | Bit-identical logs on the reference container | PASS | CI run 47579430994, determinism step: seed 1 `9f08c8fb…` in two container runs, seed 2 `ab20bf65…`; the step asserts both |
-| A2 | Metrics agree across platforms | BLOCKED | The CI log prints only the container's digests, not its metrics (§5, item 1) |
+| A2 | Metrics agree across platforms | PASS | Seed 1, `train` 0 on `1e32ad1`: container and macOS venv metrics identical under ENVIRONMENT_PLAN §5.3 ([P1_ACCEPTANCE row 2 evidence](implementation/P1_ACCEPTANCE.md#row-2-evidence-cross-platform-metric-comparison-2026-12-07); DECISION_LOG 49) |
 | A1a, A11 | Bit-identical logs and determinism test on the development machine and in the container | PASS | development machine: same seed `8024b770…` twice, other seed `eee0cca9…` (round 4); container: as A1 |
 | A3, A4, A6, A7, A9, A10, A12, A5, A16 | POSG mapping; statistics; seed sensitivity; validator; MAV-2a; KS tests; logging schema; B1 on all families; v_sim | PASS | within the 386 passing tests |
 | A8, A13 | CI `ros-floor`, `main`, `dev` green | PASS | CI run 47579430994: `ros-floor` `137 passed, 1 skipped` (threadpoolctl not installed there); `reference-platform (main)` `386 passed`; `dev` `386 passed` |
 | A14 | Independent QA | PASS (owner acceptance, with recorded deviations) | Review by OpenAI GPT-6, 2026-12-07: [report](docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md), [frozen Stage A design](docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md), [findings register](docs/qa/FINDINGS_REGISTER.md) (F-13, F-15, F-20 Critical; all open except F-12). No executable tests, Scope 3 not performed (DECISION_LOG 36) |
 | A15 | Python 3.14, hash-locked locks, container | PASS | Venv and locks (round 2); container built from the pinned digest in CI run 47579430994, `research.lock` with `--require-hashes` |
-| A17 | MS1 recorded | BLOCKED | Not recorded: A2 and A14 (§1) |
+| A17 | MS1 recorded | PASS (with open findings) | Recorded 2026-12-07 ([P1_ACCEPTANCE MS1 record](implementation/P1_ACCEPTANCE.md#ms1-record-2026-12-07); DECISION_LOG 49) |
 | T1.1, T1.2 | Environment; CI | PASS | as A15, A13 |
 | T1.3 … T1.15 | All other Phase 1 tasks | PASS | tests pass |
 | P1-1 | Deliverables (container, CI) | PASS | as A15, A13 |
@@ -91,7 +91,7 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
 ## 5. Blocked items: the exact action each needs
 
 0. **CI (closed 2026-12-07).** CI run 47579430994 on `31db2b7`: all five jobs green (DECISION_LOG 35). Nothing more is needed for A1, A8, A13, A15, T1.1, T1.2, D-4, D-5 and D-7.
-1. **Cross-platform metrics (A2).** The CI log carries the container's digests, not its metrics. On your Mac, from `code/`:
+1. **Cross-platform metrics (A2): closed 2026-12-07** (DECISION_LOG 49). The text below is kept as the record of the request. The CI log carries the container's digests, not its metrics. On your Mac, from `code/`:
    ```bash
    docker build --platform linux/amd64 -t swarm-ref . && \
    docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0
@@ -124,3 +124,4 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
 | 4b | 2026-12-06 | owner's CI report; orchestrator | First CI run: `main` 385 passed, 1 failed (calibration entry, 1 ULP). Decided from the protocol: exact on the reference platform, relative tolerance 1e-12 elsewhere (E36, DECISION_LOG 33); re-freeze pending |
 | 4 | 2026-12-06 | same | Guard rule and tests; container recipe pinned by digest; CI main in the container; wrapt 2.5.2; map layout; git check; E34–E35. Testing: 25 PASS, 2 FAIL (out-of-date README §5 and this file), fixed and re-checked |
 | 5 | 2026-12-07 | orchestrator | Read CI run 47579430994 through the GitHub API: five of five jobs green on `31db2b7`. A1, A8, A13, A15, T1.1, T1.2, P1-1, D-4, D-5 and D-7 set to PASS (DECISION_LOG 35). Reviewer handover written. MS1 not recorded: A2 (container metrics) and A14 (reviewer). Phase 2 not started |
+| 6 | 2026-12-07 | owner (container run); orchestrator | Row 2 compared on `1e32ad1`: container and Mac metrics identical. A2 and A17 PASS; **MS1 recorded with open findings** (DECISION_LOG 49). Findings carried into Phase 2 listed in the findings register. Phase 2 not started |

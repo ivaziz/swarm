@@ -11,7 +11,7 @@ There are **12 phases, P0–P11** [APPROVED structure, IMPLEMENTATION_ROADMAP]. 
 | **P0a** | Design closure (work that needs no supervisor decision). **COMPLETE 2026-11-22.** | `tools/doccheck.py` passes; independent symbol audits of all folders have no open defects; Q-R3 citations verified; T1 decision brief and closure report written | S |
 | **P0b** | Supervisor approval (MS0) | Signed [DESIGN_REVIEW_CHECKLIST](reports/DESIGN_REVIEW_CHECKLIST.md); Tier-1 questions T1-1…T1-7 resolved, including G-1 and G-2 ([T1_DECISION_BRIEF](reports/T1_DECISION_BRIEF.md)); the user confirms approval; DECISION_LOG entry | external |
 | P1 | Python simulation foundation | B1 runs end-to-end; determinism suite green | L |
-| | *Status 2026-12-07* | In progress: 14 of 15 tasks done with tests; environment, reference container and CI green (CI run 47579430994, DECISION_LOG 35); MS1 not achieved (row 2 cross-platform metrics; QA provisional). See [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md). | |
+| | *Status 2026-12-07* | Done: **MS1 recorded 2026-12-07 with open findings** (DECISION_LOG 49). Environment, reference container and CI green (DECISION_LOG 35); independent QA accepted with recorded deviations (DECISION_LOG 36); row 2 cross-platform metrics identical. See [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md). | |
 | P2 | Independent robot intelligence | Invariant tests green; control C0 shows D ≈ 0 | M |
 | P3 | Navigation + C-SLAM emulator + CBBA | B1–B3 pilots; CBBA conflict-freedom property | L |
 | P4 | Adaptive decision-making | B4; AB1 and AB5 runnable | L |
