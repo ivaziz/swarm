@@ -35,6 +35,7 @@
 | 2026-12-07 | Notation (F-1 symbols) | Added the local range-noise test symbols e_i, u_i, p_low,i, p_high,i to NOTATION §14, with the clashes with e and u stated. | Notation single source kept (DECISION_LOG 40) |
 | 2026-12-07 | P1 (QA finding F-2) | Specified the fault-schedule document format from the parser (TESTING_STRATEGY §4). Two parser deviations recorded as IF-1. | F-2 resolved in the specification (DECISION_LOG 41) |
 | 2026-12-07 | P1 (QA finding F-4) | Specified the calibration fitting conventions from the code (P1_ENGINEERING_DECISIONS P4). Two disagreements recorded as IF-2 and IF-3. | F-4 resolved in the specification (DECISION_LOG 42) |
+| 2026-12-07 | P1 (QA finding F-6) | Specified the reachability adjacency (4-connected) and its relation to motion (P1_ENGINEERING_DECISIONS P8). The motion model can cross diagonal gaps the map rule treats as closed: IF-4. | F-6 resolved in the specification (DECISION_LOG 43) |
 
 ## Verification Method for References
 
