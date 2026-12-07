@@ -154,6 +154,19 @@ Use the standard (GIL) build. The free-threaded build is not needed, because run
 ### 5.3 Floating point and BLAS threads
 
 - Multi-threaded BLAS can change reduction order between runs. Pin every BLAS/OpenMP pool to one thread **before NumPy is imported**: `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `VECLIB_MAXIMUM_THREADS=1` (Accelerate on macOS). At start-up, each run reads `threadpoolctl.threadpool_info()`, refuses to start if any pool reports more than one thread, and writes the report into the M25 log header (S11).
+- **BLAS thread report schema (QA finding F-7) [APPROVED] (owner, DECISION_LOG 44).** This item specifies the schema only. Proving the live pool state is QA finding F-15, which stays open.
+  - **Keys.** `streams.blas_thread_report` returns exactly four keys, in this order. Each value is the variable's string exactly as found in the environment, or `null` (Python `None`) if the variable is unset. Values are not parsed, so `"01"` or `" 1"` is not `"1"`.
+
+    | Key | Pool it controls |
+    |---|---|
+    | `OMP_NUM_THREADS` | OpenMP runtimes, used by OpenMP builds of the BLAS and other native libraries |
+    | `OPENBLAS_NUM_THREADS` | OpenBLAS, linked by the Linux NumPy and SciPy wheels (reference platform) |
+    | `MKL_NUM_THREADS` | Intel MKL, linked by MKL-based NumPy builds |
+    | `VECLIB_MAXIMUM_THREADS` | Apple Accelerate, linked by the macOS NumPy wheels (development machine) |
+
+  - **Recorded, not asserted.** The report itself asserts nothing. The run header stores it unchanged as `environment.blas_threads`.
+  - **Asserted.** At the start of a run, `require_single_threaded_blas` refuses (`RuntimeError`) unless all four values equal `"1"`. An unset variable fails. Where `threadpoolctl` is importable, it also refuses if any pool listed by `threadpool_info()` reports `num_threads` > 1; a pool without that key counts as 1. The live pool list is checked but neither returned nor recorded. `threadpoolctl` is absent from the runtime lock, so on the robot side only the variables are checked.
+  - **Disagreement (open implementation finding IF-5).** The previous item says the `threadpool_info()` report is written into the M25 log header. The code writes only the four variables.
 - Parallelism comes only from running independent seeds in separate processes, never from threads inside a run.
 - **Cross-platform bit-identity is not claimed.** NumPy wheels for macOS ≥ 14 link Apple Accelerate, while Linux wheels use OpenBLAS (S12), and different CPUs can differ in edge cases (S4). Bit-identity is required and tested **on the reference platform** (§4 step 5). On the macOS development machine, the same seed must reproduce itself, and metrics must agree with the reference platform within a stated tolerance.
 - **Calibrated entries and the stated tolerance (DECISION_LOG 33).** A class P entry (ERROR_CONFIG_LOGGING §3.2) is frozen from the output of its calibration procedure **on the reference platform**, printed by `python -m swarmsim.calibration <config>` inside the container. On the reference platform a re-run must equal the frozen entry bit for bit. On any other platform:
