@@ -1,6 +1,6 @@
 # Phase Status (Phase 0 and Phase 1)
 
-**Last updated:** 2026-12-06, after loop round 4 (owner approvals: guard rule for a container recipe, Docker, network, git; [DECISION_LOG](DECISION_LOG.md) entry 32). **Scope:** Phase 0 (design documentation) and Phase 1 (Python simulation foundation, `code/`) only. No later phase was started.
+**Last updated:** 2026-12-07, round 5 (first green CI run 47579430994 recorded; [DECISION_LOG](DECISION_LOG.md) entry 35). **Scope:** Phase 0 (design documentation) and Phase 1 (Python simulation foundation, `code/`) only. No later phase was started.
 
 **Statuses.**
 
@@ -16,9 +16,24 @@
 | Phase | PASS | WAIVED (D1) | OPEN (owner) | BLOCKED | FAIL | Verdict |
 |---|---|---|---|---|---|---|
 | Phase 0 | 22 | 5 | 3 | 3 | 0 | Done for everything that can be done inside the sandbox. Left: the PDFs (one command on your Mac), the university calendar, and your later T1 answers. |
-| Phase 1 | 31 | 1 | 0 | 16 | 0 | The simulator is built and verified on the locked Python 3.14 environment. The reference container and the CI are now fully defined. **MS1 cannot be recorded yet**: rows 1, 8, 13 and 15 need the first container build and CI run (your push), row 2 needs the two platforms compared, and row 14 needs the independent QA reviewer (§5). |
+| Phase 1 | 41 | 1 | 0 | 6 | 0 | The simulator passes in the reference container and in all five CI jobs (run 47579430994). **MS1 is not recorded:** row 2 needs the container's metrics compared with the Mac's (§5, item 1), and row 14 needs the independent QA reviewer, whom only you can appoint (§5, item 2). |
 
-## 2. Evidence (round 4, 2026-12-06)
+## 2. Evidence
+
+### Round 5 (2026-12-07)
+
+| Command | Output |
+|---|---|
+| `python3 tools/doccheck.py` | `files=98 reference_keys=67 labels_defined=83 catalogue_labels=83`; 10 of 10 PASS (before this round's edits) |
+| `python3 -I .claude/hooks/guard.py --selftest` | `Ran 18 tests in 4.288s` `OK` |
+| `cd code && .venv/bin/python -m pytest -q -p no:cacheprovider` | `386 passed in 47.89s` |
+| `gh run list -R ivaziz/swarm --limit 10` | fails in the sandbox: `tls: failed to verify certificate: x509: OSStatus -26276` |
+| GitHub REST API `actions/runs` with the `gh` login token (same query) | `47579430994 main 31db2b7 completed success`; `47578580887`, `47577763196`, `47571187748`: `failure` |
+| GitHub REST API `runs/47579430994/jobs` and the run logs | `reference-platform (main)` success: `SWARMSIM_REFERENCE_PLATFORM = 1`, `386 passed in 71.34s`, `seed 1: digest 9f08c8fb…6fad` twice, `seed 2: digest ab20bf65…d4e7`, numpy 2.5.5, scipy 1.18.1, OpenBLAS `num_threads: 1`. `dev` success (macos-26-arm64): `386 passed in 43.95s`. `ros-floor` success (Python 3.12): `137 passed, 1 skipped in 7.05s`. `doc` success: 10 PASS. `security` success: `Ran 18 tests … OK` |
+| Seed 1, `train` 0 on the Mac venv, all BLAS pools pinned | `digest 1d94c658…58e0`, `coverage 0.9839609483960948`, `energy_total 8642.684562921257`, `distance_total 704.5`, `msgs_sent 350`, `msgs_delivered 76` (container metrics not in the CI log, so row 2 is not closed) |
+| `python3 tools/make_pdfs.py` | Chrome exits with status 21; both PDFs unchanged (2026-11-18) |
+
+### Round 4 (2026-12-06)
 
 | Command | Output |
 |---|---|
@@ -51,51 +66,43 @@ Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANC
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| A1 | Bit-identical logs on the reference container | BLOCKED (first build only) | Recipe `code/Dockerfile` done; CI `main` runs the determinism check inside it; needs your push (§5, item 1) |
-| A2 | Metrics agree across platforms | BLOCKED | Needs the container run; then the container's and the Mac's metrics are compared |
-| A1a, A11 | Bit-identical logs and determinism test on the development machine | PASS | same seed `8024b770…` twice, other seed `eee0cca9…` |
+| A1 | Bit-identical logs on the reference container | PASS | CI run 47579430994, determinism step: seed 1 `9f08c8fb…` in two container runs, seed 2 `ab20bf65…`; the step asserts both |
+| A2 | Metrics agree across platforms | BLOCKED | The CI log prints only the container's digests, not its metrics (§5, item 1) |
+| A1a, A11 | Bit-identical logs and determinism test on the development machine and in the container | PASS | development machine: same seed `8024b770…` twice, other seed `eee0cca9…` (round 4); container: as A1 |
 | A3, A4, A6, A7, A9, A10, A12, A5, A16 | POSG mapping; statistics; seed sensitivity; validator; MAV-2a; KS tests; logging schema; B1 on all families; v_sim | PASS | within the 386 passing tests |
-| A8, A13 | CI `ros-floor`, `main`, `dev` green | BLOCKED (CI result only) | Workflow complete; needs your push and the first result (§5, item 1) |
-| A14 | Independent QA | BLOCKED | Reviewer not chosen (§5, item 2); does not stop anything else |
-| A15 | Python 3.14, hash-locked locks, container | BLOCKED (container run only) | Venv and locks done (wrapt 2.5.2); recipe done |
-| A17 | MS1 recorded | BLOCKED | See §1 |
-| T1.1, T1.2 | Environment; CI | BLOCKED (first build and CI result) | as A15, A13 |
+| A8, A13 | CI `ros-floor`, `main`, `dev` green | PASS | CI run 47579430994: `ros-floor` `137 passed, 1 skipped` (threadpoolctl not installed there); `reference-platform (main)` `386 passed`; `dev` `386 passed` |
+| A14 | Independent QA | BLOCKED | Reviewer not appointed (§5, item 2). P1_ACCEPTANCE keeps row 14 PROVISIONAL until the review reports. Handover ready: [P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md) |
+| A15 | Python 3.14, hash-locked locks, container | PASS | Venv and locks (round 2); container built from the pinned digest in CI run 47579430994, `research.lock` with `--require-hashes` |
+| A17 | MS1 recorded | BLOCKED | Not recorded: A2 and A14 (§1) |
+| T1.1, T1.2 | Environment; CI | PASS | as A15, A13 |
 | T1.3 … T1.15 | All other Phase 1 tasks | PASS | tests pass |
-| P1-1, P1-4 | Deliverables (container, CI); independent QA | BLOCKED | as A15, A13, A14 |
+| P1-1 | Deliverables (container, CI) | PASS | as A15, A13 |
+| P1-4 | Independent QA | BLOCKED | as A14 |
 | P1-2 | Precondition: MS0 and T1-2 | WAIVED (D1) | Global approval suffices |
 | P1-3 | Phase 1 test set | PASS | 386 passed |
 | D-1, D-2, D-3, D-6, D-10, D-11 | MS0; input register; status files; repository; task owners; pilot P-6 | PASS | DECISION_LOG 23, 27, 29–31 |
-| D-4, D-5 | Versions, locks, container by digest | BLOCKED (container run only) | Base digest pinned in `code/Dockerfile` |
-| D-7 | CI green on the repository | BLOCKED (CI result only) | §5, item 1 |
-| D-8 | Freeze IMapProvider with the SLAM sub-team | BLOCKED | SLAM sub-team, before Phase 3 |
+| D-4, D-5 | Versions, locks, container by digest | PASS | Base digest pinned in `code/Dockerfile`; built in CI run 47579430994 |
+| D-7 | CI green on the repository | PASS | CI run 47579430994, five of five jobs `success` |
+| D-8 | Freeze IMapProvider with the SLAM sub-team | BLOCKED | SLAM sub-team (§5, item 3). Needed before the P2 and P3 lanes split |
 | D-9 | QA tests before code | Deviation recorded (D4) | Counted under BLOCKED with A14 |
 
 Reasoning for D-10 (owner left it to the orchestrator): superseded for completed tasks (a list written now would describe a plan that never existed); the remaining tasks are listed with owners in [PROJECT_STATUS §6](PROJECT_STATUS.md) (DECISION_LOG 29). Pilot P-6: [P1_EXPERIMENTS](implementation/P1_EXPERIMENTS.md), P-6.
 
 ## 5. Blocked items: the exact action each needs
 
-0. **First CI result (2026-12-06): `main` red, 385 passed, 1 failed (E36, DECISION_LOG 33). Re-frozen from CI run 47578580887 (DECISION_LOG 34); only the CI re-run after your push is pending.** The calibrated entries were frozen on macOS. The protocol requires them to be the reference platform's output, exact (ENVIRONMENT_PLAN §5.3). The test now follows the protocol; the entries must be re-frozen from the container. Run on your Mac, from `code/`:
+0. **CI (closed 2026-12-07).** CI run 47579430994 on `31db2b7`: all five jobs green (DECISION_LOG 35). Nothing more is needed for A1, A8, A13, A15, T1.1, T1.2, D-4, D-5 and D-7.
+1. **Cross-platform metrics (A2).** The CI log carries the container's digests, not its metrics. On your Mac, from `code/`:
    ```bash
    docker build --platform linux/amd64 -t swarm-ref . && \
-   docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.calibration configs/engineering_v0.toml
+   docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0
    ```
-   Send back the whole printed block, from `# CAL-PSTAGE-1` to the `c_LLR` lines. The same block appears in the CI log of the job **`reference-platform (main)`**, step **`REFERENCE CALIBRATION BLOCK`**, between the lines `----- BEGIN CALIBRATION BLOCK` and `----- END CALIBRATION BLOCK -----`, after you push. I then replace the two entries in `configs/engineering_v0.toml`, and the CI re-run must be green. The job fails if:
-   - the container does not declare the reference platform;
-   - the block is incomplete;
-   - any test is skipped, deselected or fails.
-1. **Container and CI (A1, A2, A8, A13, A15, T1.1, T1.2, D-4, D-5, D-7).** Nothing since your commit `e544c93` is committed. That includes `code/Dockerfile`, which the CI `main` job needs. In your terminal:
-   ```bash
-   cd ~/Desktop/swarm && git add -A && git status        # check the list: no .venv, no logs
-   git commit -m "Rounds 3-4: pilot P-6, container recipe, CI in container, wrapt 2.5.2" && git push
-   gh run list -R ivaziz/swarm --limit 5                  # after a few minutes
-   ```
-   - **GitHub Actions setting:** if no run appears, enable Actions under the repository's Settings → Actions → General. Private repositories have a monthly minutes limit, and the `dev` job on macOS uses minutes ten times faster.
-   - **What to send back:** the output of `gh run list`. If a job failed, also send `gh run view <id> --log-failed`.
-   - **Alternative:** the container commands of [code/README §1](code/README.md) on your Mac (build, test suite, determinism, digests), with the outputs they name.
-2. **Independent QA (A14, P1-4).** Choose a human tester or a model of a different family; hand over the files listed in P1_ACCEPTANCE, "Independent review plan".
-3. **SLAM sub-team (D-8).** Agree the IMapProvider 1.0 interface before Phase 3.
+   Send back the whole output, every line from `digest` to the last metric. I compare it with the Mac's line in §2 (round 5). The integer counts must be equal, and the floating-point metrics must agree within floating-point tolerance. The digests already differ (`9f08c8fb…` against `1d94c658…`), which is allowed but means the comparison can still fail. Alternative: approve a CI step that prints this full output in the `reference-platform (main)` job (a change to `.github/workflows/ci.yml`, which I do not make without your approval).
+2. **Independent QA (A14, P1-4).** Appoint a human tester or a model of a different family, and give them [P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md). A new session of the same model family does not count.
+3. **SLAM sub-team (D-8).** Agree the IMapProvider 1.0 interface and record its version; this is needed before the P2 and P3 lanes split (PHASE_READINESS §6).
 4. **University calendar (P0-17).** Provide the deadlines.
-5. **PDFs (P0-16, P0-33).** `python3 tools/make_pdfs.py` in your terminal, then read the two PDFs before sending them.
+5. **PDFs (P0-16, P0-33).** `python3 tools/make_pdfs.py` in your terminal, then read the two PDFs before sending them. Tried again in the sandbox on 2026-12-07: Chrome exits with status 21, and both PDFs are unchanged.
+6. **T1-1 … T1-7 (P0-2, P0-5, P0-8).** Your answers, when you have them (D1 = B keeps them open). T1-3 blocks Phase 4 and T1-4 blocks Phase 8; neither blocks MS1 or Phase 2.
+7. **Q-P6 (supervisor).** The P-6 negative control at large θ (§6). Needed before Phase 4.
 
 ## 6. Owner questions: all answered or decided
 
@@ -116,3 +123,4 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
 | 3 | 2026-12-05 | same | Pilot P-6; D-2 register; D-10; PDF tool; E29–E33; 3 FAIL (wording) fixed |
 | 4b | 2026-12-06 | owner's CI report; orchestrator | First CI run: `main` 385 passed, 1 failed (calibration entry, 1 ULP). Decided from the protocol: exact on the reference platform, relative tolerance 1e-12 elsewhere (E36, DECISION_LOG 33); re-freeze pending |
 | 4 | 2026-12-06 | same | Guard rule and tests; container recipe pinned by digest; CI main in the container; wrapt 2.5.2; map layout; git check; E34–E35. Testing: 25 PASS, 2 FAIL (out-of-date README §5 and this file), fixed and re-checked |
+| 5 | 2026-12-07 | orchestrator | Read CI run 47579430994 through the GitHub API: five of five jobs green on `31db2b7`. A1, A8, A13, A15, T1.1, T1.2, P1-1, D-4, D-5 and D-7 set to PASS (DECISION_LOG 35). Reviewer handover written. MS1 not recorded: A2 (container metrics) and A14 (reviewer). Phase 2 not started |

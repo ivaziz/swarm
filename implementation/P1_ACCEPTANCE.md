@@ -1,6 +1,6 @@
 # Phase 1 Acceptance Matrix (MS1)
 
-**Date:** 2026-11-28.
+**Date:** 2026-11-28; CI rows updated 2026-12-07 from CI run 47579430994, read with the GitHub API (DECISION_LOG 35).
 
 **Sources of the criteria:** [IMPLEMENTATION_ROADMAP](IMPLEMENTATION_ROADMAP.md) Phase 1, and [PHASE_READINESS](PHASE_READINESS.md) P1 (acceptance, the *added* items, and the definition of done).
 
@@ -10,24 +10,24 @@
 
 | # | Requirement | Evidence | Test or artifact | Status | Remaining gap |
 |---|---|---|---|---|---|
-| 1 | Identical seed ⇒ bit-identical logs **on the reference container** | Development machine: 5 fresh processes with a random hash seed give one identical digest (2,046 main and 3,000 ground-truth records). Fresh-interpreter test. | `test_digest_reproduces_*` (dev), QA-DET tests | **BLOCKED** | Container defined since 2026-12-06 (`code/Dockerfile`, base pinned by digest, DECISION_LOG 32); the CI `main` job builds it, runs the suite and the determinism check inside it. Pending: the first CI run, or the owner's local build. The sandbox cannot reach Docker. |
+| 1 | Identical seed ⇒ bit-identical logs **on the reference container** | Development machine: 5 fresh processes with a random hash seed give one identical digest (2,046 main and 3,000 ground-truth records). Fresh-interpreter test. | `test_digest_reproduces_*` (dev), QA-DET tests; CI run 47579430994 (commit `31db2b7`), job `reference-platform (main)`, step `Determinism in the container`: seed 1 gives `9f08c8fb…6fad` in two separate container runs, seed 2 gives `ab20bf65…d4e7`; the step asserts both | **PASS** | — |
 | 1a | Self-reproduction on the development machine (ENVIRONMENT_PLAN §5.3) | as above | dev, QA | **PASS** | — |
-| 2 | Across platforms, metrics agree within floating-point tolerance | Python 3.13 / numpy 2.2.6 against Python 3.11 / numpy 2.4.4: identical metrics except energy_total (≈1e-14 relative). Logs not bit-identical. | developer probe | **PROVISIONAL** | Neither environment is a reference platform, and 3.11 is outside the supported range |
+| 2 | Across platforms, metrics agree within floating-point tolerance | Python 3.13 / numpy 2.2.6 against Python 3.11 / numpy 2.4.4: identical metrics except energy_total (≈1e-14 relative). Logs not bit-identical. | developer probe | **PROVISIONAL** | The reference container now runs (row 1), but CI run 47579430994 prints only its digests, not its metrics. The digests differ across platforms (seed 1, `train` 0: container `9f08c8fb…`, macOS venv `1d94c658…`), which is allowed; the metric comparison itself is missing. Needed: the full output of `python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0` inside the container, compared line by line with the development machine's output (PHASE-STATUS §5) |
 | 3 | Each POSG element maps to a simulator component | Mapping table with attribute existence checks; R_i and γ belong to the learner (P4) | `test_every_posg_element_*` (dev, existence only), QA | **PASS** | The check is structural, not behavioural |
 | 4 | Channel statistics match the configuration within sampling error | Binomial and KS tests, a full-run check; QA hand values and binomial tests | dev, QA | **PASS** | — |
 | 5 | B1 runs end to end on all map families | 4 families, plus 12-run invariant tests and 150 + 80 experiment runs without failure. Coverage 0.97–1.00. | `test_b1_end_to_end_*`, QA-B1, Exp Q3-E1 / Q4-E1 | **PASS** | — |
 | 6 | Different master seed ⇒ different log hash | | dev, QA | **PASS** | — |
 | 7 | Validator rejects a missing or hand-edited D entry | Checks 1–4, unknown entries, ENG-0 in an evaluation config | dev, QA (each rejection checked for the intended check number) | **PASS** | — |
-| 8 | `ros-floor` job green (Python 3.12, NumPy 1.26) | CI job defined | `.github/workflows/ci.yml` | **BLOCKED** (CI result only) | The job runs on GitHub (setup-python 3.12, NumPy 1.26.4); the repository exists (DECISION_LOG 31), and the first CI result after a push of the current work is missing |
+| 8 | `ros-floor` job green (Python 3.12, NumPy 1.26) | CI run 47579430994, job `ros-floor` (ubuntu-26.04, Python 3.12, NumPy 1.26.4, SciPy 1.11.4): `137 passed, 1 skipped` | `.github/workflows/ci.yml` | **PASS** | The one skip is the `importorskip` of threadpoolctl in `tests/unit/test_streams.py`; the job does not install threadpoolctl (the same skip as on Python 3.11, DECISION_LOG 28) |
 | 9 | MAV-2a emulator rows (TEST_PLAN §2.8) | Closed form against exact rationals and SciPy; c_LLR interval covers 1, and the negative control is flagged | dev, QA | **PASS** | — |
 | 10 | Distribution checks: exact binomial for loss, KS for delays and sensor noise | | dev, QA | **PASS** | — |
-| 11 | Determinism test of ENVIRONMENT_PLAN §5.4 | Development machine only | dev | **PASS (dev only)** | Reference platform: see row 1 |
+| 11 | Determinism test of ENVIRONMENT_PLAN §5.4 | Development machine and reference container | dev; CI run 47579430994 (row 1) | **PASS** | — |
 | 12 | Logging-schema test; regression A19 #17 | | dev, QA (QA flags its own check as weak) | **PASS** | — |
-| 13 | CI `main` and `dev` green | Workflow defined, never run | `ci.yml` | **FAIL** (first run, 2026-12-06) | `main` in the reference container (CPython 3.14.10): 385 passed, 1 failed (calibrated entries frozen on macOS, one unit in the last place; E36, DECISION_LOG 33). Fix: test made protocol-conform; entries re-frozen from the container's output of CI run 47578580887 (DECISION_LOG 34); CI re-run pending. Results of `dev` and `ros-floor` not yet reported. Since 2026-12-05 there is a git repository with remote `origin` (GitHub `ivaziz/swarm`), created and pushed by the owner on 2026-12-05 (DECISION_LOG 31). The CI result cannot be read from the sandbox. The jobs now install from `research.lock` with `--require-hashes` (2026-12-05, DECISION_LOG 27–28). |
+| 13 | CI `main` and `dev` green | CI run 47579430994 (commit `31db2b7`): `reference-platform (main)` in the container (CPython 3.14.10, linux/amd64) `386 passed`, and the step fails on any skip; `dev` (macos-26-arm64, Python 3.14, `research.lock` with `--require-hashes`) `386 passed`; `doc` 10 of 10 PASS; `security` `Ran 18 tests … OK`, guard identical to its known-good copy | `ci.yml` | **PASS** | The earlier runs 47571187748, 47577763196 and 47578580887 failed (E36, DECISION_LOG 33–34). Run 47579430994 is the first green run, on the current HEAD |
 | 14 | QA report, from tests written from the specifications by a tester who did not write the code | Separate agent; design written before seeing the API; signatures-only binding; 167 tests; 1 finding (F-1) plus 3 observations, all dealt with | `code/tests/qa_independent/QA_REPORT.md` | **PROVISIONAL** | The tester is an AI agent of the same model family, not a human. Exposures D-1 to D-3 are disclosed. Gaps: vehicle occlusion of beams and camera, the fault parser, the event tie rule. |
-| 15 | Environment spec: Python 3.14 venv, two hash-locked locks, reference container (task 1.1) | 2026-12-05: CPython 3.14.0 venv `code/.venv` installed from `research.lock` with `--require-hashes`; `pip check` clean; full suite passes on it (386 tests after DECISION_LOG 29) | `code/requirements/*.lock`, DECISION_LOG 28 | **BLOCKED** (container run only) | Venv and both locks: done (wrapt now the final release 2.5.2, DECISION_LOG 32). Container recipe written (`code/Dockerfile`); every locked package has a Linux x86-64 wheel for Python 3.14. Pending: the first build and run (CI `main` or the owner's Mac) |
+| 15 | Environment spec: Python 3.14 venv, two hash-locked locks, reference container (task 1.1) | 2026-12-05: CPython 3.14.0 venv `code/.venv` installed from `research.lock` with `--require-hashes`; `pip check` clean; full suite passes on it (386 tests after DECISION_LOG 29) | `code/requirements/*.lock`, DECISION_LOG 28; CI run 47579430994, job `reference-platform (main)`: image built `FROM python:3.14.10-slim@sha256:f57c4c23…a604`, image id `sha256:148dc626…abc5`, `research.lock` installed with `--require-hashes`, numpy 2.5.5, scipy 1.18.1, OpenBLAS with 1 thread, `SWARMSIM_REFERENCE_PLATFORM = 1` | **PASS** | — |
 | 16 | v_sim recorded (task 1.15) | About 155–230 simulated seconds per wall-clock second on the development machine | B1 end-to-end test output | **PASS** | Measured on single runs; not on reference hardware |
-| 17 | MS1 recorded (definition of done) | — | — | **NOT ACHIEVED** | Rows 1, 8, 13 and 15 are BLOCKED; rows 2 and 14 are PROVISIONAL |
+| 17 | MS1 recorded (definition of done) | — | — | **NOT ACHIEVED** (2026-12-07) | Rows 1, 8, 13 and 15 passed in CI run 47579430994. MS1 is still not recorded because rows 2 and 14 are PROVISIONAL: row 2 needs the container's metrics, and row 14 needs the independent reviewer, whom only the owner can appoint ([P1_QA_HANDOVER](P1_QA_HANDOVER.md)) |
 
 ## Behavioural dimension (not an MS1 criterion, reported for completeness)
 
@@ -41,9 +41,10 @@
 ## What would complete MS1
 
 1. **Network access:** ~~compile the locks with `pip-compile --generate-hashes`, create the Python 3.14 venv~~ done 2026-12-05 (DECISION_LOG 28); ~~record the base image digest~~ recorded in `code/Dockerfile` (DECISION_LOG 32).
-2. **Container:** ~~decide whether the guard may allow `code/Dockerfile`~~ approved and done 2026-12-06 (DECISION_LOG 32); build the container and rerun row 1 inside it (CI `main` job, or locally).
-3. **Repository:** ~~create it, add a remote~~ done by the owner 2026-12-05 (DECISION_LOG 31); the CI result remains to be read.
-4. **QA:** a human tester, or another model family, should extend the agent suite to the uncovered areas.
+2. **Container:** ~~decide whether the guard may allow `code/Dockerfile`~~ approved and done 2026-12-06 (DECISION_LOG 32); ~~build the container and rerun row 1 inside it~~ done in CI run 47579430994 (DECISION_LOG 35).
+3. **Repository:** ~~create it, add a remote~~ done by the owner 2026-12-05 (DECISION_LOG 31); ~~the CI result remains to be read~~ green in CI run 47579430994 (DECISION_LOG 35).
+4. **QA:** a human tester, or another model family, should extend the agent suite to the uncovered areas ([P1_QA_HANDOVER](P1_QA_HANDOVER.md)).
+5. **Row 2:** the container's metrics for one run, compared with the development machine's (PHASE-STATUS §5).
 
 ## Independent review plan (owner decision D4, option A, DECISION_LOG 27)
 
@@ -60,4 +61,4 @@
 | Scope 3: review | Read the 167 provisional QA tests and the developer tests for oracles that restate the implementation. Include the D6 start-up refusal and the D9 revival behaviour added on 2026-12-05. |
 | Output | A test design written before the tests, the tests in `code/tests/qa_independent/`, and a report with findings ranked by severity. |
 | Acceptance | Every finding is resolved or recorded as an open defect. Then row 14 may become PASS *with the recorded deviation*. MS1 is recorded only by the orchestrator in PROJECT_STATUS with this evidence (PROJECT_ROADMAP §3). |
-| Owner action | Choose the reviewer and give them the files above. |
+| Owner action | Choose the reviewer and give them [P1_QA_HANDOVER](P1_QA_HANDOVER.md). |

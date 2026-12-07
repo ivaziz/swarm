@@ -269,3 +269,9 @@ Source: DECISION_LOG entry 32.
 | ID | Defect | Fix | Check |
 |---|---|---|---|
 | E36 | The class P entries p_stage and c_LLR were frozen on macOS, not on the reference platform, so their exact provenance test failed in the reference container (one unit in the last place); the test also demanded exactness on every platform, which ENVIRONMENT_PLAN §5.3 does not claim | Test exact on the reference platform, stated tolerance elsewhere (ENVIRONMENT_PLAN §5.3); entries to be re-frozen from the reference output (pending, owner) | negative controls; CI `main` after re-freezing |
+
+## 18. CI Evidence Recorded (2026-12-07)
+
+| ID | Defect | Fix | Check |
+|---|---|---|---|
+| E37 | Status documents still described the CI as pending or failed after the green run 47579430994: P1_ACCEPTANCE row 13 said FAIL while PHASE-STATUS A13 said BLOCKED; PHASE-STATUS §5 item 1 said nothing after `e544c93` was committed; PROJECT_STATUS said 370 tests and the CI result invisible; the PROJECT_ROADMAP P1 status was dated 2026-11-28 | Rows and status lines updated from the run's job conclusions and logs (DECISION_LOG 35) | `python3 tools/doccheck.py` 10 of 10 PASS |

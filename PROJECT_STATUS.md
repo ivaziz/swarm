@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated:** 2026-12-05 (stale-document corrections; MS0 recorded 2026-11-28; P1 in progress) · **Roadmap:** [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md) · **Phase details:** [implementation/IMPLEMENTATION_ROADMAP.md](implementation/IMPLEMENTATION_ROADMAP.md) · **Handoff:** [reports/PHASE_0A_CLOSURE_REPORT.md](reports/PHASE_0A_CLOSURE_REPORT.md)
+**Last updated:** 2026-12-07 (first green CI run 47579430994 recorded, DECISION_LOG 35; MS1 not recorded; current detail in [PHASE-STATUS](PHASE-STATUS.md)) · **Roadmap:** [PROJECT_ROADMAP.md](PROJECT_ROADMAP.md) · **Phase details:** [implementation/IMPLEMENTATION_ROADMAP.md](implementation/IMPLEMENTATION_ROADMAP.md) · **Handoff:** [reports/PHASE_0A_CLOSURE_REPORT.md](reports/PHASE_0A_CLOSURE_REPORT.md)
 
 ## 1. Current Position
 
@@ -8,15 +8,15 @@
 |---|---|
 | Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). MS1 **not** recorded. |
 | Completed | P0a closure; mathematical design package (CL-11…CL-13); **pre-implementation preparation** (architecture, environment, ROS 2, tests, pilots, phase readiness), independently reviewed |
-| Blocked | P1 task 1.1, container run only (recipe `code/Dockerfile` written 2026-12-06, DECISION_LOG 32; the sandbox cannot reach Docker, so the first build is the CI `main` job or the owner's Mac) and task 1.2 (CI): a git repository with remote `origin` (GitHub `ivaziz/swarm`), created and pushed by the owner on 2026-12-05 (DECISION_LOG 31); the CI result is not visible from the sandbox (private repository, no GitHub login inside it). Independent QA of P1 is provisional (same model family, DECISION_LOG 26). P2–P11 wait for MS1. |
+| Blocked | MS1, on two rows. Row 2: the container's metrics are not in the CI log, so they cannot yet be compared with the development machine's (PHASE-STATUS §5 item 1). Row 14: independent QA is provisional (same model family, DECISION_LOG 26) until a reviewer appointed by the owner reports ([P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md)). Tasks 1.1 (container) and 1.2 (CI) are done: CI run 47579430994, five of five jobs green (DECISION_LOG 35). P2–P11 wait for MS1. |
 
 | Progress dimension | Honest estimate |
 |---|---|
 | Documentation | Phase 0 complete. Supervisor PDFs are **outdated** (2026-11-18) and not regenerated. |
 | Mathematical design | Complete as a proposal; supervisor inputs pending |
 | Implementation preparation | Complete for everything that can be decided before approval. The remaining inputs are the supervisor's (handoff §2). |
-| Implementation | P1: 12 of 15 tasks implemented with tests (1.3–1.13 and 1.15); 1.2 prepared (CI definition written, never run); 1.1 partly done (locks and Python 3.14 environment 2026-12-05; container blocked); 1.14 tests exist but are not independent QA. P2–P11: 0 %. |
-| System testing | 370 tests pass on the development machine (2026-11-28): 203 by the developer and 167 by an independent QA agent of the same model family (provisional QA). Bit identity across 5 fresh processes on the development machine. Reference container, `ros-floor` and CI: BLOCKED. Acceptance matrix: [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md); MS1 **not** achieved. |
+| Implementation | P1: 14 of 15 tasks done with tests (1.1–1.13 and 1.15); 1.14 tests exist but are not independent QA. P2–P11: 0 %. |
+| System testing | 386 tests pass on the development machine (2026-12-07), including 167 by a QA agent of the same model family (provisional QA). CI run 47579430994 (2026-12-05, commit `31db2b7`): reference container `386 passed` with bit-identical digests for one seed in two runs; `dev` `386 passed`; `ros-floor` `137 passed, 1 skipped`; `doc` and `security` green. Acceptance matrix: [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md); MS1 **not** achieved (rows 2 and 14). |
 | Final-product readiness | About 6–8 % of the roadmap by weight. Only P0 is done. |
 
 ## 2. Phase Log
@@ -27,7 +27,7 @@
 | P0a+ Mathematical design package | **COMPLETE (proposal)** | CONSISTENCY_AUDIT §9; MATH_DESIGN_PACKAGE |
 | P0a++ Pre-implementation preparation | **COMPLETE** | CONSISTENCY_AUDIT §10; PHASE_READINESS; SUPERVISOR_HANDOFF |
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
-| P1 Simulation foundation | **IN PROGRESS** | [code/README §3](code/README.md); MS1 needs CI, the reference-container check and independent QA |
+| P1 Simulation foundation | **IN PROGRESS** | [code/README §3](code/README.md); CI and the reference container are green (DECISION_LOG 35); MS1 still needs the row 2 metric comparison and independent QA |
 | P2–P11 | NOT STARTED | Gated on MS1 |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)
@@ -73,8 +73,8 @@ The files changed are listed in [CONSISTENCY_AUDIT §7–§8](reports/CONSISTENC
 | Q-R3 residual | Low | The ROC formula has not been read in the closed-access originals (V-partial kept) | Team (library) |
 | T1-1…T1-7 | **Open** | Approval reported as a whole; individual outcomes not recorded. T1-4 inputs block P8; T1-3 blocks P4 weights. | Supervisor / team |
 | WRAPT | Closed 2026-12-06 | The lock now pins the final release `wrapt==2.5.2`; `research.in` keeps wrapt below 2.6 pre-releases until a final 2.6 exists (DECISION_LOG 32). | — |
-| ENV | **High (P1)** | Hash-locked locks and the Python 3.14 environment exist since 2026-12-05 (DECISION_LOG 28). The reference container is defined in `code/Dockerfile` (DECISION_LOG 32) and is built by the CI `main` job; its first run is pending. | Owner: push, then read the CI result |
-| QA | **High (P1)** | Provisional only: 167 tests in `code/tests/qa_independent/` were written from the specifications by a separate agent of the same model family (DECISION_LOG 26; [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) row 14 PROVISIONAL). PROJECT_ROADMAP §3 (rule 4) requires independent QA before MS1; a human tester or another model family is still needed (P1_ACCEPTANCE, "What would complete MS1" item 4). | Team / QA agent |
+| ENV | Closed 2026-12-07 | Hash-locked locks, the Python 3.14 environment and the reference container all run; the container was built and tested in CI run 47579430994 (DECISION_LOG 35). Row 2 (cross-platform metrics) remains open. | Owner: run the container command of PHASE-STATUS §5 item 1 |
+| QA | **High (P1)** | Provisional only: 167 tests in `code/tests/qa_independent/` were written from the specifications by a separate agent of the same model family (DECISION_LOG 26; [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) row 14 PROVISIONAL). PROJECT_ROADMAP §3 (rule 4) requires independent QA before MS1; a human tester or another model family is still needed (P1_ACCEPTANCE, "What would complete MS1" item 4; handover in [P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md)). | Owner: appoint the reviewer |
 
 ## 6. Next Execution Steps
 
@@ -86,7 +86,8 @@ The files changed are listed in [CONSISTENCY_AUDIT §7–§8](reports/CONSISTENC
 
 | Task | Owner | Done when |
 |---|---|---|
-| Reference container, image digest, determinism test inside it (1.1; acceptance rows 1, 2, 15) | CI `main` job after the owner's push (or the owner's local build); recipe `code/Dockerfile` ready | Base digest recorded in the Dockerfile; suite and determinism check pass in the container |
-| First CI run on the pushed repository (1.2; rows 8, 13); the repository and remote exist since 2026-12-05 (DECISION_LOG 31) | Project owner: report the result of `gh run list -R ivaziz/swarm` | CI `doc`, `security`, `main`, `dev`, `ros-floor` green |
+| ~~Reference container and determinism test inside it (1.1; rows 1, 15)~~ | — | Done: CI run 47579430994 (DECISION_LOG 35) |
+| ~~First CI run (1.2; rows 8, 13)~~ | — | Done: five of five jobs green in CI run 47579430994 |
+| Cross-platform metric comparison (row 2) | Owner runs the container command of PHASE-STATUS §5 item 1; orchestrator compares | Integer counts equal, floating-point metrics within tolerance |
 | Independent QA review (row 14) | Reviewer chosen by the owner (human or a different model family) | P1_ACCEPTANCE "Independent review plan" accepted |
 | MS1 record (row 17) | Orchestrator | All rows above PASS, with evidence |
