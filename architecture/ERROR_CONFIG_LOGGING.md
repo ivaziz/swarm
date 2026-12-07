@@ -128,6 +128,17 @@ A failed check stops the run before step 0.
 
 Each log record carries: run id, configuration hash, robot id, simulation time t, macro-step k, module id, record type, payload. Logs are append-only, stored locally on each robot and collected after the run. Ground-truth records come from the simulator tap and are stored in a separate stream that only M25 reads.
 
+**Raw-log bytes (QA finding F-11) [APPROVED] (owner, DECISION_LOG 46).** Specified as written by `monitoring.canonical`, `Monitor.write` and `Monitor.digest`.
+
+- **Files.** A run directory holds `header.json` (one line: the header object), `main.jsonl` and `ground_truth.jsonl` (one record per line, in emission order). A stream without records is an empty file of zero bytes.
+- **Line.** Each line is one JSON object (RFC 8259) with no whitespace outside strings: separators `,` and `:`. Keys are sorted at every nesting level by Python string order (Unicode code point), so field order is alphabetical. The envelope order is `config_hash`, `k`, `module`, `payload`, `robot`, `run_id`, `t`, `type`. Object keys that are not strings are converted with `str` before sorting, so `10` sorts before `3`.
+- **Scalars.** `true` and `false`. Integers in decimal, NumPy integers included. Floats as Python `repr` of the 64-bit value: the shortest string that reads back to the same double, so `0.1`, `1e-05`, `1e+16`, `1.0` and `-0.0`. A NumPy float32 is widened to float64 first, so 0.1 in float32 is written `0.10000000149011612`. A non-finite float (NaN, ±∞) is written `null`. Tuples and arrays are written as arrays. A value of any other type is refused (`SchemaError`).
+- **Strings.** UTF-8, with non-ASCII characters written literally (not `\u` escapes). `"` and `\` are escaped, as are control characters: `\n`, `\r`, `\t`, `\b`, `\f`, and `\u00XX` with lower-case hex for the rest.
+- **Time.** No line carries a wall-clock time. The only time fields are simulated seconds (`t`, and `t_send`, `t_arrival` and so on), written as floats by the rule above. The header contains no timestamp.
+- **Terminator.** Every line, the last included, ends with one LF (0x0A). There is no byte-order mark. The files are written in text mode, so this holds on platforms whose line separator is LF, which include the reference (Linux) and development (macOS) platforms. Windows is not a supported platform.
+- **Digest.** SHA-256 over the bytes of `header.json`, then `main.jsonl`, then the line `--ground-truth--` with its LF, then `ground_truth.jsonl`. It is the digest of the run directory's files with that separator line inserted.
+- **Header values (open implementation finding IF-6).** §4.4 item 6 requires the header to record the dependency lock-file hash and the container image digest. The writer emits fixed placeholders, `"lock_hash":"none:unlocked-development-environment"` and `"image_digest":"none"`, so two runs in different environments can have equal headers.
+
 ### 4.2 What is logged
 
 | Level | Content | Used by |

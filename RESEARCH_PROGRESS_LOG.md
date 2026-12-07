@@ -38,6 +38,7 @@
 | 2026-12-07 | P1 (QA finding F-6) | Specified the reachability adjacency (4-connected) and its relation to motion (P1_ENGINEERING_DECISIONS P8). The motion model can cross diagonal gaps the map rule treats as closed: IF-4. | F-6 resolved in the specification (DECISION_LOG 43) |
 | 2026-12-07 | P1 (QA finding F-7) | Specified the BLAS thread report schema from the code (ENVIRONMENT_PLAN §5.3). Header content differs from §5.3: IF-5. | F-7 resolved in the specification (DECISION_LOG 44) |
 | 2026-12-07 | P1 (QA finding F-8) | Specified the semantics of all twelve Phase 1 record types and the envelope from the code (ERROR_CONFIG_LOGGING §4.2). F-17 stays open. | F-8 resolved in the specification (DECISION_LOG 45) |
+| 2026-12-07 | P1 (QA finding F-11) | Specified the exact raw-log bytes from the writer (ERROR_CONFIG_LOGGING §4.1). The header placeholders for lock hash and image digest are recorded as IF-6. | F-11 resolved in the specification (DECISION_LOG 46) |
 
 ## Verification Method for References
 
