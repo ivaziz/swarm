@@ -78,7 +78,7 @@
 - **Major:** F-14, F-16, F-17, F-19, F-21.
 - **Minor:** F-18.
 - **Specified but not built:** F-9 and F-21. The nightly statistical family and the Holm correction are specified (TESTING_STRATEGY §5.2) but do not exist in code.
-- **Implementation findings (severity not yet rated):** IF-1, IF-2, IF-3, IF-5, IF-6.
+- **Implementation findings:** IF-1, IF-2, IF-3, IF-5, IF-6 (unrated when MS1 was recorded; rated on 2026-12-07 after it, DECISION_LOG 50: IF-2, IF-3, IF-5 and IF-6 Major, IF-1 Minor).
 
 **The review did not find the specifications complete.** On the independent review's own standard, acceptance items 3 (POSG mapping), 10 (distribution checks) and 12 (logging schema) are NOT SATISFIED ([report](../docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md)). Rows 3, 10 and 12 above are PASS on the developer and agent-QA evidence they cite. That verdict is the project's, not the reviewer's. The gap between the two is recorded in F-13 for item 3, F-1 and F-10 for item 10 (both since resolved in the specification, not in an independent re-test), and F-8 and F-17 for item 12 (F-8 resolved in the specification, F-17 open). MS1 is not a statement that Phase 1 is free of open findings.
 

@@ -36,12 +36,12 @@ Raised by the project (orchestrator) on 2026-12-07 while specifying the conventi
 
 | ID | Raised by | Severity | Finding | Status |
 |---|---|---|---|---|
-| IF-1 | F-2 work | unrated | The fault parser accepts a boolean as a robot id (a boolean is an integer in Python), and `Scenario.from_dict` raises `KeyError`, not `FaultError`, when `family` or `index` is missing (TESTING_STRATEGY §4, "Fault-schedule document format") | open |
-| IF-2 | F-4 work | unrated | The calibration (`pstage_seed`) and pilot (`cllr_seed`) emulations are disjoint only if the two seeds differ; no configuration check enforces it, and equal seeds would make the pilot data identical to the calibration data (P1_ENGINEERING_DECISIONS P4) | open |
-| IF-3 | F-4 work | unrated | `calibrate` stores min(1, ĉ) and applies no lower clip, while P4 states "clipped to (0, 1]"; a non-positive ĉ yields an entry the configuration check rejects (P1_ENGINEERING_DECISIONS P4) | open |
+| IF-1 | F-2 work | Minor (owner, 2026-12-07: Input-validation robustness: a bool is accepted as a robot id, and a missing `family` or `index` raises `KeyError` rather than `FaultError`. No effect on a valid run) | The fault parser accepts a boolean as a robot id (a boolean is an integer in Python), and `Scenario.from_dict` raises `KeyError`, not `FaultError`, when `family` or `index` is missing (TESTING_STRATEGY §4, "Fault-schedule document format") | open |
+| IF-2 | F-4 work | Major (owner, 2026-12-07: Separation of the calibration and pilot partitions rests on the two seeds differing, and nothing checks that they do. A silent overlap would fit the c_LLR slope on the same data as the stage Gaussians, in-sample, defeating the partition rule of P4) | The calibration (`pstage_seed`) and pilot (`cllr_seed`) emulations are disjoint only if the two seeds differ; no configuration check enforces it, and equal seeds would make the pilot data identical to the calibration data (P1_ENGINEERING_DECISIONS P4) | open |
+| IF-3 | F-4 work | Major (owner, 2026-12-07: c_LLR is clipped from above only. `calibrate` can emit a value at or below zero, which is no valid scaling of the LLR. Only the later configuration domain check catches it, not the clip P4 specifies) | `calibrate` stores min(1, ĉ) and applies no lower clip, while P4 states "clipped to (0, 1]"; a non-positive ĉ yields an entry the configuration check rejects (P1_ENGINEERING_DECISIONS P4) | open |
 | IF-4 | F-6 work | Minor (latent: 0 of 21,600 poses outside the 4-connected reachable set in 12 runs, 4 map families × seeds 1, 2, 3) | The reachable set is 4-connected, but `robot.move` moves a point continuously and checks only sub-step end points, so a robot can cross the shared corner of two diagonally adjacent free cells whose common edge-neighbours are occupied; the map and the motion do not use one rule (P1_ENGINEERING_DECISIONS P8) | resolved 2026-12-07: `UrbanMap.corner_blocked` called from `robot.move`; [P1_ENGINEERING_DECISIONS P8](../../implementation/P1_ENGINEERING_DECISIONS.md#p8-vehicles-as-obstacles-and-occluders), row "Reachability adjacency" (DECISION_LOG 48) |
-| IF-5 | F-7 work | unrated | ENVIRONMENT_PLAN §5.3 says the `threadpool_info()` report is written into the M25 log header; the code checks the live pools (where threadpoolctl is installed) but records only the four environment variables (`environment.blas_threads`) | open |
-| IF-6 | F-11 work | unrated | `make_header` writes the fixed placeholders `lock_hash` = `none:unlocked-development-environment` and `image_digest` = `none`, while ERROR_CONFIG_LOGGING §4.4 item 6 requires the dependency lock-file hash and the container image digest, so equal headers do not imply equal environments | open |
+| IF-5 | F-7 work | Major (owner, 2026-12-07: The header records only the four environment variables, while §5.3 says the live thread-pool report is written there. This is the schema half of the Critical finding F-15, so it inherits that weight) | ENVIRONMENT_PLAN §5.3 says the `threadpool_info()` report is written into the M25 log header; the code checks the live pools (where threadpoolctl is installed) but records only the four environment variables (`environment.blas_threads`) | open |
+| IF-6 | F-11 work | Major (owner, 2026-12-07: `lock_hash` and `image_digest` are placeholders, while §4.4 item 6 requires real values. Software identity is the evidence behind acceptance item 15) | `make_header` writes the fixed placeholders `lock_hash` = `none:unlocked-development-environment` and `image_digest` = `none`, while ERROR_CONFIG_LOGGING §4.4 item 6 requires the dependency lock-file hash and the container image digest, so equal headers do not imply equal environments | open |
 
 ## Findings carried into Phase 2
 
@@ -59,8 +59,8 @@ MS1 was recorded on 2026-12-07 with the findings below open ([P1_ACCEPTANCE, MS1
 | F-21 | Major | No nightly statistical family or missing-result policy in code | Build the nightly job, fresh seeds and Holm step specified for F-9 |
 | F-18 | Minor | No independent oracle for connectivity preservation | Independent oracle for the adjacency rule specified in P8 |
 | F-9 | Minor | Statistical family manifest | Specified (TESTING_STRATEGY §5.2) but not built; built together with F-21 |
-| IF-1 | unrated | Fault parser: boolean robot ids; `KeyError` on a missing `family` or `index` | Code fix |
-| IF-2 | unrated | Calibration and pilot seeds may be equal | Configuration check |
-| IF-3 | unrated | No lower clip of c_LLR | Code fix or specification change |
-| IF-5 | unrated | Header records the BLAS variables, not the live pool report | Code fix or specification change |
-| IF-6 | unrated | Header lock hash and image digest are placeholders | Record the real values |
+| IF-1 | Minor | Fault parser: boolean robot ids; `KeyError` on a missing `family` or `index` | Code fix |
+| IF-2 | Major | Calibration and pilot seeds may be equal | Configuration check |
+| IF-3 | Major | No lower clip of c_LLR | Code fix or specification change |
+| IF-5 | Major | Header records the BLAS variables, not the live pool report | Code fix or specification change |
+| IF-6 | Major | Header lock hash and image digest are placeholders | Record the real values |

@@ -42,6 +42,7 @@
 | 2026-12-07 | P1 (QA finding F-9) | Wrote the versioned nightly statistical family manifest and the missing-result policy (TESTING_STRATEGY §5.2). No nightly run exists in code; F-21 stays open for it. | F-9 resolved in the specification (DECISION_LOG 47) |
 | 2026-12-07 | P1 (IF-4) | Added `UrbanMap.corner_blocked`, called from `robot.move`, so robots cannot cross diagonal gaps; reachability unchanged (4-connected); three tests. Metrics unchanged; digest changed only through the code-version hash in `run_id`. | IF-4 resolved, severity Minor (DECISION_LOG 48) |
 | 2026-12-07 | P1 (MS1) | Compared container and Mac metrics on `1e32ad1` (identical); row 2 PASS; MS1 recorded with open findings; findings carried into Phase 2 listed in the register. | MS1 recorded (DECISION_LOG 49) |
+| 2026-12-07 | P1 (findings) | Rated IF-1 (Minor) and IF-2, IF-3, IF-5, IF-6 (Major) with reasons in the findings register. | No unrated finding remains (DECISION_LOG 50) |
 
 ## Verification Method for References
 
