@@ -8,7 +8,7 @@
 |---|---|
 | Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). MS1 **not** recorded. |
 | Completed | P0a closure; mathematical design package (CL-11…CL-13); **pre-implementation preparation** (architecture, environment, ROS 2, tests, pilots, phase readiness), independently reviewed |
-| Blocked | MS1, on two rows. Row 2: the container's metrics are not in the CI log, so they cannot yet be compared with the development machine's (PHASE-STATUS §5 item 1). Row 14: independent QA is provisional (same model family, DECISION_LOG 26) until a reviewer appointed by the owner reports ([P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md)). Tasks 1.1 (container) and 1.2 (CI) are done: CI run 47579430994, five of five jobs green (DECISION_LOG 35). P2–P11 wait for MS1. |
+| Blocked | MS1, on row 2: the container's metrics are not in the CI log, so they cannot yet be compared with the development machine's (PHASE-STATUS §5 item 1). Row 14 (independent QA) passed by owner acceptance on 2026-12-07 (DECISION_LOG 36). Tasks 1.1 (container) and 1.2 (CI) are done: CI run 47579430994, five of five jobs green (DECISION_LOG 35). P2–P11 wait for MS1. |
 
 | Progress dimension | Honest estimate |
 |---|---|
@@ -16,7 +16,7 @@
 | Mathematical design | Complete as a proposal; supervisor inputs pending |
 | Implementation preparation | Complete for everything that can be decided before approval. The remaining inputs are the supervisor's (handoff §2). |
 | Implementation | P1: 14 of 15 tasks done with tests (1.1–1.13 and 1.15); 1.14 tests exist but are not independent QA. P2–P11: 0 %. |
-| System testing | 386 tests pass on the development machine (2026-12-07), including 167 by a QA agent of the same model family (provisional QA). CI run 47579430994 (2026-12-05, commit `31db2b7`): reference container `386 passed` with bit-identical digests for one seed in two runs; `dev` `386 passed`; `ros-floor` `137 passed, 1 skipped`; `doc` and `security` green. Acceptance matrix: [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md); MS1 **not** achieved (rows 2 and 14). |
+| System testing | 386 tests pass on the development machine (2026-12-07), including 167 by a QA agent of the same model family (provisional QA). CI run 47579430994 (2026-12-05, commit `31db2b7`): reference container `386 passed` with bit-identical digests for one seed in two runs; `dev` `386 passed`; `ros-floor` `137 passed, 1 skipped`; `doc` and `security` green. Acceptance matrix: [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md); MS1 **not** achieved (row 2). Independent QA: OpenAI GPT-6 review accepted by the owner (DECISION_LOG 36). |
 | Final-product readiness | About 6–8 % of the roadmap by weight. Only P0 is done. |
 
 ## 2. Phase Log
@@ -27,7 +27,7 @@
 | P0a+ Mathematical design package | **COMPLETE (proposal)** | CONSISTENCY_AUDIT §9; MATH_DESIGN_PACKAGE |
 | P0a++ Pre-implementation preparation | **COMPLETE** | CONSISTENCY_AUDIT §10; PHASE_READINESS; SUPERVISOR_HANDOFF |
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
-| P1 Simulation foundation | **IN PROGRESS** | [code/README §3](code/README.md); CI and the reference container are green (DECISION_LOG 35); MS1 still needs the row 2 metric comparison and independent QA |
+| P1 Simulation foundation | **IN PROGRESS** | [code/README §3](code/README.md); CI and the reference container are green (DECISION_LOG 35); MS1 still needs the row 2 metric comparison; independent QA accepted (DECISION_LOG 36) |
 | P2–P11 | NOT STARTED | Gated on MS1 |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)
@@ -74,7 +74,7 @@ The files changed are listed in [CONSISTENCY_AUDIT §7–§8](reports/CONSISTENC
 | T1-1…T1-7 | **Open** | Approval reported as a whole; individual outcomes not recorded. T1-4 inputs block P8; T1-3 blocks P4 weights. | Supervisor / team |
 | WRAPT | Closed 2026-12-06 | The lock now pins the final release `wrapt==2.5.2`; `research.in` keeps wrapt below 2.6 pre-releases until a final 2.6 exists (DECISION_LOG 32). | — |
 | ENV | Closed 2026-12-07 | Hash-locked locks, the Python 3.14 environment and the reference container all run; the container was built and tested in CI run 47579430994 (DECISION_LOG 35). Row 2 (cross-platform metrics) remains open. | Owner: run the container command of PHASE-STATUS §5 item 1 |
-| QA | **High (P1)** | Provisional only: 167 tests in `code/tests/qa_independent/` were written from the specifications by a separate agent of the same model family (DECISION_LOG 26; [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) row 14 PROVISIONAL). PROJECT_ROADMAP §3 (rule 4) requires independent QA before MS1; a human tester or another model family is still needed (P1_ACCEPTANCE, "What would complete MS1" item 4; handover in [P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md)). | Owner: appoint the reviewer |
+| QA | Closed for MS1 2026-12-07; findings open | Independent review by OpenAI GPT-6 ([report](docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md), [frozen design](docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md)). [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) row 14 PASS by owner acceptance, with recorded deviations: no executable tests were written or run, and Scope 3 of the review plan was not performed (DECISION_LOG 36). Findings F-1 to F-21 in the [findings register](docs/qa/FINDINGS_REGISTER.md); F-13, F-15, F-20 Critical; all open except F-12. | Team: resolve or defer each finding |
 
 ## 6. Next Execution Steps
 
@@ -89,5 +89,5 @@ The files changed are listed in [CONSISTENCY_AUDIT §7–§8](reports/CONSISTENC
 | ~~Reference container and determinism test inside it (1.1; rows 1, 15)~~ | — | Done: CI run 47579430994 (DECISION_LOG 35) |
 | ~~First CI run (1.2; rows 8, 13)~~ | — | Done: five of five jobs green in CI run 47579430994 |
 | Cross-platform metric comparison (row 2) | Owner runs the container command of PHASE-STATUS §5 item 1; orchestrator compares | Integer counts equal, floating-point metrics within tolerance |
-| Independent QA review (row 14) | Reviewer chosen by the owner (human or a different model family) | P1_ACCEPTANCE "Independent review plan" accepted |
+| ~~Independent QA review (row 14)~~ | — | Done: accepted by the owner 2026-12-07 (DECISION_LOG 36) |
 | MS1 record (row 17) | Orchestrator | All rows above PASS, with evidence |

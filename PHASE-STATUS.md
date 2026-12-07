@@ -1,6 +1,6 @@
 # Phase Status (Phase 0 and Phase 1)
 
-**Last updated:** 2026-12-07, round 5 (first green CI run 47579430994 recorded; [DECISION_LOG](DECISION_LOG.md) entry 35). **Scope:** Phase 0 (design documentation) and Phase 1 (Python simulation foundation, `code/`) only. No later phase was started.
+**Last updated:** 2026-12-07, round 5 (first green CI run 47579430994 recorded, [DECISION_LOG](DECISION_LOG.md) entry 35; independent QA accepted by the owner, entry 36). **Scope:** Phase 0 (design documentation) and Phase 1 (Python simulation foundation, `code/`) only. No later phase was started.
 
 **Statuses.**
 
@@ -16,7 +16,7 @@
 | Phase | PASS | WAIVED (D1) | OPEN (owner) | BLOCKED | FAIL | Verdict |
 |---|---|---|---|---|---|---|
 | Phase 0 | 22 | 5 | 3 | 3 | 0 | Done for everything that can be done inside the sandbox. Left: the PDFs (one command on your Mac), the university calendar, and your later T1 answers. |
-| Phase 1 | 41 | 1 | 0 | 6 | 0 | The simulator passes in the reference container and in all five CI jobs (run 47579430994). **MS1 is not recorded:** row 2 needs the container's metrics compared with the Mac's (§5, item 1), and row 14 needs the independent QA reviewer, whom only you can appoint (§5, item 2). |
+| Phase 1 | 43 | 1 | 0 | 4 | 0 | The simulator passes in the reference container and in all five CI jobs (run 47579430994). Independent QA accepted by the owner with recorded deviations (DECISION_LOG 36). **MS1 is not recorded:** row 2 needs the container's metrics compared with the Mac's (§5, item 1). |
 
 ## 2. Evidence
 
@@ -71,13 +71,13 @@ Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANC
 | A1a, A11 | Bit-identical logs and determinism test on the development machine and in the container | PASS | development machine: same seed `8024b770…` twice, other seed `eee0cca9…` (round 4); container: as A1 |
 | A3, A4, A6, A7, A9, A10, A12, A5, A16 | POSG mapping; statistics; seed sensitivity; validator; MAV-2a; KS tests; logging schema; B1 on all families; v_sim | PASS | within the 386 passing tests |
 | A8, A13 | CI `ros-floor`, `main`, `dev` green | PASS | CI run 47579430994: `ros-floor` `137 passed, 1 skipped` (threadpoolctl not installed there); `reference-platform (main)` `386 passed`; `dev` `386 passed` |
-| A14 | Independent QA | BLOCKED | Reviewer not appointed (§5, item 2). P1_ACCEPTANCE keeps row 14 PROVISIONAL until the review reports. Handover ready: [P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md) |
+| A14 | Independent QA | PASS (owner acceptance, with recorded deviations) | Review by OpenAI GPT-6, 2026-12-07: [report](docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md), [frozen Stage A design](docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md), [findings register](docs/qa/FINDINGS_REGISTER.md) (F-13, F-15, F-20 Critical; all open except F-12). No executable tests, Scope 3 not performed (DECISION_LOG 36) |
 | A15 | Python 3.14, hash-locked locks, container | PASS | Venv and locks (round 2); container built from the pinned digest in CI run 47579430994, `research.lock` with `--require-hashes` |
 | A17 | MS1 recorded | BLOCKED | Not recorded: A2 and A14 (§1) |
 | T1.1, T1.2 | Environment; CI | PASS | as A15, A13 |
 | T1.3 … T1.15 | All other Phase 1 tasks | PASS | tests pass |
 | P1-1 | Deliverables (container, CI) | PASS | as A15, A13 |
-| P1-4 | Independent QA | BLOCKED | as A14 |
+| P1-4 | Independent QA | PASS (owner acceptance, with recorded deviations) | as A14 |
 | P1-2 | Precondition: MS0 and T1-2 | WAIVED (D1) | Global approval suffices |
 | P1-3 | Phase 1 test set | PASS | 386 passed |
 | D-1, D-2, D-3, D-6, D-10, D-11 | MS0; input register; status files; repository; task owners; pilot P-6 | PASS | DECISION_LOG 23, 27, 29–31 |
@@ -97,7 +97,7 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
    docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0
    ```
    Send back the whole output, every line from `digest` to the last metric. I compare it with the Mac's line in §2 (round 5). The integer counts must be equal, and the floating-point metrics must agree within floating-point tolerance. The digests already differ (`9f08c8fb…` against `1d94c658…`), which is allowed but means the comparison can still fail. Alternative: approve a CI step that prints this full output in the `reference-platform (main)` job (a change to `.github/workflows/ci.yml`, which I do not make without your approval).
-2. **Independent QA (A14, P1-4).** Appoint a human tester or a model of a different family, and give them [P1_QA_HANDOVER](implementation/P1_QA_HANDOVER.md). A new session of the same model family does not count.
+2. **Independent QA (A14, P1-4): closed 2026-12-07** by owner acceptance of the OpenAI GPT-6 review (DECISION_LOG 36). Its open findings are in the [findings register](docs/qa/FINDINGS_REGISTER.md); none is fixed yet.
 3. **SLAM sub-team (D-8).** Agree the IMapProvider 1.0 interface and record its version; this is needed before the P2 and P3 lanes split (PHASE_READINESS §6).
 4. **University calendar (P0-17).** Provide the deadlines.
 5. **PDFs (P0-16, P0-33).** `python3 tools/make_pdfs.py` in your terminal, then read the two PDFs before sending them. Tried again in the sandbox on 2026-12-07: Chrome exits with status 21, and both PDFs are unchanged.
