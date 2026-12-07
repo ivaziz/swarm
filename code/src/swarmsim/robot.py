@@ -98,7 +98,7 @@ def move(s: RobotState, cmd: Command, m: UrbanMap, p: dict, dt: float) -> StepOu
     x, y, th, dist, rotation, collided = s.x, s.y, s.theta, 0.0, 0.0, False
     for _ in range(n):
         nx, ny, nth = integrate(x, y, th, v, w, dt / n)
-        if not m.is_free(nx, ny):
+        if not m.is_free(nx, ny) or m.corner_blocked(m.to_cell(x, y), m.to_cell(nx, ny)):
             collided = True
             break
         dist += abs(v) * dt / n      # arc length driven, not the chord of the sub-step (E16)

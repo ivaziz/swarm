@@ -1,11 +1,12 @@
 """Kinematics, energy model and M04 minimal (tasks 1.6, 1.12). Tolerances: TESTING_STRATEGY §5.1."""
+import itertools
 import math
 
 import numpy as np
 import pytest
 from scipy import stats
 
-from swarmsim.maps import UrbanMap
+from swarmsim.maps import UrbanMap, _flood
 from swarmsim.robot import Command, RobotState, estimate, integrate, move, wrap
 from swarmsim.streams import StreamFactory
 
@@ -71,6 +72,62 @@ def test_battery_death_and_failure_modes():
     assert move(dead, Command(1.0, 0.0), open_map(), P, 1.0).distance == 0.0
     imm = move(RobotState(0, 10.5, 10.5, 0.0, 100.0, mobile=False), Command(1.0, 1.0), open_map(), P, 1.0)
     assert imm.distance == 0.0 and imm.state.theta == 0.0 and imm.energy == 0.25
+
+
+def gap_map(occupied_cells, h=10, w=10, depot=(1, 1)):
+    occ = np.zeros((h, w), dtype=bool)
+    occ[0, :] = occ[-1, :] = occ[:, 0] = occ[:, -1] = True
+    for rc in occupied_cells:
+        occ[rc] = True
+    return UrbanMap("train", 0, 1.0, occ, np.ones((h, w), dtype=np.int8), _flood(~occ, depot), (depot,))
+
+
+def drive_to(m, cell, d_row, d_col):
+    """Drive straight from the centre of `cell` to the centre of its neighbour (d_row, d_col); y grows with row."""
+    x, y = m.cell_center(*cell)
+    s = RobotState(0, x, y, math.atan2(d_row, d_col), 1e6)
+    return move(s, Command(1.0, 0.0), m, P, math.hypot(d_row, d_col))
+
+
+def test_diagonal_gap_between_two_blocked_cells_is_not_passable():
+    """IF-4: the straight line from (4, 4) to (5, 5) crosses the shared corner of the occupied (4, 5) and (5, 4)."""
+    m = gap_map([(4, 5), (5, 4)])
+    assert m.corner_blocked((4, 4), (5, 5)) and m.corner_blocked((5, 5), (4, 4))
+    out = drive_to(m, (4, 4), 1, 1)
+    assert out.collided and m.to_cell(out.state.x, out.state.y) == (4, 4)
+
+
+def test_diagonal_with_one_free_orthogonal_neighbour_is_passable():
+    m = gap_map([(4, 5)])
+    assert not m.corner_blocked((4, 4), (5, 5)) and not m.corner_blocked((4, 4), (4, 5))  # not a corner pair
+    out = drive_to(m, (4, 4), 1, 1)
+    assert not out.collided and m.to_cell(out.state.x, out.state.y) == (5, 5)
+
+
+def _walk(m, start):
+    """Cells a robot reaches by driving centre to centre in the 8 directions, using the real mover."""
+    seen, stack = {start}, [start]
+    while stack:
+        cell = stack.pop()
+        for dr, dc in itertools.product((-1, 0, 1), repeat=2):
+            if (dr, dc) == (0, 0):
+                continue
+            out = drive_to(m, cell, dr, dc)
+            nxt = m.to_cell(out.state.x, out.state.y)
+            if not out.collided and nxt not in seen:
+                seen.add(nxt)
+                stack.append(nxt)
+    return seen
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_reachable_set_equals_the_cells_a_simulated_walk_reaches(seed):
+    """Random 12 × 12 maps plus a crafted diagonal-only connection: reachable (4-connected) == walk (real mover)."""
+    rng = np.random.default_rng(seed)
+    cells = [tuple(int(v) for v in rc) for rc in np.argwhere(rng.random((12, 12)) < 0.3) if tuple(rc) != (1, 1)]
+    for m in (gap_map(cells, 12, 12), gap_map([(1, 3), (2, 3), (3, 1), (3, 2)], 6, 6)):
+        walked = _walk(m, (1, 1))
+        assert walked == {tuple(int(v) for v in rc) for rc in np.argwhere(m.reachable)}
 
 
 def test_bad_command():

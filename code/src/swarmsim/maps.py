@@ -89,6 +89,14 @@ class UrbanMap:
         r, c = self.to_cell(x, y)
         return self.in_bounds(r, c) and not self.occupied[r, c]
 
+    def corner_blocked(self, a: tuple[int, int], b: tuple[int, int]) -> bool:
+        """True iff cells a and b touch only at a corner and both cells they share as edge-neighbours are occupied
+        (out of the grid counts as occupied). Passing between them would cross a gap the 4-connected reachable set
+        treats as closed (P1_ENGINEERING_DECISIONS P8, IF-4)."""
+        if abs(a[0] - b[0]) != 1 or abs(a[1] - b[1]) != 1:
+            return False
+        return all(not self.in_bounds(r, c) or self.occupied[r, c] for r, c in ((a[0], b[1]), (b[0], a[1])))
+
 
 def _bands(rng: np.random.Generator, length: int, p: dict) -> np.ndarray:
     """Street mask along one axis: street, block, street, ..., street, with every street width in

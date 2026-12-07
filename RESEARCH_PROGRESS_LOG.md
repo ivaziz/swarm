@@ -40,6 +40,7 @@
 | 2026-12-07 | P1 (QA finding F-8) | Specified the semantics of all twelve Phase 1 record types and the envelope from the code (ERROR_CONFIG_LOGGING §4.2). F-17 stays open. | F-8 resolved in the specification (DECISION_LOG 45) |
 | 2026-12-07 | P1 (QA finding F-11) | Specified the exact raw-log bytes from the writer (ERROR_CONFIG_LOGGING §4.1). The header placeholders for lock hash and image digest are recorded as IF-6. | F-11 resolved in the specification (DECISION_LOG 46) |
 | 2026-12-07 | P1 (QA finding F-9) | Wrote the versioned nightly statistical family manifest and the missing-result policy (TESTING_STRATEGY §5.2). No nightly run exists in code; F-21 stays open for it. | F-9 resolved in the specification (DECISION_LOG 47) |
+| 2026-12-07 | P1 (IF-4) | Added `UrbanMap.corner_blocked`, called from `robot.move`, so robots cannot cross diagonal gaps; reachability unchanged (4-connected); three tests. Metrics unchanged; digest changed only through the code-version hash in `run_id`. | IF-4 resolved, severity Minor (DECISION_LOG 48) |
 
 ## Verification Method for References
 
