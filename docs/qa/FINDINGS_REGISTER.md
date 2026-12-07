@@ -10,14 +10,14 @@
 |---|---|---|---|---|---|
 | F-1 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Range-sensor noise distribution unspecified | open |
 | F-2 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Fault-schedule document format unspecified | open |
-| F-3 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Event-type index assignments unspecified | open |
+| F-3 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Event-type index assignments unspecified | resolved 2026-12-07 in the specification: [ENVIRONMENT_PLAN §5.2](../../implementation/ENVIRONMENT_PLAN.md#52-ordering), item "Event-type index" (DECISION_LOG 38). The canonical-copy test it requires is not yet written |
 | F-4 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Calibration fitting conventions incomplete | open |
-| F-5 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Cross-platform metric tolerances incomplete | open |
+| F-5 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Cross-platform metric tolerances incomplete | resolved 2026-12-07 in the specification: [ENVIRONMENT_PLAN §5.3](../../implementation/ENVIRONMENT_PLAN.md#53-floating-point-and-blas-threads), item "Metric agreement tolerances" (DECISION_LOG 38) |
 | F-6 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Reachability adjacency unspecified | open |
 | F-7 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | BLAS report schema incomplete | open |
 | F-8 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Complete record-type semantic schemas incomplete | open |
 | F-9 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Statistical family manifest incomplete | open |
-| F-10 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Delay step-boundary conversion incomplete | open |
+| F-10 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Delay step-boundary conversion incomplete | resolved 2026-12-07 in the specification: [P1_ENGINEERING_DECISIONS P2](../../implementation/P1_ENGINEERING_DECISIONS.md#p2-channel-delivery-probability), row "Delivery step" (DECISION_LOG 38) |
 | F-11 | 2026-12-07 | A | Low (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Raw-log canonical byte serialization incomplete | open |
 | F-12 | 2026-12-07 | A | Low (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Resolved by the frozen design for T-05, T-09, T-11, T-26 and T-27, at the specification-oracle level; the API limitations of F-16 remain separate | resolved (oracle level) |
 | F-13 | 2026-12-07 | B | **Critical** | Complete POSG mapping cannot be evidenced through the public surface; reward and discount correspondence not independently observable (SYSTEM_FORMALIZATION §3–5) | open |

@@ -148,6 +148,7 @@ Use the standard (GIL) build. The free-threaded build is not needed, because run
 
 - Iterate over sorted keys wherever the order can affect results, for example over peers, set members or CRDT elements. Dicts keep insertion order, but sets of strings do not have a stable order across processes.
 - Event-queue ties are broken by a fixed rule (time, then robot index, then event-type index), as REPRODUCIBILITY §1 requires.
+- **Event-type index (QA finding F-3) [APPROVED] (owner, DECISION_LOG 38).** The event-type index is the position of the type in one explicit ordered list, and the ordering is part of the contract. The list in Phase 1 is `delivery` = 0, `fault_start` = 1, `fault_end` = 2 (`events.EVENT_TYPES`). An index is never reused, renumbered or reordered. A new event type is appended at the end, so its index is greater than every existing index. A test compares the live list with a recorded canonical copy, so any accidental reordering fails. Events that are still tied after time, robot index and event-type index are ordered by the order in which they were pushed (a per-queue sequence number), which is deterministic because pushes happen in a fixed order (§5.2 first item).
 - Set `PYTHONHASHSEED=0` in the run environment as a second line of defence, not as the main mechanism.
 
 ### 5.3 Floating point and BLAS threads
@@ -161,6 +162,18 @@ Use the standard (GIL) build. The free-threaded build is not needed, because run
   - values must agree with the frozen entries within a **relative tolerance of 10⁻¹²**.
 
   The tolerance sits far above the observed platform differences: one unit in the last place, about 1.6 · 10⁻¹⁶ relative, between macOS arm64 and the reference, and about 10⁻¹⁴ relative between NumPy versions (P1_ACCEPTANCE row 2). It also sits far below any meaningful hand edit, and the exact check on the reference platform catches every edit. The probable source of the difference is the platform's `exp`/`log` inside NumPy's normal generator (ziggurat rejection steps). It is not removable without replacing NumPy internals, so cross-platform identity is not pursued.
+- **Metric agreement tolerances (QA finding F-5; P1_ACCEPTANCE row 2) [APPROVED] (owner, DECISION_LOG 38).** Every metric that one episode emits (`swarmsim.run`) is in exactly one class below. Two values a and b agree within a relative tolerance τ when |a − b| / max(|a|, |b|, 10⁻¹²) ≤ τ; the absolute floor 10⁻¹² keeps a value near zero from failing spuriously. The rule is symmetric. Across platforms the reference-platform run supplies the reference value and the other platform is the candidate; between two runs on one platform the first run is the reference.
+
+  | Class | Metrics | Same platform, same build | Across platforms |
+  |---|---|---|---|
+  | Exact equality | `n_confirmed`, `n_confirmed_real`, `n_confirmed_decoy`, `n_real`, `n_decoy`, `msgs_sent`, `msgs_delivered`, `msgs_dropped_receiver_dead`; the configuration content hash | equal | equal |
+  | Exact equality, one platform only | log digests | equal | excluded: cross-platform bit-identity is not claimed (above) |
+  | Relative tolerance | `coverage`, `distance_total`, `energy_total` | τ = 10⁻⁹ | τ = 10⁻⁶ |
+  | Excluded from agreement | `v_sim` (simulated seconds per wall-clock second) | excluded | excluded |
+
+  - `v_sim` is a throughput measurement that depends on the machine and its load. It is recorded and reported, and never used as a determinism or agreement criterion.
+  - On one platform the governing requirement stays the bit-identity of the logs (reference platform) or self-reproduction (development machine), §5.4. Equal digests imply exactly equal metrics. The same-platform τ = 10⁻⁹ is a diagnostic used only after a digest check has failed, to tell a rounding-level difference from a behavioural one; it never turns a digest failure into a pass.
+  - These tolerances apply to episode metrics only. Calibrated entries keep their own rule (previous item, relative 10⁻¹²).
 - Avoid explicit matrix inverses. Solve with Cholesky factors (CB-1 and CB-4). This is both more stable and less sensitive to the library build.
 
 ### 5.4 Determinism test (Phase 1 deliverable)
