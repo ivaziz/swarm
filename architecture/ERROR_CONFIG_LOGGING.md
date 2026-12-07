@@ -145,6 +145,31 @@ Each log record carries: run id, configuration hash, robot id, simulation time t
 | Per episode | Episode totals X_k^{(e)} of every RW-1 term, Γ_e (SF-4), final state of every hypothesis, compute time per macro-step | RW-5 (pilot episodes), M-COLL, profiling |
 | Ground truth (simulator tap) | Target and decoy placement, hypothesis-to-object linkage, fault onset, reachable cells, true meanings of sent symbols, true redundancy ρ^red | M-COV, M-DACC, M-PR, M-FPR, M-FRR, M-FRT, M-SEM, M-TAE (d) |
 
+**Phase 1 record schemas (QA finding F-8) [APPROVED] (owner, DECISION_LOG 45).** These are the record types the Phase 1 code writes (`monitoring.RECORD_SCHEMAS`, `GT_SCHEMAS`, the `run` module, the `simulator` and the B1 baseline). Field names come from `monitoring.FIELD_REGISTRY`. The writer rejects a payload whose key set differs from its schema, and it checks no type or value range. Validating the meaning of a record against the public surface is QA finding F-17, which stays open.
+
+- **Envelope** (every record): `run_id` (string), `config_hash` (string, hex), `robot` (integer robot id, or −1 = SYSTEM for records of no robot), `t` (simulated seconds), `k` (integer step), `module` (`B1`, `M25` or `SIM`), `type`, `payload`. A robot-side record carries the t and k of the observation the controller acted on. A ground-truth record carries the t and k at the end of the simulator call that emitted it: 0 and 0 for `reset`, otherwise the new step. A transmission sent at step k therefore carries k + 1, with its own send time in `t_send`.
+- **Main stream:**
+
+  | Type | Emitted | Fields (type, unit) |
+  |---|---|---|
+  | `step` | B1, robot i: once per control step in which i's estimate says alive | `x`, `y` (float, m), `theta` (float, rad): the robot's *estimated* pose. `battery` (float, estimated). `alive` (bool). `goal` ([row, col] of the path's end, or null). `idle` (bool, true iff no path). `bytes_sent` (int, bytes: the sum of the wire sizes of the messages queued in this step). `bytes_by_type` (object: `"channel/MTYPE"` → int bytes) |
+  | `detection` | B1, robot i: one per camera detection in the observation, in detection order | `det_index` (int, index within the observation). `hyp` (int, robot-local hypothesis id). `scores` (4 floats: det, plate, app, trk). `llr` (float, LLR_e of MAV-2a with c_LLR). `Lambda_ig` (float). In B1 it equals `llr` of this one detection and is not cumulative (single-detection rule, BASELINE_COMPARISONS B1). `state` (`Detected` or `Confirmed`, after this detection; never reverts). `viewpoint_bin` ([range bin, bearing bin], int) |
+  | `map_merge` | B1, robot i: one per delivered map message, logged in the step i processes it, alive or not | `sender` (int robot id). `cells_changed` (int, cells whose planning view changed) |
+  | `episode` | M25, SYSTEM: once, after the last step | `coverage` (float in [0, 1]: reachable cells known free in the union of the robots' maps, over reachable cells). `n_confirmed` (int, distinct (robot, hypothesis) pairs ever logged Confirmed). `n_confirmed_real`, `n_confirmed_decoy` (int, distinct objects linked to the first Confirmed detection of such a pair). `n_real`, `n_decoy` (int, objects placed). `distance_total` (float, m), `energy_total` (float): sums over `pose` records. `msgs_sent` (int, `transmission` records, one per (message, receiver) attempt). `msgs_delivered`, `msgs_dropped_receiver_dead` (int, `delivery` records by outcome) |
+
+- **Ground-truth stream** (module `SIM`):
+
+  | Type | Simulator event | Fields (type, unit) |
+  |---|---|---|
+  | `placement` | `reset`: one per placed object, robot −1, in object order | `object_id` (int). `is_real` (bool). `cell` ([row, col]). `x`, `y` (float, m). `region` (string). `attributes` ([colour, plate prefix], int) |
+  | `reachable` | `reset`: once, robot −1 | `n_cells` (int). `cells_sha256` (hex SHA-256 of the UTF-8 bytes of Python `repr` of the row-major list of (row, col) integer tuples, e.g. `[(0, 1), (0, 2)]`) |
+  | `pose` | each step: one per robot, after motion | true `x`, `y` (m), `theta` (rad). `dist` (float, m, this step). `energy` (float, ΔE of this step). `battery` (float). `alive`, `mobile`, `collided` (bool) |
+  | `transmission` | each step: one per (message, receiver) attempt, robot = sender | `msg_type` (string). `sender`, `receiver` (int). `seq` (int, sender sequence number). `size` (int, bytes). `t_send` (float, s). `channel_ok` (bool, accepted by the q·ℓ draw). `reason` (`ok`, `no_link` or `lost`). `t_arrival` (float, s, or null if not accepted). `q` (float, q_ji) |
+  | `delivery` | arrival of an accepted message, robot = sender | `msg_type`, `sender`, `receiver`, `seq`. `t_arrival` (float, s). `outcome` (`delivered` or `receiver_dead`) |
+  | `detection_link` | each observation: one per detection, robot = observer | `det_index` (int; joins the `detection` record of the same robot and k). `object_id` (int). `is_real` (bool). `view_quality` (float, true v(r, b)) |
+  | `fault_onset` | first step at which a fault is active, robot −1 | `kind`, `robots`, `groups`, `t_start`, `t_end` (null if permanent), `mode`, `sensor`, `extra_loss`: the fault entry of TESTING_STRATEGY §4. Fields the kind does not use take the parser defaults: `[]` for `robots` and `groups`, `""` for `mode` and `sensor`, 0.0 for `extra_loss` |
+  | `graph` | each step: once, robot −1 | `edges` (sorted list of [i, j], i < j, with ℓ_ij = 1) |
+
 ### 4.3 Records for the MAV-8 acceptance test
 
 For every placed decoy g ∈ 𝒟^dec, M25 stores one row: episode id, decoy id, FP_g (1 iff some hypothesis linked to g ever reached team status Confirmed, taken from the DECIDE G-Set and the ground-truth linkage), and the time of that DECIDE. The episode id gives m̄ and the intra-episode correlation for D_eff and the clusters for U_boot. The same row layout for placed real targets (ever team-Rejected) gives M-FRR against β_W. Pilot runs additionally store r̂_1, π_0 and π_1 for RW-7. These rows are written only from ground truth and DECIDE records, so the test cannot be influenced by any learner.
