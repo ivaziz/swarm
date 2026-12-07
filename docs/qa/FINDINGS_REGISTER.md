@@ -2,24 +2,24 @@
 
 **Created:** 2026-12-07. **Scope:** findings of the independent MS1 review by OpenAI GPT-6 ([MS1_INDEPENDENT_QA_REPORT_2026-12-07](MS1_INDEPENDENT_QA_REPORT_2026-12-07.md)). New findings are appended. A finding's row is changed only to record its resolution, with the date and the evidence.
 
-**Numbering.** The IDs are the reviewer's own. F-1 to F-12 come from the reviewer's Stage A test design (version 2.0, frozen 2026-12-07). That design is not stored in this repository; their wording below is the reviewer's summary in Part 3 of the report. These IDs are separate from finding F-1 of the earlier provisional QA ([QA_REPORT](../../code/tests/qa_independent/QA_REPORT.md) §3, `derive()` domain guard, resolved 2026-11-28).
+**Numbering.** The IDs are the reviewer's own. F-1 to F-12 come from the reviewer's Stage A test design (version 2.0, frozen 2026-12-07). The design is stored as [MS1_STAGE_A_FROZEN_DESIGN_v2](MS1_STAGE_A_FROZEN_DESIGN_v2.md); their wording below is the reviewer's summary in Part 3 of the report, and their severities come from the design's own Part 3 (graded 2026-12-07). These IDs are separate from finding F-1 of the earlier provisional QA ([QA_REPORT](../../code/tests/qa_independent/QA_REPORT.md) §3, `derive()` domain guard, resolved 2026-11-28).
 
 **Nature.** The report assesses specification completeness and evidentiary capability, not implementation correctness (report Part 6, limit 9). No finding has been fixed in the change that created this register.
 
 | ID | Raised | Stage | Severity | Finding (report wording) | Status |
 |---|---|---|---|---|---|
-| F-1 | 2026-12-07 | A | not stated in the report | Range-sensor noise distribution unspecified | open |
-| F-2 | 2026-12-07 | A | not stated in the report | Fault-schedule document format unspecified | open |
-| F-3 | 2026-12-07 | A | not stated in the report | Event-type index assignments unspecified | open |
-| F-4 | 2026-12-07 | A | not stated in the report | Calibration fitting conventions incomplete | open |
-| F-5 | 2026-12-07 | A | not stated in the report | Cross-platform metric tolerances incomplete | open |
-| F-6 | 2026-12-07 | A | not stated in the report | Reachability adjacency unspecified | open |
-| F-7 | 2026-12-07 | A | not stated in the report | BLAS report schema incomplete | open |
-| F-8 | 2026-12-07 | A | not stated in the report | Complete record-type semantic schemas incomplete | open |
-| F-9 | 2026-12-07 | A | not stated in the report | Statistical family manifest incomplete | open |
-| F-10 | 2026-12-07 | A | not stated in the report | Delay step-boundary conversion incomplete | open |
-| F-11 | 2026-12-07 | A | not stated in the report | Raw-log canonical byte serialization incomplete | open |
-| F-12 | 2026-12-07 | A | not stated in the report | Resolved by the frozen design for T-05, T-09, T-11, T-26 and T-27, at the specification-oracle level; the API limitations of F-16 remain separate | resolved (oracle level) |
+| F-1 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Range-sensor noise distribution unspecified | open |
+| F-2 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Fault-schedule document format unspecified | open |
+| F-3 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Event-type index assignments unspecified | open |
+| F-4 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Calibration fitting conventions incomplete | open |
+| F-5 | 2026-12-07 | A | Major (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Cross-platform metric tolerances incomplete | open |
+| F-6 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Reachability adjacency unspecified | open |
+| F-7 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | BLAS report schema incomplete | open |
+| F-8 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Complete record-type semantic schemas incomplete | open |
+| F-9 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Statistical family manifest incomplete | open |
+| F-10 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Delay step-boundary conversion incomplete | open |
+| F-11 | 2026-12-07 | A | Low (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Raw-log canonical byte serialization incomplete | open |
+| F-12 | 2026-12-07 | A | Low (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Resolved by the frozen design for T-05, T-09, T-11, T-26 and T-27, at the specification-oracle level; the API limitations of F-16 remain separate | resolved (oracle level) |
 | F-13 | 2026-12-07 | B | **Critical** | Complete POSG mapping cannot be evidenced through the public surface; reward and discount correspondence not independently observable (SYSTEM_FORMALIZATION §3–5) | open |
 | F-14 | 2026-12-07 | B | Major | The G-5 provenance oracle cannot establish that every calibration output came only from its permitted partition (P4; ERROR_CONFIG_LOGGING §3; ENVIRONMENT_PLAN §5.3) | open |
 | F-15 | 2026-12-07 | B | **Critical** | The live BLAS/OpenMP pool report and pre-numerical-library refusal cannot be independently evidenced (ERROR_CONFIG_LOGGING §4.4; ENVIRONMENT_PLAN §5.1–5.3; D6) | open |

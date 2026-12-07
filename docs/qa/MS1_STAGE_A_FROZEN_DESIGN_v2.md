@@ -9,6 +9,10 @@ were not part of the retained message. The test design table (T-01 to T-43), Par
 findings, Part 4 gap coverage, Part 5 freeze statement and Part 6 limits are complete.
 The reviewer's declaration for this design appears in Part 1 of
 docs/qa/MS1_INDEPENDENT_QA_REPORT_2026-12-07.md.
+Numbering: the report's statement that the design is "present in Part 1" refers to
+the package the reviewer received, where the project owner labelled the design section
+"Part 1" in a header the owner wrote; inside the design itself the test table is Part 2,
+and the declaration it refers to is the design's own Part 1, which was not retained.
 -->
 
 # Frozen Stage A design, version 2.0

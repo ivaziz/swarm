@@ -16,7 +16,7 @@
 | Phase | PASS | WAIVED (D1) | OPEN (owner) | BLOCKED | FAIL | Verdict |
 |---|---|---|---|---|---|---|
 | Phase 0 | 22 | 5 | 3 | 3 | 0 | Done for everything that can be done inside the sandbox. Left: the PDFs (one command on your Mac), the university calendar, and your later T1 answers. |
-| Phase 1 | 43 | 1 | 0 | 4 | 0 | The simulator passes in the reference container and in all five CI jobs (run 47579430994). Independent QA accepted by the owner with recorded deviations (DECISION_LOG 36). **MS1 is not recorded:** row 2 needs the container's metrics compared with the Mac's (§5, item 1). |
+| Phase 1 | 44 | 1 | 0 | 3 | 0 | The simulator passes in the reference container and in all five CI jobs (run 47579430994). Independent QA accepted by the owner with recorded deviations (DECISION_LOG 36). **MS1 is not recorded:** row 2 needs the container's metrics compared with the Mac's (§5, item 1). |
 
 ## 2. Evidence
 
@@ -84,7 +84,7 @@ Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANC
 | D-4, D-5 | Versions, locks, container by digest | PASS | Base digest pinned in `code/Dockerfile`; built in CI run 47579430994 |
 | D-7 | CI green on the repository | PASS | CI run 47579430994, five of five jobs `success` |
 | D-8 | Freeze IMapProvider with the SLAM sub-team | BLOCKED | SLAM sub-team (§5, item 3). Needed before the P2 and P3 lanes split |
-| D-9 | QA tests before code | Deviation recorded (D4) | Counted under BLOCKED with A14 |
+| D-9 | QA tests before code | Deviation recorded (D4), accepted with item 14 | Counted under PASS with A14 (owner acceptance, DECISION_LOG 36) |
 
 Reasoning for D-10 (owner left it to the orchestrator): superseded for completed tasks (a list written now would describe a plan that never existed); the remaining tasks are listed with owners in [PROJECT_STATUS §6](PROJECT_STATUS.md) (DECISION_LOG 29). Pilot P-6: [P1_EXPERIMENTS](implementation/P1_EXPERIMENTS.md), P-6.
 
