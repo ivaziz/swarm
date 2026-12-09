@@ -22,7 +22,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the t18-container job and CI |
-| Infra | CI job t18-container at 80d6616, ROLE5 PASS (§10); first run pending | owner (push) | next owner CI report |
+| Infra | CI job t18-container at 0e2adaf, green on run 48370350902 (owner-reported); log not yet pasted | owner (log) | next owner paste |
 
 ## Last completed handoff
 
