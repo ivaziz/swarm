@@ -243,3 +243,234 @@ $ grep -n "M22" implementation/MODULE_IMPLEMENTATION_PLAN.md
 ```
 
 doccheck after this section and E68 were written: 10 PASS lines, exit 0. The output is in E68 of [CONSISTENCY_AUDIT](../../reports/CONSISTENCY_AUDIT.md).
+
+## Third review of b255c07
+
+**Reviewer:** ROLE5 Independent reviewer. **Date:** 2026-12-10. **Commit reviewed:** `b255c07`, held at `cf976a2` (DECISION_LOG 79 and 81). ROLE3 revised:
+- [SOFTWARE_INTERFACES](../../implementation/SOFTWARE_INTERFACES.md) §1 and §10;
+- the [D-8 change note](../handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §8, with the amended CL-17 in §8.2.
+
+`git diff --stat b255c07 HEAD` over the two reviewed files is empty. **Mode:** B (design audit), with reviewer scripts for the pose recursion and for CL-17 rule 3. ROLE2's [CL-17 check against M22](../handoffs/CL17_M22_CHECK.md) (`770f652`) was committed before this section was written. Its points enter the verdict in T.7.
+
+**Contracts checked against.** Everything listed in the two earlier sections, plus:
+- MULTI_AGENT_VERIFICATION §12 and the MAV-6 equation; FAILURE_RECOVERY FR-3;
+- REINFORCEMENT_LEARNING §3 and CONTEXTUAL_BANDITS §3;
+- [ERROR_CONFIG_LOGGING](../../architecture/ERROR_CONFIG_LOGGING.md) §3.2, §3.3 and §4.2;
+- [STATISTICAL_ANALYSIS](../../experiments/STATISTICAL_ANALYSIS.md) §2 and §3;
+- [TASK_ALLOCATION](../../algorithm/TASK_ALLOCATION.md) §1 to §5, and D4;
+- ROS2_INTERFACE_CONTRACTS §7.2;
+- the 1.1 odometry and closure generator and the motion model in `code/src/swarmsim/`.
+
+The reviewer did not write any of the reviewed text and fixed nothing.
+
+### T.1 Verdict
+
+**PASS.** No Critical or Major finding remains.
+- R5-31 and R5-32, the two Major findings of the re-review, are fixed.
+- Every remainder of R5-17, R5-23, R5-26 and R5-28 is fixed or lies with the project owner.
+- R5-33 to R5-37 are fixed.
+- This review raises five Minor findings (R5-42 to R5-46) and four Low findings (R5-47 to R5-50). None changes an operation, a type, a frame or a unit of §1.3. All can be carried with owners.
+
+**What PASS covers.**
+- IMapProvider 1.0 (§1 and §10) can be frozen. The orchestrator can record it together with ISimulator 1.1 (DECISION_LOG 80).
+- CL-17 is sound in its core and does not reopen D4. It should be recorded only after R5-42 is folded in. R5-42 carries ROLE2's protocol points. It is a condition on recording CL-17, not on freezing the interface.
+- R5-44 corrects the wording of a post-condition. If ROLE3 fixes it before the orchestrator records 1.0, it is not a version change.
+
+### T.2 Per-item verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| R5-17 remainder (Major) | **fixed** | The interface part was fixed at `9a27de4`. The cross-robot part is the amended CL-17 (§8.2): a common index (o, f), a many-to-many conflict relation under d_f, a pair-canonical tie rule, per-round freezing, and relays judged on the originator's carried centroid. The `get_frontiers` post-condition points to §8.2. The CL-17 remainders are R5-42, R5-43 and R5-49 |
+| R5-23 remainder (Minor) | **fixed** | One formula, the sum risk(P) = Σ_m ℓ_m ρ(c_m) in `METRES`. Its three components each lie in [0, d(P)]. Each part has one owner. RL §3's "unknown-space proportion" is the first component divided by d(P) |
+| R5-26 remainder (Minor) | **fixed** | `get_pose(frame = W)` returns the current world pose and heading at step k, with covariance blocks. The covariance wording is defective (R5-44) |
+| R5-28 remainder (Low) | **fixed for ROLE3; (b) with the project owner** | A10, A16, A17 and A18 show the revised signatures. (b) is still at `.claude/roles/slam-navigation-owner.md` line 91 (T.11), the owner's file (DECISION_LOG 77 (c)). A14 is stale again after R5-34 (R5-50) |
+| R5-31 (Major) | **fixed** | §1.1 "Current pose and odometry factors" composes δ_k = δ_{k−1} ⊕ o_k. o_k is the 1.1 increment in the robot frame at k − 1, which is what `_odometry` produces. The covariance grows to first order with J_1 and J_2. There is no cross term, because the draws are independent. One factor joins consecutive keyframes. `get_pose` returns n, δ_k with its covariance, and k. x holds the current world pose. Anchors use o_rel = δ_k ⊕ p_obs. The recursion matches Monte Carlo (T.3). Remainders: R5-44 (Minor), R5-48 (Low) |
+| R5-32 (Major) | **fixed** | All six points are answered. (1) Rule 7 limits the [Choi2009] guarantee to verify, assist and relay tasks. (2) Rule 5 freezes the frontier set with the bids. (3) Rule 4 handles relays. (4) Rule 3 handles split and merge (many-to-many). (5) Rule 6 breaks ties by robot id. (6) "Truly matched" is defined, and d_f is an empirical-risk threshold, not a sample maximum. The test is stated for P3_BRIEFS row 6. Remainders: R5-42, R5-43 and R5-49 (Minor and Low) |
+| R5-33 (Minor) | **fixed** | λ_path = λ_r/λ_d is class D. It uses no undefined metric and no undefined z-scale factor. The calibration order removes the circularity (T.5). The d_nar rule selects a value, and the s_kf reference is s_kf = 1. Remainders: R5-45 (d_nar needs a CL), R5-46 (the s_kf tolerance), R5-47 (scope of the λ_path derivation) |
+| R5-34 (Minor) | **fixed** | The degenerate objective is gone. The thresholds now bound the error rates under the class-R bounds ε_free and ε_occ, then minimise the uncertain cells, taken from attained values. An uncertain neighbour now makes a frontier cell (T.6) |
+| R5-35 (Minor) | **fixed** | §1.1 and `accessibility` use the RL §3 and MAV-6 sum. risk_max carries `METRES`, so the RL feature stays `DIMENSIONLESS`. RL §3 and MAV-6 need no change |
+| R5-36 (Minor) | **fixed** | Closure rule 5 now cites §9, not CS-1. It gates on "any reported result that depends on map alignment or on T^{ij} uncertainty (in P3: row 3)". Rule 6, CL-16 and §7.4 item 4 state that the intra-LC sum is empty. The matching comment in `simulator.py` still names row 2 (R5-50, ROLE4) |
+| R5-37 (Low) | **fixed; (d) with the project owner** | (a) The rows are revised. (b) The heuristic is ℓ times the Manhattan distance. It is admissible and consistent, because every move costs at least ℓ. Endpoints map to the containing cell, with the lower-index rule. The canonical path is the lexicographically smallest minimum-cost path. (c) Rule 3 names min(i, j) and max(i, j). (d) is in the owner's file |
+
+### T.3 Current-pose composition and its covariance recursion
+
+- **The composition is right.**
+  - o_k is the increment from k − 1 to k in the robot frame at k − 1: 1.1's `_odometry` passes `prev.theta` to `_relative`. So δ_k = δ_{k−1} ⊕ o_k composes in the correct SE(2) order.
+  - J_1 and J_2 are the standard Jacobians of a ⊕ b.
+  - The increments come from one stream per robot, each drawn fresh, so no cross term enters.
+  - Closures occur only at keyframe steps. Rule 1 fires only there, and rule 5's extension fires at i's keyframes. So the increments after n have not entered CS-1, and δ_k is independent of the solve, as stated.
+- **Numerical check (T.11, command 1).** Ten mixed steps use the 1.1 noise shape: σ_xy proportional to distance, σ_θ proportional to |turn|, turns of ±π/2. The recursion gives diag Σ_δ = (0.33826, 0.07919, 0.03084). 40 000 Monte Carlo draws give (0.33017, 0.08105, 0.03093). The largest absolute difference over all entries is 0.00809, which is first-order agreement.
+- **The pose covariance is worded wrongly if read literally (R5-44, Minor).**
+  - The `get_pose` post-condition says "first-order propagation of the joint covariance of (x_node(n), T^{Wi}) …, plus Σ_δ,k". But Σ_δ,k is expressed in node n's frame. It must enter as J_δ Σ_δ,k J_δᵀ, with J_δ = blockdiag(R(θ), 1) at the composed heading, not be added as it stands.
+  - Example: node heading 1 rad, zero node covariance. The correct position block is [[0.0426, 0.0665], [0.0665, 0.3748]]. The literal reading gives [[0.3383, 0.1234], [0.1234, 0.0792]].
+  - The two disagree whenever Σ_δ,k is anisotropic or has a cross block, which is the case after any turn.
+  - This post-condition is what makes two implementations interchangeable, so it must be exact.
+
+### T.4 Singular covariance as an equality constraint
+
+- **The treatment is sound.**
+  - A zero-variance direction means the factor fixes that direction exactly. Imposing it as a linear equality constraint in the Gauss–Newton step, or eliminating that coordinate, is the limit of the CS-1 cost as the variance goes to zero.
+  - It avoids inverting a singular matrix.
+  - The outputs stay positive semi-definite, which is what `is_healthy` checks.
+- **It is the common case, not an edge case (R5-48, Low).**
+  - 1.1 draws σ_θ ∝ |turn| and σ_xy ∝ distance. So every keyframe interval without a turn has an exactly zero heading block of Σ_δ,k, and a turn-only interval has an exactly zero position block.
+  - Command 1 confirms that the recursion keeps the zero structurally: on a straight-only interval the θ row is exactly 0 and the rank is 2.
+  - The singular directions are therefore exact zero blocks, and the text should say that this is the test. A tolerance-based rank test can give different answers in different implementations.
+  - This is the R5-39 leak (exact heading on straight runs), seen from the estimator side. If R5-38 or R5-39 changes the noise model, the frequency of the constraint changes too.
+  - Related: once δ_k enters CS-1, `derive_position` neglects the o_rel–x_node cross term. The text states this and tags it [PROPOSED], but no test bounds its effect.
+
+### T.5 λ_path = λ_r/λ_d
+
+**The derivation is correct for MAV-6 and FR-3 as written.**
+- In MAV-6, κ_EIG ρ^ind EIG depends on the goal, not on the path. In FR-3, P_rec V_rec does not depend on the path either.
+- Both subtract λ_d · d + λ_r · risk, with the same two prices. So, for λ_d > 0, the path that maximises either one minimises d + (λ_r/λ_d) · risk.
+- The units agree. After R5-35, d and risk are both `METRES`, so the ratio is `DIMENSIONLESS`, as tagged.
+- Class D fits ERROR_CONFIG_LOGGING §3.2 ("computed from other entries by a stated rule"). λ_d and λ_r are class T in §3.3.
+- The order is: (1) λ_d and λ_r; (2) λ_path; (3) risk_max; (4) w_0. It removes the circularity of R5-33, provided steps 2 to 4 are repeated for every tuning candidate. "A change of λ_d or λ_r repeats steps 2 to 4" covers that.
+
+**The derivation has two limits that the text does not state (R5-47, Low).**
+- (a) MAV-6 is "subject to … battery feasibility", and a path's energy depends on the path. So the unconstrained minimiser can be infeasible while a shorter, riskier path is feasible. The text should say that feasibility is judged on the planned path only.
+- (b) "One value at every z^risk level" and "the planner keeps this value after learning" are design choices. The derivation holds only at level 2 and before learning.
+  - The choice is defensible. CONTEXTUAL_BANDITS lists z^risk as "Penalty on path risk; minimum battery reserve; accessibility threshold", and the scaled RL feature is such a penalty.
+  - But it contradicts ROS2_INTERFACE_CONTRACTS §7.2 line 204, which says the costmap weight is "set … when M08 selects a new z^risk".
+  - The follow-ups in §8.3 do not list that line.
+
+### T.6 d_nar = 0 until P11, and L_free / L_occ under ε bounds
+
+**d_nar needs a CL (R5-45, Minor).**
+- The argument holds for the simulator. The motion model checks a point (`is_free(nx, ny)`, `corner_blocked`). There is no footprint and no robot–robot collision, so clearance has no cost there. The zero is not an invented number.
+- But r(c) ≡ 0 removes "narrow passages" from the risk sum of REINFORCEMENT_LEARNING §3 and MAV-6. The approved model has three terms, and every run from P3 to P10 would use two.
+- That simplifies an approved formula. CLAUDE.md rule 5 requires such a simplification to be recorded as a clarification for supervisor approval, yet change note §8 says "No new clarification is raised".
+- Calling the zero a "selection rule" in §1.4 does not replace a CL, because it changes the model, not just a value.
+
+**L_free and L_occ: fixed.**
+- Both rates are precisions. The false-free rate is the fraction of cells with L_W ≤ t that are occupied in ground truth, and the false-occupied rate is the converse. Each matches the stated meaning of its ε.
+- The largest attained t below L_0 whose false-free rate is ≤ ε_free is well defined even where that rate is not monotone in t. It minimises the uncertain count among the feasible thresholds, because that count is monotone in t.
+- Taking t from attained values makes the threshold unique. The strict order holds by construction, and the infeasible case escalates.
+- Making ε_free and ε_occ class R, like α_err and β_err, is the right way to avoid an invented number. The cost is that M03 cannot be calibrated until the owner sets them, which is already an open decision on the board.
+- One point is left implicit and is not a finding: the snapshot at which the observed cells are pooled (end of run, or every step). The calibration record can state it.
+
+### T.7 Amended CL-17
+
+**Does it reopen D4?** No.
+- D4 [APPROVED] fixes "CBBA for allocation". CL-17 keeps CBBA with L_b = 1, learned bids and bid freezing.
+- It adds a coupled-conflict rule for frontier tasks. It narrows the scope of the [ESTABLISHED] [Choi2009] claim (rule 7) instead of extending it silently.
+- It changes only the [PROPOSED] content-id sentence of TASK_ALLOCATION §1.
+- Every rule runs on each robot, so hard rule 2 holds.
+- ROLE2 point 13 sharpens rule 7. Frontier tasks and content tasks share one L_b = 1 bundle. Conflict-freedom of content tasks at convergence still follows from [Choi2009]. Convergence of the mixed round does not, and belongs under H-CL17 (i) (R5-42).
+
+**Is the H-CL17 (ii) argument valid?** Yes, once the convergence state is defined.
+- Take two held awards (i, f) and (j, f′) that conflict.
+- Both robots evaluate rule 3 on the same pair of frozen, carried centroids, so the relation is symmetric. ROLE2 point 6 adds that float subtraction is exact under negation, so both sides compute the same distance.
+- Under rule 6 exactly one of the two awards is outbid: the lower bid, or on a tie the higher id. That robot releases its award.
+- So no state with both awards is a fixed point of the bundle phase. Part (ii) is a property of fixed points.
+- Command 2 (T.11) checks this on 20 000 random instances: three robots, one to three own tasks each, random centroids, frozen bids and random gates. Synchronous best response under rules 3 and 6 converged every time within 50 iterations, and no fixed point held a conflicting pair. This is full-information best response, not message-passing CBBA.
+- The argument needs two conditions that the text does not yet state (both are R5-42):
+  - every converged replica holds each originator's latest entry, so stale or phantom awards are retracted (ROLE2 points 2 and 15);
+  - "converged round" is defined, which it is not while rounds are per originator (ROLE2 points 9 and 17).
+
+**Are the integration test and u1–u6 sufficient?** Not quite (R5-43, Minor).
+- Integration count (3) is a pass criterion: it requires "truly matched awards = 0 in every converged round".
+  - But d_f is calibrated to minimise misclassification, not to remove it, and its calibration record reports truly matched pairs farther apart than d_f.
+  - So whenever that count is not zero, count (3) can be positive while the implementation is correct, and the acceptance row could fail by design.
+  - Count (3) is evidence for H-CL17 (iii), which is empirical. It needs a stated reporting rule or a pre-registered tolerance (class R), not "= 0".
+- The unit cases miss five situations:
+  - the non-transitive chain A–B–C with a withdrawn phantom award (ROLE2 point 7, case u7);
+  - reconnection after a partition, where duplicates must be resolved as in TASK_ALLOCATION §5;
+  - a failed or partitioned originator whose entries must stop blocking (ROLE2 point 11);
+  - the gate boundary, a distance of exactly d_f;
+  - no frontier entry names a winner other than its originator (ROLE2 point 3).
+- ROLE2 point 8 (starvation) asks for a count (4): robots without an award, reported as M-TAE idle time.
+- ROLE2 point 19 notes that count (3) cannot run in P3 before M02, M03 and the d_f calibration exist.
+
+**Are "truly matched" and the d_f calibration usable?** Yes, with three details to settle (R5-49, Low).
+- E_i = (true pose) ∘ (believed pose)⁻¹ maps i's believed F_W to the world. It can be computed offline from the ground-truth tap and the logged `get_pose(frame = W)`. The text honestly labels it first-order.
+- The empirical-risk threshold settles as runs are added, unlike the maximum.
+- (a) The text says "each misclassification counts once, because a weighting would be a cost ratio that nobody has set". Equal weighting is itself the cost ratio 1:1. It should be tagged [PROPOSED], with what each error costs: a miss means duplicate pursuit, a false conflict means a suppressed frontier.
+- (b) It does not say which of j's frozen sets pairs with i's set at i's round start while rounds are per originator (ROLE2 point 9).
+- (c) The calibration needs, at each round start, the frozen frontier cell sets and the `get_pose(frame = W)` mean in the M25 record. ERROR_CONFIG_LOGGING §4.2 logs the estimated pose per step and the CBBA award, but no frontier sets.
+
+**ROLE2's points, taken into this verdict.**
+- ROLE2's verdict is "implementable with the listed changes". The reviewer accepts points 1 to 20 as stated.
+- Points 1, 4, 5 and 20 are M22 code changes, not findings against this text.
+- Points 2, 9, 10, 11, 13, 16 and 17 are gaps in the CL-17 text. They become R5-42.
+- Points 7, 8, 18 and 19 are part of R5-43.
+
+The reviewer rates R5-42 Minor, not Major, for three reasons:
+1. The safety property holds: there are no conflicting awards at convergence (shown above).
+2. Each gap has a one-sentence fix, already proposed by the M22 owner.
+3. ROLE2's synchronised-round reading fits rule 5 as written, and it is how M22 behaves today, so a builder who follows M22 does not break CL-17. Point 11 is largely covered already by TASK_ALLOCATION §5, under which a failed robot's tasks become unassigned. CL-17 only has to say that this rule also applies to peer frontier entries.
+
+Recording CL-17 before R5-42 is folded in would record a hypothesis whose test is undefined. That is the reason for the condition in T.1.
+
+### T.8 Invented numbers
+
+No parameter value is invented in §1.1 to §1.4 or in §8. The scan of every numeral finds only:
+- the categories listed in R.5;
+- d_nar = 0, which has a physical reason but needs a CL (R5-45);
+- s_kf = 1 as the reference spacing, which is the densest graph, not a tuned value;
+- "at least one ground-truth cell", the minimal overlap;
+- the cap of 50 iterations in this review's own script, which is not a project parameter.
+
+**One tolerance is invented (R5-46, Minor).**
+- s_kf is "the largest spacing whose mean M-MAPC (a) and (b) each lie within one seed-to-seed standard deviation of the reference". The factor 1 has no stated basis.
+- A mean within one between-seed standard deviation is a loose criterion when there are few seeds.
+- The rule also ignores the seed pairing that the same sentence sets up.
+- [STATISTICAL_ANALYSIS](../../experiments/STATISTICAL_ANALYSIS.md) §3 already provides the tool: a paired (Wilcoxon) non-inferiority test against a pre-registered margin −Δ_NI. The margin is either a requirement (class R) or the δ_min of §2.
+
+### T.9 Buildability at b255c07
+
+| Module | Buildable without guessing? | Open findings |
+|---|---|---|
+| M02 C-SLAM emulator | Yes. The current pose, the odometry factors, closure rules 1 to 6 and the write path are specified | R5-44 (pose covariance wording), R5-46 (s_kf tolerance), R5-48 |
+| M03 Global mapping | Yes, with L_free, L_occ, d_nar, q_comm and the minimum frontier size as configuration inputs. The calibration waits for the owner to set ε_free and ε_occ | R5-45 (CL for d_nar) |
+| M04 State estimation and anchoring | Yes. o_rel = δ_k ⊕ p_obs on node n | R5-44, R5-48 |
+| M22 Allocation (CBBA) | The abstract core, yes. Frontier tasks: after R5-42 is folded into CL-17 and ROLE2's M22 points 1, 4, 5 and 20 are done | R5-42, R5-43, R5-49 |
+| M23 Motion | Yes. The planner, heuristic, canonical path and λ_path are fixed | R5-47 |
+
+### T.10 New findings
+
+Register shape, for ROLE6 to copy into [FINDINGS_REGISTER](FINDINGS_REGISTER.md).
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-42 | 2026-12-10 | P3 D-8 third review (CL-17) | Minor | Amended CL-17 leaves seven protocol gaps, found by ROLE2's check against M22 (`770f652`). They are ROLE2 points 2, 9, 10, 11, 13, 16 and 17. (2) The entry "timestamp" is undefined, so a released award can stay in peers' tables as a phantom blocker. (9) With rounds r_o per originator, "converged round", the frozen-bid premise and integration count (1) are undefined. (10) A late entry from an older round is not covered. (11) The entries of a partitioned or failed originator block conflicting frontiers until a newer round arrives, and it never does. (13) Convergence of the mixed frontier and content round does not follow from [Choi2009]. (16) The round deadline has no value class and no owner. (17) The point at which convergence is logged is undefined | ROLE3 with ROLE2 amend §8.2 with ROLE2's proposed fixes. Order entries by (r_o, s_o), written only by o. Choose synchronised rounds, or define convergence per epoch. Ignore an older r_o. Apply TASK_ALLOCATION §5 (DECIDE or T_hold) to peer frontier entries. Put mixed-round convergence under H-CL17 (i). Make the deadline class R. Define convergence as one full exchange that changes no replica. ROLE1 records CL-17 only after this | open |
+| R5-43 | 2026-12-10 | P3 D-8 third review (CL-17) | Minor | The CL-17 test is not sufficient. Integration count (3), truly matched awards, must be 0 in every converged round. But d_f is calibrated to minimise misclassification, not to remove it, so count (3) can be positive for a correct implementation, and H-CL17 (iii) has no falsification rule. u1–u6 miss five cases: the non-transitive chain with a withdrawn phantom award (ROLE2 u7), reconnection after a partition, a stale originator, the gate boundary, and a check that the winner is the originator. Count (4), robots left without an award (ROLE2 point 8), is not reported | ROLE3 in §8.2 and ROLE1 in P3_BRIEFS row 6. Make count (2) = 0 the pass criterion. Report count (3) against a pre-registered tolerance (class R) or as evidence only, gated as ROLE2 point 19 says. Add u7 and the four other cases, and report count (4) as M-TAE idle time | open |
+| R5-44 | 2026-12-10 | P3 D-8 third review | Minor | The `get_pose` post-condition gives the pose covariance as "first-order propagation of the joint covariance of (x_node(n), T^{Wi}) …, plus Σ_δ,k". Σ_δ,k is in node n's frame and must enter as J_δ Σ_δ,k J_δᵀ, with J_δ = blockdiag(R(θ), 1). Read literally, the text adds the unrotated matrix. At a node heading of 1 rad this gives the position block [[0.338, 0.123], [0.123, 0.079]] instead of [[0.043, 0.066], [0.066, 0.375]] (T.11, command 1) | ROLE3: write the J_δ term in the `get_pose` row, and in §1.1 if it is repeated there. This corrects wording before the record, so it is not a version change | open |
+| R5-45 | 2026-12-10 | P3 D-8 third review | Minor | §1.4 fixes d_nar = 0 for P3 to P10, so r(c) ≡ 0. This removes the narrow-passage term from the path-risk sum of REINFORCEMENT_LEARNING §3 and MAV-6 for every run before P11. The physical reason holds (a point robot has no footprint), but it simplifies an approved formula. CLAUDE.md rule 5 requires a clarification for supervisor approval, and change note §8 says no clarification is raised | ROLE3 drafts the CL: scope P3 to P10, the reason, and the rule that restores the term in P11. ROLE1 records it for the supervisor before the M03 brief. The interface is unchanged | open |
+| R5-46 | 2026-12-10 | P3 D-8 third review | Minor | The s_kf calibration accepts a spacing whose mean M-MAPC (a) and (b) lie "within one seed-to-seed standard deviation" of the s_kf = 1 reference. The factor 1 is a tolerance with no stated basis, and the rule ignores the seed pairing that it sets up | ROLE3 (M02 row of §1.4): use the paired non-inferiority test of STATISTICAL_ANALYSIS §3 against a pre-registered margin. ROLE1 sets the margin as a requirement (class R), or takes δ_min from §2 | open |
+| R5-47 | 2026-12-10 | P3 D-8 third review | Low | λ_path = λ_r/λ_d is derived correctly from MAV-6 and FR-3 at z level 2 before learning, but two limits are not stated. (a) Battery feasibility in MAV-6 depends on the path, so the unconstrained minimiser can be infeasible while another path is feasible. (b) "One value at every z^risk level" is a design choice. It contradicts ROS2_INTERFACE_CONTRACTS §7.2 line 204, where the costmap weight is set when M08 selects z^risk, and change note §8.3 lists no follow-up for that line | ROLE3: state that feasibility is judged on the planned path. ROLE1: align ROS2 §7.2 line 204 with "one λ_path at every level" (a P11 document) | open |
+| R5-48 | 2026-12-10 | P3 D-8 third review | Low | Under the 1.1 noise model (σ_θ ∝ \|turn\|, σ_xy ∝ distance), Σ_δ,k has an exactly zero heading block on every keyframe interval without a turn, and an exactly zero position block on a turn-only interval. The equality constraint is therefore the common case. The text does not say that singular directions are detected as exact zero blocks, and a tolerance-based rank test can give different results in different implementations. No test bounds the neglected o_rel–x_node cross term of `derive_position` | ROLE3: state the exact-zero-block test, and link it to R5-38 and R5-39, whose resolution changes how often it applies. Add to the M04 test plan a consistency check (normalised estimation error) of anchored positions after closures | open |
+| R5-49 | 2026-12-10 | P3 D-8 third review (CL-17) | Low | The d_f calibration leaves three details open. (a) "Each misclassification counts once" is itself a 1:1 cost ratio, but the text presents it as no ratio. (b) It does not say which of j's frozen sets pairs with i's set while rounds are per originator. (c) The calibration needs the frozen frontier cell sets and the round-start poses, and the M25 record logs neither (ERROR_CONFIG_LOGGING §4.2) | ROLE3: tag the 1:1 weighting [PROPOSED] and state what each error costs (duplicate pursuit or a suppressed frontier). Settle (b) with R5-42. ROLE1: add the frozen frontier sets and the round-start `get_pose(frame = W)` to §4.2 | open |
+| R5-50 | 2026-12-10 | P3 D-8 third review | Low | Two pieces of text are stale. (a) Change-note row A14 still defines a frontier cell by "an unobserved edge neighbour", but R5-34 added uncertain neighbours. It also points to "centroid association … (proposed CL-17, §7)", which is now the §8.2 conflict relation. (b) The `_loop_closures` docstring at `simulator.py` line 368 still says "before any M-MAPC result of P3 row 2", but R5-36 moved that gate to row 3 | ROLE3 for (a). ROLE4 for (b), a comment-only change | open |
+
+### T.11 Commands and real output
+
+All commands ran at `cf976a2`, with the working tree clean apart from the untracked `.claude/agents/` and `.claude/roles/`. Lines shortened with "..." are marked.
+
+```
+$ git diff --stat b255c07 HEAD -- implementation/SOFTWARE_INTERFACES.md docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md
+(no output)
+$ grep -n "P3 row 2" code/src/swarmsim/simulator.py
+368:        not generated (closure rule 5, [OPEN]). Upgrade before any M-MAPC result of P3 row 2 is reported."""
+$ grep -n "z^risk" implementation/ROS2_INTERFACE_CONTRACTS.md
+204:| Risk-aware cost (z^risk) | Nav2 costmap layer fed by the M03 risk/accessibility layer, its weight set through the layer's parameter interface when M08 selects a new z^risk | ...
+$ grep -n "on_graph_update" .claude/roles/slam-navigation-owner.md
+91:  accessibility, on_graph_update, is_healthy. Each has a stated post-condition; honour it. If you
+```
+
+Commands 1 and 2 come from one reviewer script in `$TMPDIR`, run with `code/.venv/bin/python -I`.
+
+- **Command 1** composes ten SE(2) increments, with turns drawn from {0, 0, ±π/2}, distances from {0, 1, 1}, σ_xy = 0.05 · distance and σ_θ = 0.05 · |turn|. It compares the §1.1 recursion with 40 000 Monte Carlo draws. It then propagates Σ_δ through a node at heading 1 rad, and runs a straight-only interval.
+- **Command 2** iterates synchronous best response under CL-17 rules 3 and 6 on 20 000 random instances: three robots, one to three own tasks each, centroids uniform in [0, 10]², bids uniform in [0, 1], and d_f uniform in [0.5, 4].
+- The values in the script are test inputs, not project parameters.
+
+```
+recursion Sigma_delta diag [0.33826 0.07919 0.03084]  MC diag [0.33017 0.08105 0.03093]
+max |recursion-MC| entry 0.00809
+pose cov correct (Jb S Jb^T) pp: [[0.04264, 0.06645], [0.06645, 0.37481]]  literal S pp: [[0.33826, 0.12337], [0.12337, 0.07919]]
+straight-only Sigma_delta theta row exactly zero: True rank 2
+rule-3 fixed points: trials=20000 not converged in 50 synchronous iterations=0 conflicting awards at a fixed point=0
+```
+
+doccheck at `cf976a2`, before this section: 10 PASS lines, exit 0. After this section and E70 were written: 10 PASS lines, exit 0. The second output is in E70 of [CONSISTENCY_AUDIT](../../reports/CONSISTENCY_AUDIT.md).
