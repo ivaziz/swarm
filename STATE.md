@@ -11,7 +11,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
-| ROLE5 Independent reviewer | done | F-15 with IF-5 PASS at 4f3c0f7 except T-18 container re-run and CI (OPEN, owner); R5-5..R5-8 raised |
+| ROLE5 Independent reviewer | done | CL-15 and R5-6 verified at cd6c7a1: R5-6, R5-8, CL-15 PASS; F-15 with IF-5 PASS except T-18 container re-run and CI (OPEN, owner); R5-9 (Low) raised |
 | ROLE6 Findings owner | done | CL-15 and R5-6 implemented on F-15 with IF-5 (R5-8 in §5.3), awaiting ROLE5; container T-18 and CI pending (owner); then IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |

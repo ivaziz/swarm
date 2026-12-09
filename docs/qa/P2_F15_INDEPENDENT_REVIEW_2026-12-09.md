@@ -184,3 +184,147 @@ CI: report the five job results for the pushed commit that contains `4f3c0f7`.
 The reviewer fixed nothing. `streams.py`, `run.py`, `monitoring.py` and the T-18 tests belong to ROLE6, ENVIRONMENT_PLAN §5.3 changes only through a CL-n recorded by ROLE1, and `API_SIGNATURES.md` is not a ROLE5 file. The scratch probes and the mutant copies are in `$TMPDIR/r5/` and are not part of the repository.
 
 **Can F-15 with IF-5 close?** Not yet. The smallest unblock is for the owner to run the §6 container commands and report CI. ROLE1 then records CL-15 and decides R5-6.
+
+## 8. Verification of CL-15 and R5-6 at `cd6c7a1` (2026-12-09)
+
+**Commit reviewed:** `cd6c7a1` (ROLE6), against DECISION_LOG 61 (CL-15, full text in [DESIGN_DECISIONS](../../DESIGN_DECISIONS.md) §3) and 62 (R5-6). ROLE6's figures were not taken on trust. The reviewer used the same macOS venv as §2 (Python 3.14.0, NumPy 2.5.5, threadpoolctl 3.8.0, arm64) and new scratch probes in `$TMPDIR/r5b/`, outside the repository.
+
+### 8.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| Scope of the code change | **PASS** | `git diff --stat 4f3c0f7 HEAD -- code/` lists only `monitoring.py` (+7 −2) and `tests/unit/test_blas_pools.py`. `streams.py`, `run.py` and `simulator.py` are byte-identical to `4f3c0f7`. The refusal is still `busy = [p for p in pools or () if p.get("num_threads", 1) > 1]` on the unprojected `threadpool_info()` result |
+| R5-6: digest independent of host-only pool fields | **PASS** | §8.3. Same code, configuration and seed, with only `OPENBLAS_CORETYPE` changed, now give one digest, `4f31a749…530b`. The control on `4f3c0f7` source with the same probe still gives `11e8561d…` and `21b66d1e…` |
+| R5-8: arm64 `[]` stated | **PASS** | §5.3 sub-item "Empty report" states clause (d) in full. In the venv, `threadpool_info()` returns `[]` with threadpoolctl 3.8.0 on arm64, and the plain seed 1 header holds `"blas_pools":[]` |
+| CL-15 conformance, code | **PASS** | (a) the check returns `(report, pools)` and refuses on the full snapshot (REFPROJ-1 and REFPROJ-2 killed). (b) `HEADER_POOL_KEYS` = the four keys, in the reported order, and a missing key stays missing (LEAK-*, DROP-*, NULL-missing and T18-2e killed). (c) `null` without threadpoolctl (ABS-1 killed). (d) `[]` is kept as `[]`. (e) The only `make_header` caller is `run.run_episode`. `pilot_p6.main` calls the check and discards the result (`grep -rn make_header\|require_single_threaded_blas src`) |
+| CL-15 conformance, ENVIRONMENT_PLAN §5.3 | **PASS**, with finding R5-9 (Low) | §8.5, clause by clause. The removed sentence and the "Disagreement" item are gone. The first bullet of §5.3 still says "writes the report into the M25 log header" without the projection (R5-9) |
+| §5.4 unchanged | **PASS** | `git diff 4f3c0f7 HEAD -- implementation/ENVIRONMENT_PLAN.md` has one hunk (`@@ -165,8 +165,12 @@`) inside §5.3. §5.4 (line 196) is untouched |
+| T-18: "live pool identities and their reported thread counts" | **PASS** | §8.6 |
+| T-18 file, streams tests, full suite (macOS) | **PASS** | §8.2. 7 passed, 1 skipped; 18 passed; 517 passed, 1 skipped |
+| T-18 mutants (frozen kinds 1 to 3), removed check, moved check | **PASS** | §8.4. 24 of 25 killed by the suite. HDR-2 is equivalent (§2.4). MOV-4 and MOV-5 are unchanged (R5-5) |
+| Seed 1, `train` 0 | **PASS** | Digest `9e6ca9fd…ad1c`. Metrics equal DECISION_LOG 48 |
+| Close condition: T-18 in the reference container | **OPEN (owner)** | Not runnable from the sandbox (§1). The commands are restated in §8.7 |
+| Close condition: CI green on all five jobs | **OPEN (owner)** | Not readable from the sandbox |
+
+### 8.2 Commands and real output
+
+```
+cd code && .venv/bin/python -m pytest -q -rs -p no:cacheprovider tests/unit/test_blas_pools.py
+SKIPPED [1] tests/unit/test_blas_pools.py:187: no live BLAS/OpenMP pool above one thread on this platform: []
+7 passed, 1 skipped in 7.56s
+cd code && .venv/bin/python -m pytest -q -rs -p no:cacheprovider tests/unit/test_streams.py
+18 passed in 0.60s
+cd code && .venv/bin/python -m pytest -q -rs -p no:cacheprovider tests
+SKIPPED [1] tests/unit/test_blas_pools.py:187: no live BLAS/OpenMP pool above one thread on this platform: []
+517 passed, 1 skipped in 54.65s
+```
+
+ROLE6's counts are confirmed. The skip is the same real-pool test as in §2.1.
+
+### 8.3 R5-6 re-run: `OPENBLAS_CORETYPE` (read-only OpenBLAS)
+
+The probe `$TMPDIR/r5b/digest_host2.py` preloads the library with `ctypes.CDLL`, prints the live `architecture`, runs `run.main` for seed 1, `train` 0, and prints the header's `blas_pools`. The same command was run for each core type. Only the variable changed:
+
+```
+cd code && OPENBLAS_CORETYPE=<NEOVERSEN1|ARMV8> OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  VECLIB_MAXIMUM_THREADS=1 PYTHONPATH=src .venv/bin/python $TMPDIR/r5b/digest_host2.py configs/engineering_v0.toml \
+  $TMPDIR/r5b/o2_<ct> /opt/miniconda3/lib/libopenblasp-r0.3.31.dylib
+NEOVERSEN1  live architecture "neoversen1"  digest 4f31a7494dc95575c471da82a8544af29023314b947a3d6186b57a3ad7ac530b
+ARMV8       live architecture "armv8"       digest 4f31a7494dc95575c471da82a8544af29023314b947a3d6186b57a3ad7ac530b
+header pools (both): [{"internal_api": "openblas", "num_threads": 1, "prefix": "libopenblas", "user_api": "blas"}]
+cmp main.jsonl, ground_truth.jsonl, header.json: identical (all three)
+control, same probe, PYTHONPATH=<git archive 4f3c0f7>/code/src:
+NEOVERSEN1  digest 11e8561d8d2e09b40cb9fca079c5579fddbc740d6c8b93fb763ec955eb96c0c3
+ARMV8       digest 21b66d1ed5951002663796f1ced66548f78122a52cd7854b6782f4777545b65f
+```
+
+The control reproduces the two §2.6 digests exactly, so the probe is sensitive to the defect, and `cd6c7a1` removes it. `/opt/miniconda3/lib/libopenblasp-r0.3.31.dylib` was only loaded. Its SHA-256 was `07c452800c36252488bfef7a0a40e2c59cdd75c19b8356c3a0205eccd823fec4` before the first run, between runs, and after the last mutant run.
+
+Seed 1, `train` 0 on the plain venv, with the four variables set to `"1"`: `python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0` gives digest `9e6ca9fdd4e0b553335ef8c9a691d53f4a087a06f63914d3485d0d3897acad1c`, coverage 0.9839609483960948, distance_total 704.5, energy_total 8642.684562921257, msgs_sent 350, msgs_delivered 76, n_real 4, n_decoy 4, n_confirmed 0. These are the DECISION_LOG 48 metrics. Without the variables the run is refused (`RuntimeError ... pinned to one thread`), as specified.
+
+### 8.4 Mutation checks
+
+The driver is `$TMPDIR/r5b/mutate2.py`, the same method as §3. Each mutant gets a fresh copy of `code/`. The driver applies one textual edit, asserts that it matched exactly once, and asserts that `swarmsim` is imported from the copy (`pyproject.toml` sets `pythonpath = ["src"]`). It then runs `pytest -q tests/unit/test_blas_pools.py tests/unit/test_streams.py` and the §2.3 real-pool probe against that copy. The baseline result is 25 passed, 1 skipped, and the real-pool probe is refused with `['CHECK']` only.
+
+| ID | Mutation | Suite (macOS) | Real pool |
+|---|---|---|---|
+| T18-1a | live report forces `num_threads` 1 | **killed**, 3 failed | **killed** |
+| T18-1b | header writes every pool at 1 | **killed**, 1 failed (the pool without `num_threads` gains the key) | refused (header-only) |
+| T18-1c | check ignores counts up to 8 | **killed**, 2 failed | **killed** |
+| T18-2a | live report drops the first pool | **killed**, 4 failed | **killed** |
+| T18-2b | live report drops the last pool | **killed**, 4 failed | **killed** |
+| T18-2c | header drops the last pool | **killed**, 2 failed | refused (header-only) |
+| T18-2d | check skips `blas` pools | **killed**, 1 failed | **killed** |
+| T18-2e | header reverses the pool order | **killed**, 2 failed | refused (header-only) |
+| T18-3a | header count +1 on the last pool | **killed**, 1 failed | refused (header-only) |
+| T18-3b | report count +1 on every pool | **killed**, 4 failed | **killed** |
+| LEAK-fp | `filepath` added to `HEADER_POOL_KEYS` | **killed**, 3 failed (including the digest test) | refused |
+| LEAK-arch | `architecture` added | **killed**, 3 failed (including the digest test) | refused |
+| LEAK-ver | `version` added | **killed**, 3 failed | refused |
+| LEAK-all | header keeps the whole pool dict | **killed**, 3 failed | refused |
+| DROP-prefix | `prefix` not kept | **killed**, 3 failed | refused |
+| DROP-num | `num_threads` not kept | **killed**, 2 failed | refused |
+| NULL-missing | a missing key is written as `null` | **killed**, 1 failed | refused |
+| REFPROJ-1 | the refusal decides on the projected list | **killed**, 1 failed | **killed** |
+| REFPROJ-2 | the snapshot is projected before the check and returned projected | **killed**, 1 failed | **killed** |
+| REM-1 | live refusal removed | **killed**, 2 failed | **killed** |
+| REM-2 | whole start-up call removed | **killed**, 3 failed | **killed** |
+| MOV-3 | NumPy call in `run_episode` before the check | **killed**, 2 failed | **killed** |
+| HDR-1 | header gets `None` | **killed**, 4 failed | refused |
+| HDR-2 | header takes a second, fresh snapshot | survives | refused (equivalent, §2.4) |
+| ABS-1 | threadpoolctl absent reported as `[]` | **killed**, 1 failed | refused |
+
+**Score.** 24 of 25 are killed by the macOS suite. The survivor, HDR-2, is equivalent today (§2.4). MOV-4 and MOV-5 were not re-run: `run.py`, `streams.py` and `simulator.py` are unchanged since `4f3c0f7`, so R5-5 stands as raised. ROLE6's "26 mutants, 24 killed" is consistent with this.
+
+Two kills rest on narrower ground than their names suggest:
+
+- **REFPROJ-1 and REFPROJ-2.** The projection keeps `num_threads`, so a refusal on the projected list gives the same refuse-or-start decision. Only the error text differs: it no longer names the pool exactly as `threadpool_info()` reports it. The test that kills both asserts `repr([busy[2]]) in str(err)`. CL-15 (a) is therefore enforced through the error message. Today that is the only observable difference.
+- **T18-1b.** This mutant is killed only by the extra pool without `num_threads` in `test_header_drops_the_host_dependent_pool_keys`. For pools that report a count, it stays equivalent, as in §3.
+
+Neither is a defect.
+
+### 8.5 ENVIRONMENT_PLAN §5.3 against CL-15, clause by clause
+
+| CL-15 clause | §5.3 text at `cd6c7a1` | Match |
+|---|---|---|
+| (a) returns the four-variable report and the checked snapshot. The refusal uses the full snapshot. Refused if any `num_threads` > 1, and a missing key counts as one thread | "Asserted and recorded": "It returns the four-variable report and the `threadpool_info()` snapshot it checked." "Refusal": same words as CL-15 | yes |
+| (b) `environment.blas_pools` keeps only the four keys. `filepath`, `architecture`, `version` and every other key are dropped because they are host-dependent (R5-6) | "Header": same keys, same exclusions, same reason, plus "in the order `threadpool_info()` returns them" and a reference to §5.4 | yes. The added order clause matches the code and the T18-2e kill, and narrows nothing in CL-15 |
+| (c) `null` without threadpoolctl, and only the variables are checked | "No threadpoolctl" | yes |
+| (d) `[]` is a real report. On macOS arm64 with Apple Accelerate, threadpoolctl (3.8.0) returns `[]`, and the four variables are the only guard (R5-8) | "Empty report": same statement, with version 3.8.0 | yes. Reproduced: threadpoolctl 3.8.0, arm64, `[]` |
+| (e) only `swarmsim.run` writes a header | "Writers" | yes (§8.1) |
+| Removals: "neither returned nor recorded" and the IF-5 "Disagreement" item | Both are absent | yes |
+| Tag | `[SUPERVISOR]`, with "supervisor approval pending" | yes, the same tag as the CL-15 row |
+
+**Residual (R5-9, Low).** The first bullet of §5.3 (unchanged text, S11) still says each run "writes the report into the M25 log header". After CL-15 the header holds the projection, not the report. The "Asserted and recorded" item further down says this correctly, so the two bullets do not contradict each other outright. A reader of the first bullet alone would expect `filepath` and `version`. CL-15 did not ask for this bullet to change, so it is not a conformance failure.
+
+### 8.6 T-18 is still met by the four kept keys
+
+T-18 asks for "the live pool identities and their reported thread counts". The kept keys are `user_api` (the API class), `internal_api` (the implementation: `openblas`, `mkl`, `openmp` and so on) and `prefix` (the library name), which together name the pool, and `num_threads`, which is the reported count. The keys are kept per pool, in the reported order, with nothing omitted. The frozen mutant kinds 2 and 3 are killed in the header (T18-2c, T18-2e, T18-3a). In the test on a real run, the header equals the projection of an independent `threadpool_info()` read. On this machine that read is `[]`. With real OpenBLAS (§8.3), the header pool names `blas`, `openblas`, `libopenblas` and 1.
+
+One limit follows from (b) and is accepted by DECISION_LOG 62: two pools with the same three identity keys, such as two copies of one library at different paths, can no longer be told apart in the header. The refusal still checks both pools. When it refuses a busy pool, its error message prints that pool's full report, including `filepath`.
+
+### 8.7 Commands for the owner (changed: expected counts)
+
+Run these from the repository root at a commit that contains `cd6c7a1`, on a Docker host with at least two CPUs. The commands are the same as in §6. The pass criteria have changed:
+
+```
+docker build --platform linux/amd64 -t swarm-ref code
+docker run --rm --platform linux/amd64 swarm-ref nproc
+docker run --rm --platform linux/amd64 swarm-ref python -c "import json, threadpoolctl; print(json.dumps(threadpoolctl.threadpool_info()))"
+docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests/unit/test_blas_pools.py
+docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests | tail -n 3
+docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0
+```
+
+**PASS** requires all of the following:
+
+- `nproc` is at least 2.
+- The pool list is non-empty, and every `num_threads` is 1.
+- The T-18 file reports **`8 passed`**, with no `skipped`.
+- The last line of the full suite is `N passed`, with nothing skipped.
+
+The §6 note on the R5-6 digest no longer applies. The last command's digest should now be the same on any runner CPU of the same image. If it differs from the CI digest of the same commit, report it as a finding.
+
+CI: report the five job results for a pushed commit that contains `cd6c7a1`.
+
+**Can F-15 with IF-5 close?** Everything that can be checked outside the container passes. The remaining items are the owner's container run (§8.7) and CI on all five jobs. R5-9 (Low) does not block closure.
