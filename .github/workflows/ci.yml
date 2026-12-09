@@ -66,7 +66,7 @@ jobs:
           docker image inspect swarm-ref --format 'built image id {{.Id}}'
           docker run --rm --platform linux/amd64 swarm-ref python -c "import sys, platform, numpy, scipy, threadpoolctl; print(sys.version); print(platform.platform()); print('numpy', numpy.__version__, 'scipy', scipy.__version__); print(threadpoolctl.threadpool_info())"
   dev:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
