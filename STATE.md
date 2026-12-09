@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-09 21:00 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 8cb5196
+Updated: 2026-12-09 21:20 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ff79cf9
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | F-15: owner decision on R5-6, container T-18 and CI pending |
+| ROLE1 Orchestrator | done | CL-15 and R5-6 recorded (DECISION_LOG 61, 62) |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | done | F-15 with IF-5 PASS at 4f3c0f7 except T-18 container re-run and CI (OPEN, owner); R5-5..R5-8 raised |
-| ROLE6 Findings owner | done | F-15 with IF-5 fixed in code, handed to ROLE1 (ROLE5 T-18 container re-run and CI pending; CL-15 proposed); then IF-7 |
+| ROLE6 Findings owner | working | F-15 with IF-5 fixed in code, handed to ROLE1 (ROLE5 T-18 container re-run and CI pending; CL-15 proposed); then IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -30,7 +30,7 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2
 
 ## Next action
 
-Project owner: decide R5-6 (how the host-dependent BLAS fields enter the run digest), then ROLE1 records CL-15 and briefs ROLE6.
+ROLE6_FINDINGS_OWNER: implement CL-15 and R5-6 (DECISION_LOG 61, 62) in the header and ENVIRONMENT_PLAN §5.3, then hand back for ROLE5 to verify.
 
 ## Blocked
 
@@ -47,7 +47,6 @@ Project owner: decide R5-6 (how the host-dependent BLAS fields enter the run dig
 |---|---|---|
 | T1-3, reward ordering | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
-| R5-6 (Major): digest depends on host BLAS `filepath` and `architecture`; breaks ENVIRONMENT_PLAN §5.4 across runner CPUs. Settled together with CL-15 | F-15 close | 2026-12-09 |
 | IF-8 severity (fixed in code, ROLE5 PASS; register says not rated) | nothing | 2026-12-09 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
