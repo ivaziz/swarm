@@ -1,13 +1,13 @@
 # STATE
 
-Updated: 2026-12-10 00:45 by INDEPENDENT REVIEWER   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent f9fb211
+Updated: 2026-12-10 01:10 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 0947a67
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | F-15/IF-5 and IF-8 verdicts wait for the owner's push and CI logs |
+| ROLE1 Orchestrator | blocked | IF-8 closed (DECISION_LOG 65); F-15/IF-5 wait for the t18-container log |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | done | t18-container CPU gate now on sched_getaffinity (nproc honoured OMP_NUM_THREADS=1); awaits ROLE5 review |
@@ -23,7 +23,6 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|---|
 | Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the t18-container job and CI |
 | Infra | CI job t18-container at 80d6616, ROLE5 PASS (§10); first run pending | owner (push) | next owner CI report |
-| Findings | IF-8, ROLE5 PASS, waiting for CI on a commit containing b24a439 | ROLE1 (verdict) | next owner CI report |
 
 ## Last completed handoff
 
@@ -31,7 +30,7 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2
 
 ## Next action
 
-Project owner: push main and paste the job list and filtered log of the CI run, using the commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10.4, with the log filter of §11.3.
+Project owner: paste the job list and the filtered log of run 48370350902 (commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10.4 with the §11.3 filter), so ROLE5 can give the container verdict.
 
 ## Blocked
 
