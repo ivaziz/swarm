@@ -338,6 +338,33 @@ value = 30.0
 source = "T"
 procedure = "ENG-0"
 
+# ISimulator 1.1 measurement generator (CL-16, DECISION_LOG 72). Engineering placeholders (ENG-0), NOT measured or
+# physical values. Calibration method: SOFTWARE_INTERFACES §1.4 and the D-8 change note §4. Odometry drift: the
+# target platform's wheel-odometry specification if stated, otherwise a sensitivity sweep reported in the M02 test
+# log, re-estimated in P11 from Gazebo differential-drive odometry against Gazebo ground truth. Loop-closure noise:
+# matched to scan-matching residuals on simulated range scans at the same overlap. The loop-closure range is
+# scenario.range_sensor.r_max, so it has no entry here. lc_sigma_xy and lc_sigma_theta reuse the ENG-0 values of
+# pose_sigma_xy and pose_sigma_theta; odom_drift_* are 5 % per metre and per radian, chosen only as a nonzero start.
+[scenario.slam.odom_drift_xy]
+value = 0.05
+source = "P"
+procedure = "ENG-0"
+
+[scenario.slam.odom_drift_theta]
+value = 0.05
+source = "P"
+procedure = "ENG-0"
+
+[scenario.slam.lc_sigma_xy]
+value = 0.05
+source = "P"
+procedure = "ENG-0"
+
+[scenario.slam.lc_sigma_theta]
+value = 0.01
+source = "P"
+procedure = "ENG-0"
+
 [scenario.calibration.prior_real]
 value = 0.5
 source = "R"

@@ -1,4 +1,4 @@
-"""ISimulator facade (SOFTWARE_INTERFACES §9, version 1.0; PHASE_READINESS task 1.10).
+"""ISimulator facade (SOFTWARE_INTERFACES §9, version 1.1; PHASE_READINESS tasks 1.10 and 3.2).
 
 ``reset(seed, scenario)`` and ``step(commands, messages)`` return a StepResult with the robots' observations, the
 messages delivered to each robot, and a ground-truth tap. Only M25 may read the tap (metric isolation): robot-side
@@ -7,8 +7,14 @@ code receives ``observations[i]``, ``deliveries[i]`` and the map geometry (shape
 
 The physical map contains the placed vehicles as occupied cells (DECISION_LOG 25, P8).
 
+ISimulator 1.1 (CL-16, DECISION_LOG 72) adds the measurement generator of the C-SLAM emulator
+(COLLABORATIVE_SLAM §9): ``Observation.odometry`` (robot-frame increment from step k − 1 to k, true increment plus
+drift noise, stream ``odometry_drift``) and ``Observation.loop_closures`` (stream ``loop_closure``). Each robot
+receives only its own measurements. Nothing is added to the ground-truth tap.
+
 Order inside one step from t to t + dt: (1) fault states at t; (2) transmit the messages sent at t;
-(3) move every robot in id order; (4) t ← (k + 1)·dt; (5) sense; (6) deliver every message with arrival ≤ t.
+(3) move every robot in id order; (4) t ← (k + 1)·dt; (5) fault states, odometry, graph E_t, loop closures, sense;
+(6) deliver every message with arrival ≤ t.
 """
 from __future__ import annotations
 
@@ -31,11 +37,21 @@ from .messages import MessageError
 from .perception import Detection, GaussianStageModel
 from .robot import Command, RobotState, StateEstimate
 from .streams import StreamFactory
+from .units import DIMENSIONLESS, METRES, Quantity
 
-ISIMULATOR_VERSION = "1.0"
+ISIMULATOR_VERSION = "1.1"
+
+# Measurement-generator parameters (CL-16). Engineering values until calibrated by SOFTWARE_INTERFACES §1.4.
+# The loop-closure range is scenario.range_sensor.r_max (two scans overlap only within sensor range).
+SLAM_ENTRIES = {
+    "scenario.slam.odom_drift_xy": ">=0",      # σ of each robot-frame Δx, Δy per metre travelled
+    "scenario.slam.odom_drift_theta": ">=0",   # σ of Δθ per radian turned
+    "scenario.slam.lc_sigma_xy": ">=0",        # σ of a loop-closure translation component, metres
+    "scenario.slam.lc_sigma_theta": ">=0",     # σ of a loop-closure heading, radians
+}
 
 REQUIRED_ENTRIES = merge_required(
-    {"SYSTEM_FORMALIZATION.N": "int>=1", "EVALUATION_METRICS.T_end": ">0"},
+    {"SYSTEM_FORMALIZATION.N": "int>=1", "EVALUATION_METRICS.T_end": ">0"}, SLAM_ENTRIES,
     maps.REQUIRED_ENTRIES, robot.REQUIRED_ENTRIES, sensors.REQUIRED_ENTRIES, perception.REQUIRED_ENTRIES,
     channel_mod.REQUIRED_ENTRIES,
 )
@@ -92,6 +108,26 @@ class MapGeometry:
 
 
 @dataclass(frozen=True)
+class RelativePose:
+    """A noisy SE(2) measurement in the measuring robot's frame, with its covariance blocks (diagonal model):
+    ``cov_xy`` is the 2×2 translation block in METRES², ``cov_theta`` the heading variance (radians², DIMENSIONLESS)."""
+    dx: Quantity
+    dy: Quantity
+    dtheta: Quantity
+    cov_xy: Quantity
+    cov_theta: Quantity
+
+
+@dataclass(frozen=True)
+class LoopClosure:
+    """Inter-robot loop closure (CL-16): pose of ``peer`` at ``k_peer`` measured in this robot's frame at ``k_own``."""
+    peer: int
+    k_own: int
+    k_peer: int
+    pose: RelativePose
+
+
+@dataclass(frozen=True)
 class Observation:
     robot_id: int
     t: float
@@ -101,6 +137,8 @@ class Observation:
     scan_ranges: np.ndarray
     scan_hits: np.ndarray
     detections: tuple[Detection, ...]
+    odometry: RelativePose | None = None              # 1.1: increment from k − 1 to k (zero at k = 0)
+    loop_closures: tuple[LoopClosure, ...] = ()       # 1.1
 
 
 @dataclass
@@ -134,6 +172,7 @@ class Simulator:
         self.p_map, self.p_targets = config.group("scenario.map"), config.group("scenario.targets")
         self.p_robot, self.p_range = config.group("scenario.robot"), config.group("scenario.range_sensor")
         self.p_perc = config.group("scenario.perception")
+        self.p_slam = config.group("scenario.slam")
         self.dt = config["scenario.sim.dt"]
         self.stage_model = GaussianStageModel.from_params(self.p_perc)
         self._ready = False
@@ -159,6 +198,8 @@ class Simulator:
         self.rng_pose = [streams.generator("pose_noise", i) for i in self.robot_ids]
         self.rng_range = [streams.generator("sensor_noise", i) for i in self.robot_ids]
         self.rng_perc = [streams.generator("perception", i) for i in self.robot_ids]
+        self.rng_odom = [streams.generator("odometry_drift", i) for i in self.robot_ids]
+        self.rng_lc = [streams.generator("loop_closure", i) for i in self.robot_ids]
         self.faults = FaultState(list(scenario.faults))
         self._started: set[int] = set()
         self.queue = EventQueue()
@@ -177,7 +218,9 @@ class Simulator:
         tap.add(-1, "reachable", {"n_cells": len(cells),
                                   "cells_sha256": hashlib.sha256(repr(cells).encode()).hexdigest()})
         self._apply_faults(tap)
-        obs = {i: self._observe(i, tap) for i in self.robot_ids}
+        zero = self._relative(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, None)  # no motion before k = 0, no draw
+        edges = self.channel.graph(self.robots, self.faults, self.t)
+        obs = {i: self._observe(i, tap, zero, self._loop_closures(i, edges)) for i in self.robot_ids}
         return StepResult(self.t, self.k, obs, {i: [] for i in self.robot_ids}, tap)
 
     def step(self, commands: Mapping[int, Command], messages: Sequence[Outgoing]) -> StepResult:
@@ -200,9 +243,11 @@ class Simulator:
             tap.add(tr.msg.sender, "transmission", self._tr_record(tr))
             if tr.channel_ok:
                 self.queue.push(tr.t_arrival, tr.receiver, "delivery", tr.msg)
+        before, dist = list(self.robots), []
         for i in self.robot_ids:
             out = robot.move(self.robots[i], commands.get(i, Command(0.0, 0.0)), self.map, self.p_robot, self.dt)
             self.robots[i] = out.state
+            dist.append(out.distance)
             s = out.state
             tap.add(i, "pose", {"x": s.x, "y": s.y, "theta": s.theta, "dist": out.distance, "energy": out.energy,
                                 "battery": s.battery, "alive": s.alive, "mobile": s.mobile,
@@ -210,7 +255,9 @@ class Simulator:
         self.k += 1
         self.t = self.k * self.dt  # no accumulated rounding from repeated additions
         self._apply_faults(tap)
-        obs = {i: self._observe(i, tap) for i in self.robot_ids}
+        edges = self.channel.graph(self.robots, self.faults, self.t)  # pure: no draw, reused for the tap below
+        obs = {i: self._observe(i, tap, self._odometry(i, before[i], dist[i]), self._loop_closures(i, edges))
+               for i in self.robot_ids}
         deliveries: dict[int, list[Message]] = {i: [] for i in self.robot_ids}
         for ev in self.queue.pop_until(self.t):
             alive = self.robots[ev.robot].alive
@@ -220,7 +267,7 @@ class Simulator:
             tap.add(m.sender, "delivery", {"msg_type": m.mtype, "sender": m.sender, "receiver": ev.robot,
                                            "seq": m.seq, "t_arrival": ev.time,
                                            "outcome": "delivered" if alive else "receiver_dead"})
-        tap.add(-1, "graph", {"edges": sorted(self.channel.graph(self.robots, self.faults, self.t))})
+        tap.add(-1, "graph", {"edges": sorted(edges)})
         return StepResult(self.t, self.k, obs, deliveries, tap)
 
     def inject(self, fault: Fault) -> None:
@@ -255,7 +302,48 @@ class Simulator:
                 range_ok=not any(f.kind == "sensor_fault" and f.sensor == "range" for f in mine),
                 camera_ok=not any(f.kind == "sensor_fault" and f.sensor == "camera" for f in mine))
 
-    def _observe(self, i: int, tap: GroundTruthTap) -> Observation:
+    @staticmethod
+    def _relative(wx: float, wy: float, dth: float, theta: float, s_xy: float, s_th: float,
+                  rng: np.random.Generator | None) -> RelativePose:
+        """World-frame offset (wx, wy) and heading change dth, seen from heading theta, plus N(0, σ²) noise.
+        Draws exactly three normals when ``rng`` is given, so the draw count never depends on the values."""
+        e = rng.standard_normal(3) if rng is not None else np.zeros(3)
+        c, s = math.cos(theta), math.sin(theta)
+        cov = np.diag([s_xy * s_xy, s_xy * s_xy])
+        cov.setflags(write=False)
+        return RelativePose(Quantity(float(c * wx + s * wy + s_xy * e[0]), METRES),
+                            Quantity(float(-s * wx + c * wy + s_xy * e[1]), METRES),
+                            Quantity(robot.wrap(dth + s_th * e[2]), DIMENSIONLESS),
+                            Quantity(cov, METRES ** 2), Quantity(s_th * s_th, DIMENSIONLESS))
+
+    def _odometry(self, i: int, prev: RobotState, travelled: float) -> RelativePose:
+        """D15 odometry: true increment plus noise with σ proportional to the distance travelled and the angle
+        turned, so the integrated pose drifts as a random walk (COLLABORATIVE_SLAM §9)."""
+        s = self.robots[i]
+        turn = robot.wrap(s.theta - prev.theta)
+        return self._relative(s.x - prev.x, s.y - prev.y, turn, prev.theta,
+                              self.p_slam["odom_drift_xy"] * travelled, self.p_slam["odom_drift_theta"] * abs(turn),
+                              self.rng_odom[i])
+
+    def _loop_closures(self, i: int, edges: set[tuple[int, int]]) -> tuple[LoopClosure, ...]:
+        """Closures of robot i at the current step: one per peer j with the link i–j up (E_t), both robots alive
+        with a working range sensor (scan matching needs both scans), and true distance ≤ r_max of the range sensor.
+        shortcut: closures only between current poses (k_peer = k_own); overlap with the peer's past trajectory is
+        not generated. Upgrade if the M02 CS-1 tests need non-rendezvous closures."""
+        a, out = self.robots[i], []
+        for j in self.robot_ids:
+            b = self.robots[j]
+            if j == i or (min(i, j), max(i, j)) not in edges or not (a.alive and b.alive and a.range_ok and b.range_ok):
+                continue
+            if math.hypot(b.x - a.x, b.y - a.y) > self.p_range["r_max"]:
+                continue
+            out.append(LoopClosure(j, self.k, self.k, self._relative(
+                b.x - a.x, b.y - a.y, robot.wrap(b.theta - a.theta), a.theta,
+                self.p_slam["lc_sigma_xy"], self.p_slam["lc_sigma_theta"], self.rng_lc[i])))
+        return tuple(out)
+
+    def _observe(self, i: int, tap: GroundTruthTap, odometry: RelativePose,
+                 closures: tuple[LoopClosure, ...]) -> Observation:
         s = self.robots[i]
         est = robot.estimate(s, self.p_robot, self.rng_pose[i])
         if s.alive and s.range_ok:
@@ -273,7 +361,7 @@ class Simulator:
             tap.add(i, "detection_link", {"det_index": n, "object_id": oid, "is_real": o.is_real, "view_quality": v})
         for a in (angles, ranges, hits):
             a.setflags(write=False)
-        return Observation(i, self.t, self.k, est, angles, ranges, hits, tuple(dets))
+        return Observation(i, self.t, self.k, est, angles, ranges, hits, tuple(dets), odometry, closures)
 
     @staticmethod
     def _tr_record(tr: Transmission) -> dict[str, Any]:

@@ -132,7 +132,19 @@ CS-2 uses ω_{fi}^{map}(c), which M11 supplies through TR-5. M11 is built in P5.
 
 ## 9. ISimulator (Phase 1)
 
-`reset(seed, scenario) → full step result at k = 0 (time, step index, initial observations, empty deliveries, ground-truth tap)`; `step(commands, messages) → full step result (time, step index, observations, deliveries, ground-truth tap for M25 only)`; `inject(fault)`. The ground-truth tap is accessible only to M25 (metric isolation). Both `reset` and `step` return the same step-result type (`StepResult` in `code/src/swarmsim/simulator.py`, ISimulator 1.0).
+`reset(seed, scenario) → full step result at k = 0 (time, step index, initial observations, empty deliveries, ground-truth tap)`; `step(commands, messages) → full step result (time, step index, observations, deliveries, ground-truth tap for M25 only)`; `inject(fault)`. The ground-truth tap is accessible only to M25 (metric isolation). Both `reset` and `step` return the same step-result type (`StepResult` in `code/src/swarmsim/simulator.py`).
+
+**ISimulator 1.1 [PROPOSED, CL-16, DECISION_LOG 72].** An additive change (§10): `Observation` gains two fields that carry the measurement generator of the C-SLAM emulator (COLLABORATIVE_SLAM §9). Robot i receives only its own measurements. The ground-truth tap is unchanged and stays M25-only.
+
+| Field | Content | Units (F-20 tags) | Noise and stream | Generated when |
+|---|---|---|---|---|
+| `odometry` | `RelativePose` (Δx, Δy, Δθ, cov_xy, cov_θ): the increment from step k − 1 to k in the robot frame at k − 1, equal to the true increment plus drift noise. All zero at k = 0 | Δx, Δy `METRES`; Δθ `DIMENSIONLESS` (radians); cov_xy `METRES`² (2×2 block); cov_θ `DIMENSIONLESS` | N(0, σ²) per component, σ_xy = `odom_drift_xy` · distance travelled, σ_θ = `odom_drift_theta` · \|Δθ_true\|. Stream `odometry_drift` (index 12, per robot), three draws per robot per step | every step, for every robot |
+| `loop_closures` | tuple of `LoopClosure` (peer j, k_own, k_peer, `RelativePose` of j in i's frame) | as `odometry` | N(0, σ²) with σ_xy = `lc_sigma_xy`, σ_θ = `lc_sigma_theta`. Stream `loop_closure` (index 13, per robot), three draws per closure | link i–j up in E_t, both robots alive with a working range sensor, and true distance ≤ r_max^rng (`scenario.range_sensor.r_max`) |
+
+- The four σ parameters are `scenario.slam.*` configuration entries, engineering values (source class P, `ENG-0`) until set by the calibration method of §1.4 and the D-8 change note §4. They are not physical values.
+- In 1.1, k_own = k_peer = k: closures are generated between current poses only. Overlap of a robot's current pose with a peer's past trajectory is not generated [OPEN, for the M02 brief].
+- The loop-closure outlier rate and the map-channel cost of closures are not modelled in 1.1 (Q-SL1, Q-SL2) [OPEN].
+- **B1 compatibility.** B1 ignores both fields. The B1 seed-1 log content, with the provenance fields `run_id` and `config_hash` removed, is identical to that of ISimulator 1.0 (test `code/tests/unit/test_isimulator_1_1.py`). The full log digest changes, because the run header carries the configuration hash and the source hash, and every record carries `run_id` and `config_hash`.
 
 ## 10. Versioning of Interfaces
 
@@ -141,7 +153,7 @@ Each interface carries a semantic version. Breaking changes require a decision-l
 | Interface | Version | Where it is stated | Code constant | Recorded |
 |---|---|---|---|---|
 | IMapProvider | 1.0 | §1 and the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) | `IMAPPROVIDER_VERSION = "1.0"`, which the M02 implementation exposes | The orchestrator records it in DECISION_LOG once it accepts the D-8 hand-back (DECISION_LOG 69) |
-| ISimulator | 1.0 | §9 | `ISIMULATOR_VERSION = "1.0"` in `code/src/swarmsim/simulator.py` | In code since P1. The orchestrator records it in DECISION_LOG together with IMapProvider 1.0 |
+| ISimulator | 1.1 | §9 | `ISIMULATOR_VERSION = "1.1"` in `code/src/swarmsim/simulator.py` | 1.0 in code since P1, recorded in DECISION_LOG 71. 1.1 (additive, CL-16, DECISION_LOG 72) is in code from P3 row 1a. The orchestrator records 1.1 in DECISION_LOG once it accepts the row 1a hand-back |
 
 **Rule for a change [PROPOSED].** A version is MAJOR.MINOR.
 

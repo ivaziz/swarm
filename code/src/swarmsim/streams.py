@@ -12,7 +12,7 @@ from types import MappingProxyType
 
 import numpy as np
 
-STREAM_TABLE_VERSION = "1.1"
+STREAM_TABLE_VERSION = "1.2"
 
 # name -> (fixed index, per_robot). New streams get new indices; existing indices are never reused.
 STREAM_TABLE = MappingProxyType({
@@ -28,6 +28,8 @@ STREAM_TABLE = MappingProxyType({
     "pose_noise": (9, True),
     "calibration": (10, False),  # CAL-* procedures only; never drawn by a run (E14)
     "pilot_p6": (11, False),  # synthetic pilot P-6 only (PILOT_PROTOCOLS §P-6); never drawn by a run
+    "odometry_drift": (12, True),  # ISimulator 1.1 odometry increments (CL-16)
+    "loop_closure": (13, True),  # ISimulator 1.1 inter-robot loop closures (CL-16)
 })
 
 BLAS_THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
