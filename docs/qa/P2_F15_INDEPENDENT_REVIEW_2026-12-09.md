@@ -328,3 +328,77 @@ The §6 note on the R5-6 digest no longer applies. The last command's digest sho
 CI: report the five job results for a pushed commit that contains `cd6c7a1`.
 
 **Can F-15 with IF-5 close?** Everything that can be checked outside the container passes. The remaining items are the owner's container run (§8.7) and CI on all five jobs. R5-9 (Low) does not block closure.
+
+## 9. Review of the CI job `t18-container` at `1a82a2a` (2026-12-09)
+
+**Commit reviewed:** `1a82a2a` (ROLE4), `.github/workflows/ci.yml`, against DECISION_LOG 63 and the §8.7 PASS criteria. This is a design and code review. Docker and CI cannot be reached from the sandbox. The shell, YAML and threadpoolctl behaviour below was run locally. Scratch files are in `$TMPDIR/r5c/`, outside the repository.
+
+**Verdict: FAIL.** As written, the job cannot go green: the live-pool step fails on every runner (R5-11). The commit also removes the failure exit from the `main` job's determinism check (R5-10). Once both are fixed, the design of the job is valid evidence for the T-18 container items of F-15 and IF-5. R5-12 (Low) does not block.
+
+### 9.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| 1. Every §8.7 command present, each gating its criterion | **FAIL** (R5-11) | All six commands are present as steps. The `nproc` ≥ 2, T-18 no-skip, suite no-skip and digest gates are correct (§9.2). The live-pool step cannot pass, because it reports `[]` (§9.3). The defect is in §8.7's own command 3, which ROLE4 copied correctly |
+| 2. The real-pool test meets a multi-threaded pool in the container | **PASS** (by reading, not run on Linux) | §9.4 |
+| 3. "N passed" not pinned to 8 | **PASS**, with finding R5-12 (Low) | §9.5 |
+| 4. Cross-runner digest check | **PASS** as a gate, with a stated limit | §9.6 |
+| 5. `needs: main` and ROLE4's claim about the calibration test | `needs: main` is correct. ROLE4's claim is stale | The re-freeze was done in DECISION_LOG 34, and the owner reported `main` green on `a6142ae` (DECISION_LOG 57) and `b6b2fc2` (DECISION_LOG 60). `needs: main` is still required, to read `needs.main.outputs.seed1`. If `main` fails, `t18-container` shows as skipped, not green. That is a fail-safe outcome |
+| 6. `main` behaviour unchanged apart from the output | **FAIL** (R5-10, Major) | §9.2 |
+| 7. YAML and shell | **PASS** | Ruby Psych parses the file. It finds the jobs `doc, security, main, t18-container, dev, ros-floor`, `needs: "main"`, `outputs: {seed1: ${{ steps.det.outputs.seed1 }}}` and `env MAIN_SEED1`. All 19 `run:` blocks pass `bash -n`. actionlint and shellcheck are not installed. `swarmsim.run` prints exactly one `^digest` line (`grep -c` gives 1), so `seed1=$a` is a valid one-line `GITHUB_OUTPUT` entry |
+
+### 9.2 Shell semantics (items 1 and 6)
+
+GitHub runs `shell: bash` as `bash --noprofile --norc -eo pipefail {0}`. Under `-e`, a failing command in an `&&` list does not stop the shell unless it is the last command in the list. In the parent commit, the list `test -n "$a" && test "$a" = "$b" && test "$a" != "$c"` was the last line of the step, so its status was the step's status. `1a82a2a` appends `echo "seed1=$a" >> "$GITHUB_OUTPUT"` after it. Reproduced with the same flags (bash 3.2 here; the rule is POSIX and the same in bash 5):
+
+```
+a=[digest x] b=[digest y] c=[digest z]: parent-shape exit 1, 1a82a2a-shape exit 0
+a=[digest x] b=[digest x] c=[digest x]: parent-shape exit 1, 1a82a2a-shape exit 1
+a=[digest x] b=[digest x] c=[digest z]: parent-shape exit 0, 1a82a2a-shape exit 0
+```
+
+Two seed-1 runs that disagree (row 1) now pass the `main` step and export the first digest. Only a seed-1 equal to seed-2 (the last `test`) still fails it. This is the ENVIRONMENT_PLAN §5.4 gate of the reference-platform job, and "CI green on all jobs" is an F-15 close condition. An empty `$a` is still caught, because `a=$(d 1)` takes the status of `grep` under `pipefail`.
+
+The `t18-container` steps are correct in this respect. Each gate ends in `|| { echo "::error::…"; exit 1; }` or is a single command, and `docker run … | tee` keeps pytest's exit status under `pipefail`. The suite and T-18 steps use the same summary-line check as `main`, which the owner has seen work (DECISION_LOG 57, 60).
+
+### 9.3 The live-pool step reports `[]` (R5-11)
+
+`threadpoolctl.threadpool_info()` lists only libraries that are already loaded in the process (threadpoolctl 3.8.0 docstring: "Return a list with all the supported libraries that have been found"; it walks the loaded shared objects). The step imports only `json, sys, threadpoolctl`, and threadpoolctl does not import NumPy. Run locally with read-only OpenBLAS:
+
+```
+venv:   import json, sys, threadpoolctl -> threadpool_info() = []   'numpy' in sys.modules = False
+miniconda python, threadpoolctl 3.8.0 copied to $TMPDIR/r5c/tp:
+  before ctypes.CDLL(libopenblasp-r0.3.31.dylib): []
+  after:                                          [('openblas', 8)]
+```
+
+In the container, the step will print `[]` and `sys.exit(1)` on `p` being empty. The job stops there, before T-18 runs. The same mistake is in the reviewer's own §6 and §8.7 command 3, so the §8.7 criterion "the pool list is non-empty" was not achievable with the §8.7 command. **Corrected command 3:** `python -c "import json, numpy, scipy, threadpoolctl; print(json.dumps(threadpoolctl.threadpool_info()))"`, which is the order the `main` job's "Record the platform" step already uses. A run loads both libraries, so this is also the pool set that a run's check sees. The OpenBLAS library was only loaded. Its SHA-256 stayed `07c45280…fec4`.
+
+### 9.4 The real-pool test in the container (item 2)
+
+- `code/Dockerfile` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS` to `"1"`. `streams.BLAS_THREAD_VARS` is exactly these four. The test builds the subprocess environment as `{k: v for k, v in os.environ.items() if k not in streams.BLAS_THREAD_VARS}`, so the subprocess imports NumPy and SciPy with none of them set. It then sets them to `"1"` only after BLAS is loaded. The workflow `env:` block does not reach `docker run`, because no `-e` is passed. ROLE4's reasoning holds.
+- Default size. With no variable set, OpenBLAS (pthreads) took 8 threads on this machine. Setting each variable to `1` on its own gave 1 thread: `OPENBLAS_NUM_THREADS`, `GOTO_NUM_THREADS`, `OPENBLAS_DEFAULT_NUM_THREADS` and `OMP_NUM_THREADS` all did. On Linux, OpenBLAS sizes its default pool from the CPUs available to the process. That claim comes from reading the OpenBLAS source (`get_num_procs`, which uses the affinity mask); it was not run on Linux here. The NumPy 2.5.5 and SciPy 1.18.1 manylinux wheels bundle their own pthreads OpenBLAS (`scipy_openblas`), so with `nproc` ≥ 2 at least one pool starts above one thread.
+- Other variables. `GOTO_NUM_THREADS` and `OPENBLAS_DEFAULT_NUM_THREADS` are not in `BLAS_THREAD_VARS`, and either one would hold the pool at 1. The Dockerfile sets neither. The official `python:*-slim` base image is not known to set them, but its ENV could not be inspected offline. This is fail-safe: if either is present, the real-pool test skips, and the job's no-skip gate fails. It cannot produce a false PASS.
+- The `nproc` ≥ 2 gate is necessary but not sufficient. The binding gate is "no `skipped`" on the T-18 step, and that gate is in place.
+
+### 9.5 Pinning the T-18 count (item 3)
+
+The no-skip gate already catches the case that matters, a skipped real-pool test. An unpinned `N passed` still lets the job go green if the real-pool test is deleted, renamed out of collection or marked to deselect by name inside the file. The file would then report `7 passed`. §8.7 asks for `8 passed`, and DECISION_LOG 63 says only "passes with no skip", so the job enforces less than §8.7. Pinning the count to 8 would break on every legitimate new T-18 test. The robust gate is to name the test: run with `-rA` and require the line `PASSED tests/unit/test_blas_pools.py::test_refuses_a_real_multithreaded_live_pool`. This does not invalidate the evidence, because ROLE5 gives the verdict on the pasted log, where the count is visible (DECISION_LOG 63). Raised as R5-12 (Low).
+
+### 9.6 What the cross-runner digest shows (item 4)
+
+`main` and `t18-container` run on separate VMs. Each builds the image itself from the digest-pinned base and the hash-locked research lock. Equal digests show that two independent builds of the reference image, on two machines, give the same seed 1, `train` 0 log. That is ENVIRONMENT_PLAN §5.4 across runners.
+
+The comparison is evidence for R5-6 only if the two runners' OpenBLAS `architecture` values differ. `filepath` and `version` are fixed by the image, so the CPU is the only host field R5-6 concerns. Hosted runners often share one CPU model. In that case an equal digest shows nothing about R5-6, whose evidence stays the mock test and the reviewer's `OPENBLAS_CORETYPE` probe (§8.3). Both logs print the live `architecture`: `main` in "Record the platform", and `t18-container` in "Live pools" once R5-11 is fixed. Whether the comparison was informative can therefore be read from the pasted logs, and ROLE5 will state it in the verdict.
+
+A difference across CPU models would not by itself prove that R5-6 has returned. OpenBLAS and NumPy choose kernels by CPU, and a different kernel can change rounding. Either way, a differing digest is a §5.4 finding, as §8.7 already says, and the job correctly fails on it.
+
+### 9.7 Findings
+
+| ID | Severity | Owner | Finding | Fix the owner can start from |
+|---|---|---|---|---|
+| R5-10 | Major | ROLE4 | `1a82a2a` appends the `GITHUB_OUTPUT` line after the `&&` list in `main`'s determinism step, so two disagreeing seed-1 runs no longer fail the step (§9.2) | End the list with `\|\| { echo "::error::determinism check failed"; exit 1; }`, or write the output line before the list so that the list is last again |
+| R5-11 | Major | ROLE4 (job); ROLE5 (§8.7 text, corrected in §9.3) | The live-pool step imports no NumPy or SciPy, so `threadpool_info()` returns `[]` and the step fails on every runner. The job cannot go green (§9.3) | Change the step's import to `import json, sys, numpy, scipy, threadpoolctl` |
+| R5-12 | Low | ROLE4 | The T-18 step accepts any `N passed`, so a deleted or deselected real-pool test leaves the job green with 7 (§9.5) | Add `-rA` and require the `PASSED …::test_refuses_a_real_multithreaded_live_pool` line |
+
+**Can the job be pushed as evidence?** Not yet. The smallest unblock is two one-line edits by ROLE4: R5-10 and R5-11. ROLE5 then re-reads the diff, and the owner pushes and pastes the `main` and `t18-container` logs. In the meantime, the owner should use the corrected §9.3 command 3 instead of §8.7's if running by hand.
