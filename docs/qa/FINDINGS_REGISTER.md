@@ -27,7 +27,7 @@
 | F-17 | 2026-12-07 | B | Major | Complete semantic record validation, evidence recomputation and independence-discount ordering cannot be verified through the public surface (ERROR_CONFIG_LOGGING §4.1–4.4; MULTI_AGENT_VERIFICATION §2–4) | open |
 | F-18 | 2026-12-07 | B | Minor | Reachability adjacency convention unspecified, so connectivity preservation has no independent oracle (P8; EXPERIMENTAL_DESIGN §3) | open |
 | F-19 | 2026-12-07 | B | Major | No step-level causal trace, so the full operator-order oracle cannot be established (TESTING_STRATEGY §2 invariant 1) | open |
-| F-20 | 2026-12-07 | B | **Critical** | No dimensional quantity or unit-tag interface; the frozen dimensional-tag test cannot be executed (TESTING_STRATEGY §2 invariant 13; §5.4) | open |
+| F-20 | 2026-12-07 | B | **Critical** | No dimensional quantity or unit-tag interface; the frozen dimensional-tag test cannot be executed (TESTING_STRATEGY §2 invariant 13; §5.4) | fixed in code 2026-12-09; open until the independent reviewer re-runs T-33 and CI is green on all five jobs. Public interface `swarmsim.units` (`Quantity`, `Unit`, `UnitError`, the seven §5.4 tags in `TAGS`, plus `STEP`); oracle `code/tests/unit/test_units.py`. `cd code && python -m pytest -q tests/unit/test_units.py`: 69 passed; full suite 462 passed (macOS venv); with the unit check disabled, 59 of 69 fail |
 | F-21 | 2026-12-07 | B | Major | No versioned nightly statistical family manifest or missing-result policy (TESTING_STRATEGY §5.2; §3.10) | open |
 
 ## Implementation findings raised while closing specification gaps
@@ -51,7 +51,7 @@ MS1 was recorded on 2026-12-07 with the findings below open ([P1_ACCEPTANCE, MS1
 |---|---|---|---|
 | F-13 | **Critical** | POSG mapping not evidenced through the public surface | Expose reward and discount correspondence, in P4 when M06 and M09 exist (DECISION_LOG 54) |
 | F-15 | **Critical** | Live BLAS/OpenMP pool state and pre-numerical-library refusal not independently evidenced | Evidence of the live pool state (see also IF-5) |
-| F-20 | **Critical** | No dimensional quantity or unit-tag interface | Build the interface so the frozen test can run |
+| F-20 | **Critical** | No dimensional quantity or unit-tag interface | Independent re-run of T-33 and green CI on all five jobs (interface and oracle built 2026-12-09, see the row above) |
 | F-14 | Major | G-5 provenance oracle cannot establish calibration partitions | Observable provenance of calibration outputs (see also IF-2) |
 | F-16 | Major | SPRT thresholds and team-level Wald–Ville bounds not exposed | Expose them as outputs |
 | F-17 | Major | Semantic record validation not verifiable through the public surface | Semantic validation against the record schemas of ERROR_CONFIG_LOGGING §4.2 |
