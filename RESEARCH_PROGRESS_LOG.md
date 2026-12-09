@@ -74,6 +74,7 @@
 | 2026-12-10 | P3 M22 | ROLE2 built M22, CBBA with L_b = 1 (`a767baa`). The orchestrator re-ran its 8 tests, which pass, and holds the module open until the D-8 revision fixes frontier-id sharing and the risk input, and until ROLE5 has reviewed it (DECISION_LOG 75). |
 | 2026-12-10 | P3 ISimulator 1.1 | ROLE4 fixed the P1 field-set test (`bbcb1d5`). The orchestrator re-ran the suite: 535 passed, 1 skipped. Entry 76 corrects the B1 content-digest value quoted in entry 74. |
 | 2026-12-10 | P3 D-8 revision | ROLE3 revised IMapProvider 1.0 for R5-16 to R5-30 and proposed CL-17, centroid matching of frontier tasks (`9a27de4`). The orchestrator holds both until the ROLE5 re-review, and sent the R5-27 simulator changes to ROLE4 in parallel (DECISION_LOG 77). |
+| 2026-12-10 | P3 ISimulator 1.1 closures | ROLE4 added the keyframe gate and one closure draw per robot pair, with the inverse delivered to the higher id (`0ced686`). The orchestrator re-ran the suite: 538 passed, 1 skipped. The new `cov_xy_theta` field is flagged for ROLE5 (DECISION_LOG 78). |
 
 ## Verification Method for References
 

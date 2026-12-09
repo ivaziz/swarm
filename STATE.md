@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 10:00 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9a27de4
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 0ced686
 
 ## Seats
 
@@ -10,7 +10,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 at a767baa, held (DECISION_LOG 75); aligns to revised §1; R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | done | D-8 revision (9a27de4); next: M02 and its doc follow-ups (DECISION_LOG 77) |
-| ROLE4 Simulation / infra owner | working | ISimulator 1.1: R5-27 keyframe gate and one draw per pair (DECISION_LOG 77); R5-13 on 2026-12-11 |
+| ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | working | D-8 re-review incl. CL-17 (DECISION_LOG 77); next: ISimulator 1.1, M22 |
 | ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); IF-9..IF-11 added (65fa1e2); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -22,11 +22,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | gate | D-8 re-review (row 1) | ROLE5 | on return |
-| A | ISimulator 1.1 R5-27 changes (row 1a) | ROLE4 | on return |
 
 ## Last completed handoff
 
-From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: D-8 revision, commit 9a27de4   Date: 2026-12-10
+From: ROLE4_SIMULATION_INFRA_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: ISimulator 1.1 R5-27 changes, commit 0ced686   Date: 2026-12-10
 
 ## Next action
 
