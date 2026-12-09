@@ -62,7 +62,7 @@ jobs:
                   --config configs/engineering_v0.toml --seed "$1" --family train --index 0 | grep '^digest'; }
           a=$(d 1); b=$(d 1); c=$(d 2)
           echo "seed 1: $a"; echo "seed 1 again: $b"; echo "seed 2: $c"
-          test -n "$a" && test "$a" = "$b" && test "$a" != "$c"
+          test -n "$a" && test "$a" = "$b" && test "$a" != "$c" || { echo "::error::determinism check failed"; exit 1; }
           echo "seed1=$a" >> "$GITHUB_OUTPUT"
       - name: Record the platform (environment spec, ENVIRONMENT_PLAN §4 step 6)
         run: |
@@ -89,16 +89,17 @@ jobs:
           test "$n" -ge 2 || { echo "::error::nproc $n < 2: no multi-threaded pool to refuse"; exit 1; }
       - name: Live pools (non-empty, every num_threads 1)
         run: |
-          docker run --rm --platform linux/amd64 swarm-ref python -c "import json, sys, threadpoolctl; p = threadpoolctl.threadpool_info(); print(json.dumps(p)); sys.exit(0 if p and all(x.get('num_threads') == 1 for x in p) else 1)"
+          docker run --rm --platform linux/amd64 swarm-ref python -c "import json, sys, numpy, scipy, threadpoolctl; p = threadpoolctl.threadpool_info(); print(json.dumps(p)); sys.exit(0 if p and all(x.get('num_threads') == 1 for x in p) else 1)"
       - name: T-18 file (no skips allowed)
         run: |
-          docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests/unit/test_blas_pools.py | tee t18.log
+          docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -rA -p no:cacheprovider tests/unit/test_blas_pools.py | tee t18.log
           last=$(tail -n 1 t18.log)
           case "$last" in
             *skipped*|*xfailed*|*xpassed*|*deselected*|*error*|*failed*|*"no tests ran"*)
               echo "::error::T-18 must run every test with none skipped: $last"; exit 1 ;;
           esac
           grep -Eq '^[0-9]+ passed' <<< "$last" || { echo "::error::unexpected pytest summary: $last"; exit 1; }
+          grep -Fq 'PASSED tests/unit/test_blas_pools.py::test_refuses_a_real_multithreaded_live_pool' t18.log || { echo "::error::real-pool test did not report PASSED"; exit 1; }
       - name: Full test suite (no skips allowed)
         run: |
           docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests | tee pytest.log

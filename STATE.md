@@ -1,7 +1,7 @@
 # STATE
 
-Updated: 2026-12-09 23:30 by SIMULATION / INFRA OWNER   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent c04ea83
+Updated: 2026-12-09 23:59 by SIMULATION / INFRA OWNER   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent c2e7621
 
 ## Seats
 
@@ -10,7 +10,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE1 Orchestrator | done | DECISION_LOG 63 (T-18 container run moves to CI); t18-container job briefed to ROLE4 |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
-| ROLE4 Simulation / infra owner | done | CI job t18-container written in ci.yml (DECISION_LOG 63), awaiting ROLE5 review |
+| ROLE4 Simulation / infra owner | done | R5-10, R5-11, R5-12 fixed in ci.yml, awaiting ROLE5 re-read |
 | ROLE5 Independent reviewer | done | t18-container review at 1a82a2a: FAIL; R5-10, R5-11 (Major, ROLE4) and R5-12 (Low) raised; re-read of the fixed diff due before the push |
 | ROLE6 Findings owner | idle | queued: R5-9 (§5.3 first bullet), R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
