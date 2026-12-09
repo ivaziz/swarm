@@ -53,3 +53,6 @@ Triaged into three tiers, as required. IDs are referenced from the design files.
 | Q-S1 | Scaling to N ≫ 3 (gossip anti-entropy, sampled diversity) | SYSTEM_ARCHITECTURE §5 |
 | Q-B1 | Byzantine/malicious robots | SYSTEM_FORMALIZATION AS-1 |
 | Q-H1 | Shapley vs. difference rewards as an offline analysis | HYBRID_REWARD_MODEL §5 |
+| Q-SL1 | Loop-closure outlier rate of the emulator (the cases the CS-1 robust kernel handles). Set per scenario in the M02 brief; re-estimated from the selected C-SLAM framework | [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §4; CL-16 |
+| Q-SL2 | Map-channel bandwidth spent on loop-closure keyframe exchange (ISimulator 1.1 gates closures on link state only) | D-8 change note §4; CL-16 |
+| Q-SL3 | Robot-side estimate of link quality at a cell, for the low-communication component of path risk (M23) | D-8 change note §5, item 5 |
