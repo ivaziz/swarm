@@ -110,12 +110,15 @@ def source_hash() -> str:
     return h.hexdigest()
 
 
-def environment_info(blas: Mapping[str, str | None]) -> dict[str, Any]:
+def environment_info(blas: Mapping[str, str | None], pools: list[Mapping[str, Any]] | None = None) -> dict[str, Any]:
+    """``blas_pools`` is the live threadpool_info() report checked at start-up, or None if not inspected (§5.3)."""
     return {"python": platform.python_version(), "numpy": np.__version__, "machine": platform.machine(),
-            "system": platform.system(), "blas_threads": dict(blas)}
+            "system": platform.system(), "blas_threads": dict(blas),
+            "blas_pools": None if pools is None else [dict(p) for p in pools]}
 
 
-def make_header(config_hash: str, seed: int, scenario_id: str, blas: Mapping[str, str | None]) -> dict[str, Any]:
+def make_header(config_hash: str, seed: int, scenario_id: str, blas: Mapping[str, str | None],
+                pools: list[Mapping[str, Any]] | None = None) -> dict[str, Any]:
     code = f"swarmsim {__version__} src:{source_hash()[:16]}"
     run_id = hashlib.sha256(f"{config_hash}|{seed}|{scenario_id}|{code}".encode()).hexdigest()[:16]
     return {"run_id": run_id, "config_hash": config_hash, "code_version": code, "seed": seed,
@@ -123,7 +126,7 @@ def make_header(config_hash: str, seed: int, scenario_id: str, blas: Mapping[str
             # shortcut: no hash-locked environment or reference container exists yet (DECISION_LOG 24);
             # replace with the lock-file hash and image digest when ENVIRONMENT_PLAN §4 is set up.
             "lock_hash": "none:unlocked-development-environment", "image_digest": "none",
-            "environment": environment_info(blas)}
+            "environment": environment_info(blas, pools)}
 
 
 class Monitor:

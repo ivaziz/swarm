@@ -81,21 +81,33 @@ def blas_thread_report(environ: os._Environ | dict | None = None) -> dict[str, s
     return {v: env.get(v) for v in BLAS_THREAD_VARS}
 
 
-def require_single_threaded_blas(environ: os._Environ | dict | None = None) -> dict[str, str | None]:
+def live_pool_report() -> list[dict] | None:
+    """``threadpoolctl.threadpool_info()`` unchanged, or None where threadpoolctl is not importable.
+
+    None means "not inspected" (runtime lock, robot side), never "no pools": an empty list is a real report.
+    """
+    try:
+        from threadpoolctl import threadpool_info
+    except ImportError:
+        return None
+    return threadpool_info()
+
+
+def require_single_threaded_blas(
+        environ: os._Environ | dict | None = None) -> tuple[dict[str, str | None], list[dict] | None]:
     """Refuse to start unless every BLAS/OpenMP pool is pinned to one thread (ENVIRONMENT_PLAN §5.3).
 
     Checks the environment variables and, where threadpoolctl is installed (research lock, DECISION_LOG 27),
     the live thread pools. threadpoolctl is optional because the runtime lock (robot side) does not include it.
+    Returns (variable report, live pool report). The pool report is the one snapshot that was checked, so the
+    run header records exactly what the refusal decision saw (F-15, IF-5).
     """
     report = blas_thread_report(environ)
     bad = {k: v for k, v in report.items() if v != "1"}
     if bad:
         raise RuntimeError(f"BLAS/OpenMP pools must be pinned to one thread before NumPy is imported: {bad}")
-    try:
-        from threadpoolctl import threadpool_info
-    except ImportError:
-        return report
-    pools = [p for p in threadpool_info() if p.get("num_threads", 1) > 1]
-    if pools:
-        raise RuntimeError(f"thread pools use more than one thread: {pools}")
-    return report
+    pools = live_pool_report()
+    busy = [p for p in pools or () if p.get("num_threads", 1) > 1]
+    if busy:
+        raise RuntimeError(f"thread pools use more than one thread: {busy}")
+    return report, pools

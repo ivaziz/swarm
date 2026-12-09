@@ -75,12 +75,13 @@ def episode_metrics(mon: Monitor, sim: Simulator, controllers: list) -> dict[str
 
 def run_episode(config: Config, seed: int, scenario: Scenario,
                 controller_factory: Callable[..., Any] = b1.B1Controller.for_robot) -> EpisodeResult:
-    blas = require_single_threaded_blas()  # D6: refuse multi-threaded BLAS (ENVIRONMENT_PLAN §5.3)
+    # D6: refuse multi-threaded BLAS before any numerical-library call (ENVIRONMENT_PLAN §5.3, T-18)
+    blas, pools = require_single_threaded_blas()
     config.validate(REQUIRED_ENTRIES, known=KNOWN_ENTRIES)
     sim = Simulator(config)
     wall0 = time.perf_counter()
     res = sim.reset(seed, scenario)
-    mon = Monitor(make_header(config.content_hash, seed, scenario.scenario_id, blas))
+    mon = Monitor(make_header(config.content_hash, seed, scenario.scenario_id, blas, pools))
     _ingest(mon, res)
     robot_cfg = config.view(ROBOT_SIDE_PREFIXES)
     controllers = [controller_factory(i, sim.geometry, robot_cfg) for i in sim.robot_ids]  # no ground truth (E2, E15)
