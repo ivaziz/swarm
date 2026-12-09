@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 10:00 by ORCHESTRATOR   |   Phase: P3 (gate D-8)
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 367a5bf
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 7589409
 
 ## Seats
 
@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | working | D-8: IMapProvider 1.0 freeze (P3_BRIEFS §2) |
 | ROLE4 Simulation / infra owner | idle | R5-14 (Low); R5-13 waits until 2026-12-11 (owner) |
 | ROLE5 Independent reviewer | done | F-15/IF-5 container verdict PASS (review §12) |
-| ROLE6 Findings owner | working | register: mark F-15, IF-5, IF-8, R5-6, R5-8, R5-15 closed; then R5-9, R5-5, IF-7 |
+| ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -22,11 +22,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | P3 gate | D-8, IMapProvider 1.0 | ROLE3 | on return; then the orchestrator records the version |
-| findings | register: close F-15, IF-5, IF-8, R5-6, R5-8, R5-15 | ROLE6 | on return |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §12, commit 288195c   Date: 2026-12-10
+From: ROLE6_FINDINGS_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/FINDINGS_REGISTER.md, commit 7589409   Date: 2026-12-10
 
 ## Next action
 
