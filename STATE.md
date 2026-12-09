@@ -1,14 +1,14 @@
 # STATE
 
-Updated: 2026-12-09 19:30 by INDEPENDENT REVIEWER   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent b24a439
+Updated: 2026-12-09 19:45 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent dc84f04
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | M05 re-run 33/495 passed at 9ee9a94; CI on the pushed commit pending |
-| ROLE2 Swarm module owner | done | M05 handed back at 9ee9a94 |
+| ROLE1 Orchestrator | blocked | M05 and IF-8: ROLE5 PASS, re-run 510 passed at dc84f04; CI pending |
+| ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued after M05 closes |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | done | M05 PASS except CI (OPEN, owner), IF-8 PASS at b24a439; R5-1..R5-4 to ROLE2 |
@@ -21,7 +21,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| Swarm | M05 at 9ee9a94, local tests pass, CI pending | ROLE1 (verdict) | after CI |
+| Swarm | M05 + IF-8 at dc84f04, ROLE5 PASS, CI pending | ROLE1 (verdict) | after CI |
 
 ## Last completed handoff
 
@@ -45,7 +45,7 @@ Project owner: push main and paste the five CI job results for the pushed HEAD, 
 |---|---|---|
 | T1-3, reward ordering | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
-| IF-8 severity: `Quantity` cannot be deep-copied or pickled (breaks later process isolation) | nothing in P2; any module using deepcopy or multiprocessing | 2026-12-09 |
+| IF-8 severity (fixed in code, ROLE5 PASS; register says not rated) | nothing | 2026-12-09 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
 ## Pointer
