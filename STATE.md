@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-10 02:00 by ORCHESTRATOR   |   Phase: P2 complete; P3 not started
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 288195c
+Updated: 2026-12-10 10:00 by ORCHESTRATOR   |   Phase: P3 (gate D-8)
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 367a5bf
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | done | P2 COMPLETE with carried items (DECISION_LOG 68; reports/PHASE_P2_CLOSE_REPORT.md) |
+| ROLE1 Orchestrator | working | P3 ownership and D-8 brief (implementation/P3_BRIEFS.md); T1-3 options (reports/T1_3_OWNER_OPTIONS.md) |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
-| ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
-| ROLE4 Simulation / infra owner | idle | R5-14 (Low), and R5-13 after the owner's command |
+| ROLE3 SLAM / navigation owner | working | D-8: IMapProvider 1.0 freeze (P3_BRIEFS §2) |
+| ROLE4 Simulation / infra owner | idle | R5-14 (Low); R5-13 waits until 2026-12-11 (owner) |
 | ROLE5 Independent reviewer | done | F-15/IF-5 container verdict PASS (review §12) |
-| ROLE6 Findings owner | idle | register: mark F-15, IF-5, IF-8, R5-6, R5-8, R5-15 closed; then R5-9, R5-5, IF-7 |
+| ROLE6 Findings owner | working | register: mark F-15, IF-5, IF-8, R5-6, R5-8, R5-15 closed; then R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,7 +21,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| - | none | - | - |
+| P3 gate | D-8, IMapProvider 1.0 | ROLE3 | on return; then the orchestrator records the version |
+| findings | register: close F-15, IF-5, IF-8, R5-6, R5-8, R5-15 | ROLE6 | on return |
 
 ## Last completed handoff
 
@@ -29,13 +30,13 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2
 
 ## Next action
 
-ROLE6_FINDINGS_OWNER: mark F-15, IF-5, IF-8, R5-6, R5-8 and R5-15 closed in docs/qa/FINDINGS_REGISTER.md, citing DECISION_LOG 65–67.
+ROLE3_SLAM_NAVIGATION_OWNER: hand back the IMapProvider 1.0 freeze (implementation/P3_BRIEFS.md §2) so the orchestrator can record it and write the P3 module briefs.
 
 ## Blocked
 
 | What | Owner | Since | Unblocks when |
 |---|---|---|---|
-| D-8, freeze IMapProvider with the SLAM lane | ROLE1, agreed with ROLE3 | 2026-12-07 | the interface version is agreed and recorded. Gates the P3 lane; P3 has zero slack |
+| D-8, freeze IMapProvider | ROLE3 (internal since 2026-12-10, DECISION_LOG 69) | 2026-12-07 | ROLE3 hands back the frozen §1 and the orchestrator records the version |
 | CI reads: `gh` fails TLS in the sandbox | project owner | 2026-12-09 | every CI result needs an owner paste until the sandbox can reach api.github.com |
 | F-15 container re-run of T-18 | ROLE4 | 2026-12-09 | closed 2026-12-10: job t18-container green on run 48370350902 (DECISION_LOG 66) |
 
@@ -43,11 +44,10 @@ ROLE6_FINDINGS_OWNER: mark F-15, IF-5, IF-8, R5-6, R5-8 and R5-15 closed in docs
 
 | Decision | Blocks | Raised |
 |---|---|---|
-| T1-3, reward ordering | P4 | open since Phase 0 |
+| T1-3, reward ordering, plus the V3 contested pair: options in reports/T1_3_OWNER_OPTIONS.md | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
 | IF-8 severity (closed; register says not rated) | nothing | 2026-12-09 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
-| Which phase to plan next: P3 needs D-8 (SLAM sub-team), P4 needs T1-3 | P3, P4 | 2026-12-10 |
 
 ## Pointer
 

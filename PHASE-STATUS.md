@@ -84,7 +84,7 @@ Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANC
 | D-1, D-2, D-3, D-6, D-10, D-11 | MS0; input register; status files; repository; task owners; pilot P-6 | PASS | DECISION_LOG 23, 27, 29–31 |
 | D-4, D-5 | Versions, locks, container by digest | PASS | Base digest pinned in `code/Dockerfile`; built in CI run 47579430994 |
 | D-7 | CI green on the repository | PASS | CI run 47579430994, five of five jobs `success` |
-| D-8 | Freeze IMapProvider with the SLAM sub-team | BLOCKED | SLAM sub-team (§5, item 3). Needed before the P2 and P3 lanes split |
+| D-8 | Freeze IMapProvider with the SLAM sub-team | OPEN (ROLE3) | Internal since 2026-12-10: ROLE3 settles it, and the orchestrator records the version (DECISION_LOG 69). P3 gate, task 3.1 ([P3_BRIEFS](implementation/P3_BRIEFS.md)) |
 | D-9 | QA tests before code | Deviation recorded (D4), accepted with item 14 | Counted under PASS with A14 (owner acceptance, DECISION_LOG 36) |
 
 Reasoning for D-10 (owner left it to the orchestrator): superseded for completed tasks (a list written now would describe a plan that never existed); the remaining tasks are listed with owners in [PROJECT_STATUS §6](PROJECT_STATUS.md) (DECISION_LOG 29). Pilot P-6: [P1_EXPERIMENTS](implementation/P1_EXPERIMENTS.md), P-6.
@@ -99,10 +99,10 @@ Reasoning for D-10 (owner left it to the orchestrator): superseded for completed
    ```
    Send back the whole output, every line from `digest` to the last metric. I compare it with the Mac's line in §2 (round 5). The integer counts must be equal, and the floating-point metrics must agree within floating-point tolerance. The digests already differ (`9f08c8fb…` against `1d94c658…`), which is allowed but means the comparison can still fail. Alternative: approve a CI step that prints this full output in the `reference-platform (main)` job (a change to `.github/workflows/ci.yml`, which I do not make without your approval).
 2. **Independent QA (A14, P1-4): closed 2026-12-07** by owner acceptance of the OpenAI GPT-6 review (DECISION_LOG 36). Its open findings are in the [findings register](docs/qa/FINDINGS_REGISTER.md); none is fixed yet.
-3. **SLAM sub-team (D-8).** Agree the IMapProvider 1.0 interface and record its version; this is needed before the P2 and P3 lanes split (PHASE_READINESS §6).
+3. **D-8: no longer blocked (2026-12-10, DECISION_LOG 69).** D-8 is now internal. ROLE3 freezes IMapProvider 1.0 as the P3 gate, and the orchestrator records the version.
 4. **University calendar (P0-17).** Provide the deadlines.
 5. **PDFs (P0-16, P0-33).** `python3 tools/make_pdfs.py` in your terminal, then read the two PDFs before sending them. Tried again in the sandbox on 2026-12-07: Chrome exits with status 21, and both PDFs are unchanged.
-6. **T1-1 … T1-7 (P0-2, P0-5, P0-8).** Your answers, when you have them (D1 = B keeps them open). T1-3 blocks Phase 4 and T1-4 blocks Phase 8; neither blocks MS1 or Phase 2.
+6. **T1-1 … T1-7 (P0-2, P0-5, P0-8).** Your answers, when you have them (D1 = B keeps them open). T1-3 blocks Phase 4 and T1-4 blocks Phase 8; neither blocks MS1 or Phase 2. The T1-3 options are prepared in [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) (DECISION_LOG 69).
 7. **Q-P6 (supervisor).** The P-6 negative control at large θ (§6). Needed before Phase 4.
 
 ## 6. Owner questions: all answered or decided

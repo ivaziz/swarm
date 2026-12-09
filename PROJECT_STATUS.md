@@ -8,7 +8,7 @@
 |---|---|
 | Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). **MS1 recorded 2026-12-07 with open findings** (DECISION_LOG 49; [P1_ACCEPTANCE MS1 record](implementation/P1_ACCEPTANCE.md#ms1-record-2026-12-07)). **Phase 2 COMPLETE 2026-12-10, with carried items** (DECISION_LOG 68; [close report](reports/PHASE_P2_CLOSE_REPORT.md)). |
 | Completed | P0a closure; mathematical design package (CL-11…CL-13); **pre-implementation preparation** (architecture, environment, ROS 2, tests, pilots, phase readiness), independently reviewed |
-| Blocked | D-8 (IMapProvider freeze with the SLAM sub-team), needed before the P2 and P3 lanes split. MS1 is no longer blocked: row 2 passed on 2026-12-07 (DECISION_LOG 49). |
+| Blocked | Nothing on the P3 path. D-8 is internal since 2026-12-10: ROLE3 freezes IMapProvider 1.0 as the P3 gate (DECISION_LOG 69). T1-3 blocks P4; its options are in [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md). |
 
 | Progress dimension | Honest estimate |
 |---|---|
@@ -29,7 +29,8 @@
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
 | P1 Simulation foundation | **DONE (MS1 recorded 2026-12-07, with open findings)** | [code/README §3](code/README.md); [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) all rows PASS (row 14 by owner acceptance); open findings carried into Phase 2 ([register](docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)) (DECISION_LOG 49) |
 | P2 Independent robot intelligence | **COMPLETE 2026-12-10, with carried items** | [P2 close report](reports/PHASE_P2_CLOSE_REPORT.md); [PHASE-STATUS](PHASE-STATUS.md) round 13; M05 ([review](docs/qa/P2_M05_INDEPENDENT_REVIEW_2026-12-09.md)), F-20, F-15 with IF-5 closed (DECISION_LOG 57, 60, 66, 68) |
-| P3–P11 | NOT STARTED | P3 needs D-8 (`IMapProvider` freeze) |
+| P3 | IN PROGRESS (gate D-8) | Ownership and the D-8 brief: [P3_BRIEFS](implementation/P3_BRIEFS.md) (DECISION_LOG 70) |
+| P4–P11 | NOT STARTED | P4 needs T1-3 |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)
 
