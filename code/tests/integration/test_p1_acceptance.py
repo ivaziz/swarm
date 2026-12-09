@@ -126,10 +126,18 @@ def test_robot_side_never_receives_ground_truth():
     params = list(inspect.signature(B1Controller.act).parameters)
     assert params == ["self", "obs", "delivered"]
     fields = {f.name for f in dataclasses.fields(Observation)}
-    assert fields == {"robot_id", "t", "k", "estimate", "scan_angles", "scan_ranges", "scan_hits", "detections"}
+    assert fields == {"robot_id", "t", "k", "estimate", "scan_angles", "scan_ranges", "scan_hits", "detections",
+                      "odometry", "loop_closures"}  # ISimulator 1.1: noisy measurements (DECISION_LOG 74 (a))
+    from swarmsim.monitoring import GT_SCHEMAS
     from swarmsim.perception import Detection
+    from swarmsim.robot import RobotState
+    from swarmsim.simulator import LoopClosure, RelativePose
 
     assert "object_id" not in {f.name for f in dataclasses.fields(Detection)}
+    # ground-truth names: every ground-truth tap payload field and every true robot state field
+    truth = set().union(*GT_SCHEMAS.values()) | {f.name for f in dataclasses.fields(RobotState)}
+    for rec in (RelativePose, LoopClosure):
+        assert not {f.name for f in dataclasses.fields(rec)} & truth, rec.__name__
 
 
 def test_messages_do_not_shift_sensor_streams(eng_config):

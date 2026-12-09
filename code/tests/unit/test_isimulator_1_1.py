@@ -29,9 +29,11 @@ pytestmark = pytest.mark.gate("P3")
 LEVEL = 0.05
 CONFIG = Path(__file__).resolve().parents[2] / "configs" / "engineering_v0.toml"
 INTERFACES = Path(__file__).resolve().parents[3] / "implementation" / "SOFTWARE_INTERFACES.md"
-# B1, seed 1, family train, index 0, log lines without run_id and config_hash, computed from the ISimulator 1.0 code
-# and configuration exported from d5e0bb5, on CPython 3.14.0, numpy 2.5.5, macOS arm64 (the locked dev venv).
-B1_SEED1_CONTENT_1_0 = {("Darwin", "arm64", "2.5.5"): "8d8339a56282fac6679139128a69f1344bfa2d80b5243d119df18b40c6d3da05"}
+# B1, seed 1, family train, index 0, content digest as defined below, computed from the ISimulator 1.0 code and
+# configuration exported from d5e0bb5, on CPython 3.14.0, numpy 2.5.5, macOS arm64 (the locked dev venv). The header
+# carries the environment block, so the key includes the Python version.
+B1_SEED1_CONTENT_1_0 = {("Darwin", "arm64", "3.14.0", "2.5.5"):
+                        "498cdfe5e9890bcb6bef5ff02ab2c22e13877d72a5daa06737b812120ff912bc"}
 
 
 def raw_config(**slam):
@@ -42,13 +44,14 @@ def raw_config(**slam):
 
 
 def content_digest(mon):
-    """Digest of the main and ground-truth lines with the provenance fields (run_id, config_hash) removed. The
-    header is left out: it carries config_hash and code_version, which change with any config or source edit."""
+    """Content digest (DECISION_LOG 74 (b)): the full log digest with the provenance fields run_id, config_hash and
+    code_version removed from the header and from every record, which change with any config or source edit."""
     h = hashlib.sha256()
-    for line in [*mon.main, "--ground-truth--", *mon.ground_truth]:
+    for line in [json.dumps(mon.header), *mon.main, "--ground-truth--", *mon.ground_truth]:
         if line.startswith("{"):
             d = json.loads(line)
-            del d["run_id"], d["config_hash"]
+            for k in ("run_id", "config_hash", "code_version"):
+                d.pop(k, None)
             line = json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         h.update(line.encode())
         h.update(b"\n")
@@ -206,9 +209,9 @@ def test_b1_seed1_log_content_unchanged_when_generator_is_removed(monkeypatch):
 
 
 def test_b1_seed1_log_content_equals_recorded_1_0_value():
-    """CL-16 hypothesis (D-8 change note I3). Only the content is compared: the full digest also covers the header
-    (config_hash, code_version) and every record's run_id and config_hash, which change with any edit."""
-    key = (platform.system(), platform.machine(), np.__version__)
+    """CL-16 hypothesis (D-8 change note I3; DECISION_LOG 74 (b)). Only the content digest is compared: the full
+    digest also covers run_id, config_hash and code_version, which change with any edit."""
+    key = (platform.system(), platform.machine(), platform.python_version(), np.__version__)
     if key not in B1_SEED1_CONTENT_1_0:
         pytest.skip(f"1.0 value recorded only for {sorted(B1_SEED1_CONTENT_1_0)}; this platform is {key}")
     r = run_episode(Config.load(CONFIG), 1, Scenario("train", 0))
