@@ -72,6 +72,7 @@
 | 2026-12-10 | P3 D-8 | ROLE6 closed six findings in the register (`7589409`). ROLE3 froze IMapProvider 1.0 (`2d60874`). The orchestrator recorded it with ISimulator 1.0 (DECISION_LOG 71) and recorded CL-16, which places the emulator's measurement generator on the simulator side (72). It also recorded E66 and Q-SL1 to Q-SL3, and wrote the briefs for ISimulator 1.1 (ROLE4) and M22 (ROLE2). |
 | 2026-12-10 | P3 D-8 review | ROLE5 reviewed the IMapProvider 1.0 freeze independently and gave FAIL (`6e16fa4`; R5-16 to R5-30, five Major). The orchestrator reopened D-8 (DECISION_LOG 73), decided R5-20 as a read rule with an audit, and sent the revision to ROLE3 and the register rows to ROLE6. |
 | 2026-12-10 | P3 M22 | ROLE2 built M22, CBBA with L_b = 1 (`a767baa`). The orchestrator re-ran its 8 tests, which pass, and holds the module open until the D-8 revision fixes frontier-id sharing and the risk input, and until ROLE5 has reviewed it (DECISION_LOG 75). |
+| 2026-12-10 | P3 ISimulator 1.1 | ROLE4 fixed the P1 field-set test (`bbcb1d5`). The orchestrator re-ran the suite: 535 passed, 1 skipped. Entry 76 corrects the B1 content-digest value quoted in entry 74. |
 
 ## Verification Method for References
 
