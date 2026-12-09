@@ -82,10 +82,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the reference container
         run: docker build --platform linux/amd64 -t swarm-ref code
-      - name: nproc in the container (must be at least 2)
+      - name: CPUs available to the container process (sched_getaffinity, must be at least 2)
         run: |
-          n=$(docker run --rm --platform linux/amd64 swarm-ref nproc)
-          echo "nproc = $n"
+          # GNU nproc honours OMP_NUM_THREADS, which the image sets to 1, so only the affinity count gates.
+          docker run --rm --platform linux/amd64 swarm-ref sh -c 'echo "nproc = $(nproc)"; echo "nproc --all = $(nproc --all)"; echo "nproc without OMP vars = $(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)"'
+          n=$(docker run --rm --platform linux/amd64 swarm-ref python -c "import os; print(len(os.sched_getaffinity(0)))")
+          echo "sched_getaffinity = $n"
           test "$n" -ge 2 || { echo "::error::nproc $n < 2: no multi-threaded pool to refuse"; exit 1; }
       - name: Live pools (non-empty, every num_threads 1)
         run: |
