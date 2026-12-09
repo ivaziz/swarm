@@ -110,11 +110,16 @@ def source_hash() -> str:
     return h.hexdigest()
 
 
+# Pool identity and reported thread count only; filepath, architecture, version etc. vary with the host (CL-15, R5-6).
+HEADER_POOL_KEYS = ("user_api", "internal_api", "prefix", "num_threads")
+
+
 def environment_info(blas: Mapping[str, str | None], pools: list[Mapping[str, Any]] | None = None) -> dict[str, Any]:
-    """``blas_pools`` is the live threadpool_info() report checked at start-up, or None if not inspected (§5.3)."""
+    """``blas_pools`` projects the live threadpool_info() report checked at start-up onto HEADER_POOL_KEYS, in the
+    reported order, or is None if not inspected (ENVIRONMENT_PLAN §5.3, CL-15)."""
     return {"python": platform.python_version(), "numpy": np.__version__, "machine": platform.machine(),
             "system": platform.system(), "blas_threads": dict(blas),
-            "blas_pools": None if pools is None else [dict(p) for p in pools]}
+            "blas_pools": None if pools is None else [{k: p[k] for k in HEADER_POOL_KEYS if k in p} for p in pools]}
 
 
 def make_header(config_hash: str, seed: int, scenario_id: str, blas: Mapping[str, str | None],
