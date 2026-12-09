@@ -1,16 +1,16 @@
 # STATE
 
-Updated: 2026-12-09 23:59 by SIMULATION / INFRA OWNER   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent c2e7621
+Updated: 2026-12-10 00:20 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ed19d1d
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | done | DECISION_LOG 63 (T-18 container run moves to CI); t18-container job briefed to ROLE4 |
+| ROLE1 Orchestrator | blocked | F-15/IF-5 and IF-8 verdicts wait for the owner's push and CI logs |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
-| ROLE4 Simulation / infra owner | done | R5-10, R5-11, R5-12 fixed in ci.yml, awaiting ROLE5 re-read |
+| ROLE4 Simulation / infra owner | idle | t18-container done (ROLE5 PASS); R5-13 only if the CI log shows it |
 | ROLE5 Independent reviewer | done | t18-container re-review at 80d6616: R5-10, R5-11, R5-12 PASS; R5-13 (Low) raised; job valid evidence once green; F-15/IF-5 container verdict due from the owner's pasted CI logs |
 | ROLE6 Findings owner | idle | queued: R5-9 (§5.3 first bullet), R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -22,16 +22,16 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the t18-container job and CI |
-| Infra | CI job t18-container | ROLE5 review | not set |
+| Infra | CI job t18-container at 80d6616, ROLE5 PASS (§10); first run pending | owner (push) | next owner CI report |
 | Findings | IF-8, ROLE5 PASS, waiting for CI on a commit containing b24a439 | ROLE1 (verdict) | next owner CI report |
 
 ## Last completed handoff
 
-From: ROLE4_SIMULATION_INFRA_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: .github/workflows/ci.yml job t18-container   Date: 2026-12-09
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10, commit ed19d1d   Date: 2026-12-10
 
 ## Next action
 
-ROLE5_INDEPENDENT_REVIEWER: review the t18-container job in .github/workflows/ci.yml against DECISION_LOG 63 before the owner pushes.
+Project owner: push main and paste the job list and filtered log of the CI run, using the commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10.
 
 ## Blocked
 
