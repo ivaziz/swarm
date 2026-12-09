@@ -8,7 +8,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | done | F-20 closed (DECISION_LOG 57), M05 handed out |
-| ROLE2 Swarm module owner | working | M05 |
+| ROLE2 Swarm module owner | done | M05 handed back to ROLE1 for review (code/src/swarmsim/core/) |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | done | F-20: T-33 PASS at a6142ae |
