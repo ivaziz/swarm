@@ -11,7 +11,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE2 Swarm module owner | idle | M05 brief issued, starts after F-20 |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
-| ROLE5 Independent reviewer | blocked | F-20: T-33 PASS at 2b77660, CI jobs unread |
+| ROLE5 Independent reviewer | done | F-20: T-33 PASS at a6142ae, CI owner-reported 5/5 green |
 | ROLE6 Findings owner | idle | IF-7 (Minor) queued after F-15 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |

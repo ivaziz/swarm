@@ -48,6 +48,7 @@
 | 2026-12-09 | P2 (F-20) | Built the unit-tag interface `swarmsim.units` and the T-33 oracle `code/tests/unit/test_units.py` (69 cases); full suite 462 passed. | F-20 fixed in code; closes on the reviewer's T-33 re-run and green CI |
 | 2026-12-09 | P2 (F-20) | Recorded CL-14 (exponent model for unit tags) and raised IF-7 (truth test of `Quantity`). | CL-14 pending supervisor; IF-7 open, Minor (DECISION_LOG 55–56) |
 | 2026-12-09 | P2 (F-20) | Independent re-run of T-33 at `2b77660`: 69 passed, full suite 462 passed, 76 further spec checks passed, mutation figure 59 of 69 regenerated. | T-33 PASS; F-20 stays open until the five CI jobs are read |
+| 2026-12-09 | P2 (F-20) | Independent re-run of T-33 at `a6142ae` (no `code/` change since `2b77660`): 69 passed, full suite 462 passed. CI on `a6142ae` owner-reported green on all five jobs; dev ran on `macos-15-intel` (x86_64), not arm64. | T-33 PASS; F-20 close conditions met, closure left to the Orchestrator |
 
 ## Verification Method for References
 
