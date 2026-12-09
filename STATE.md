@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-09 15:55 by FINDINGS OWNER   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 38d3b38
+Updated: 2026-12-09 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 6ab03e3
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | done | P2 ownership table and briefs, implementation/P2_BRIEFS.md |
+| ROLE1 Orchestrator | done | CL-14 and IF-7 recorded, main pushed for the F-20 CI run |
 | ROLE2 Swarm module owner | idle | M05 brief issued, starts after F-20 |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | idle | F-20 re-run of T-33 due |
-| ROLE6 Findings owner | done | F-20 fixed in code, code/src/swarmsim/units.py |
+| ROLE6 Findings owner | idle | IF-7 (Minor) queued after F-15 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -26,11 +26,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 ## Last completed handoff
 
-From: ROLE6_FINDINGS_OWNER   To: ROLE5_INDEPENDENT_REVIEWER   Artifact: code/tests/unit/test_units.py (T-33), docs/qa/FINDINGS_REGISTER.md row F-20   Date: 2026-12-09
+From: ROLE1_ORCHESTRATOR   To: ROLE5_INDEPENDENT_REVIEWER   Artifact: F-20 at 6ab03e3, pushed to origin/main for CI   Date: 2026-12-09
 
 ## Next action
 
-ROLE5_INDEPENDENT_REVIEWER: re-run T-33 (code/tests/unit/test_units.py) against swarmsim.units and give PASS or FAIL for F-20.
+ROLE5_INDEPENDENT_REVIEWER: re-run T-33 (code/tests/unit/test_units.py) against swarmsim.units, read the five CI jobs on the pushed HEAD, and give PASS or FAIL for F-20.
 
 ## Blocked
 

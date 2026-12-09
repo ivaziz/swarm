@@ -6,7 +6,7 @@ Triaged into three tiers, as required. IDs are referenced from the design files.
 
 | ID | Question | Context | Proposed resolution |
 |---|---|---|---|
-| T1-1 | Approve clarifications CL-1 … CL-13? | [DESIGN_DECISIONS §3](../DESIGN_DECISIONS.md) | Supervisor review |
+| T1-1 | Approve clarifications CL-1 … CL-14? | [DESIGN_DECISIONS §3](../DESIGN_DECISIONS.md) | Supervisor review |
 | T1-2 | Is the "minimal-viable realisation" strategy acceptable as the implementation baseline, with extensions optional? | Scope and feasibility | Supervisor review |
 | T1-3 | Task-priority ordering for R^col terms | HYBRID_REWARD_MODEL §9.1 | **Proposed resolution 2026-11-22 (CL-12):** ordering conf ≻ rej ≻ cov ≻ E ≻ t; weights by RW-5–RW-7; G-1 closed. Supervisor confirms or replaces the ordering. |
 | T1-4 | Target verification error rates α_err, β_err (requirements, not tuning) | MULTI_AGENT_VERIFICATION §12.1 | **Procedure fixed 2026-11-22 (CL-13):** values from MAV-9, given the supervisor's cost ratios C_FP/C_FN and c_obs/C_FN plus the P8 decoy budget. The values remain open until those inputs are given. |

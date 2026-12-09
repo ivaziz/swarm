@@ -12,7 +12,7 @@ Written by the Orchestrator on 2026-12-09 ([DECISION_LOG](../DECISION_LOG.md) en
 | 2 | F-15 (Critical), with IF-5: live BLAS/OpenMP pool evidence | P2 | ROLE6 Findings owner | Done when the M25 log header carries the live `threadpool_info()` report specified in ENVIRONMENT_PLAN §5.3, and a test shows that startup refuses a multi-threaded live pool before any numerical-library call. The reviewer re-runs T-18 on the reference container and gives PASS. Serves P2 exit and acceptance item 15 | waiting for row 1 |
 | 3 | M05 Independent Intelligence Core | P2 | ROLE2 Swarm module owner | Done when, verbatim from IMPLEMENTATION_ROADMAP Phase 2, "ξ_{i,0} hashes equal across robots except for the identity, pose and seed fields. Write-access audit passes.", the invariant property tests for (I1)–(I3) pass, control C0 shows D ≈ 0 with stub strategy logic, all five CI jobs are green and doccheck is 10 of 10. Uses the F-20 unit tags in every comparison it makes | waiting for row 1 |
 
-F-13 is not a P2 row (P4 close condition, DECISION_LOG 54). The other carried rows (F-14, F-16, F-17, F-19, F-21, IF-2, IF-3, IF-6, F-18, F-9, IF-1; IF-5 is inside row 2) are given a brief after rows 1 and 2 are closed. Order: rows 1 and 2 first. M05 starts after row 1, because it must use the unit tags rather than add them later.
+F-13 is not a P2 row (P4 close condition, DECISION_LOG 54). The other carried rows (F-14, F-16, F-17, F-19, F-21, IF-2, IF-3, IF-6, F-18, F-9, IF-1, and IF-7 raised in P2 (DECISION_LOG 56); IF-5 is inside row 2) are given a brief after rows 1 and 2 are closed. Order: rows 1 and 2 first. M05 starts after row 1, because it must use the unit tags rather than add them later.
 
 ## 2. Brief: F-20
 
