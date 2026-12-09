@@ -47,6 +47,7 @@
 | 2026-12-09 | P2 (planning) | Rescoped F-13 to P4 on the owner's decision; amended T-04 in the frozen design; removed F-13 from the P2 close conditions; moved the phase-close template to `reports/`. | F-13 is a P4 close condition (DECISION_LOG 54) |
 | 2026-12-09 | P2 (F-20) | Built the unit-tag interface `swarmsim.units` and the T-33 oracle `code/tests/unit/test_units.py` (69 cases); full suite 462 passed. | F-20 fixed in code; closes on the reviewer's T-33 re-run and green CI |
 | 2026-12-09 | P2 (F-20) | Recorded CL-14 (exponent model for unit tags) and raised IF-7 (truth test of `Quantity`). | CL-14 pending supervisor; IF-7 open, Minor (DECISION_LOG 55–56) |
+| 2026-12-09 | P2 (F-20) | Independent re-run of T-33 at `2b77660`: 69 passed, full suite 462 passed, 76 further spec checks passed, mutation figure 59 of 69 regenerated. | T-33 PASS; F-20 stays open until the five CI jobs are read |
 
 ## Verification Method for References
 
