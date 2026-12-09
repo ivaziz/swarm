@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-10 01:10 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 0947a67
+Updated: 2026-12-10 02:00 by ORCHESTRATOR   |   Phase: P2 complete; P3 not started
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 288195c
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | IF-8 closed (DECISION_LOG 65); F-15/IF-5 wait for the t18-container log |
+| ROLE1 Orchestrator | done | P2 COMPLETE with carried items (DECISION_LOG 68; reports/PHASE_P2_CLOSE_REPORT.md) |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
-| ROLE4 Simulation / infra owner | done | t18-container CPU gate now on sched_getaffinity (nproc honoured OMP_NUM_THREADS=1); awaits ROLE5 review |
-| ROLE5 Independent reviewer | done | F-15/IF-5 container verdict on run 48370350902 (§12): PASS, full definition of done met; R5-13, R5-14, R5-15 open (Low) |
-| ROLE6 Findings owner | idle | queued: R5-9 (§5.3 first bullet), R5-5, IF-7 |
+| ROLE4 Simulation / infra owner | idle | R5-14 (Low), and R5-13 after the owner's command |
+| ROLE5 Independent reviewer | done | F-15/IF-5 container verdict PASS (review §12) |
+| ROLE6 Findings owner | idle | register: mark F-15, IF-5, IF-8, R5-6, R5-8, R5-15 closed; then R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,25 +21,23 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the t18-container job and CI |
-| Infra | CI job t18-container at 0e2adaf, green on run 48370350902 (owner-reported); log not yet pasted | owner (log) | next owner paste |
+| - | none | - | - |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §11 (review of 0e2adaf)   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §12, commit 288195c   Date: 2026-12-10
 
 ## Next action
 
-Project owner: paste the job list and the filtered log of run 48370350902 (commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10.4 with the §11.3 filter), so ROLE5 can give the container verdict.
+ROLE6_FINDINGS_OWNER: mark F-15, IF-5, IF-8, R5-6, R5-8 and R5-15 closed in docs/qa/FINDINGS_REGISTER.md, citing DECISION_LOG 65–67.
 
 ## Blocked
 
 | What | Owner | Since | Unblocks when |
 |---|---|---|---|
-| F-15 container re-run of T-18: the sandbox denies the docker socket, and the owner's Docker Desktop gives nproc = 1 | ROLE4 | 2026-12-09 | moved into CI as job t18-container (DECISION_LOG 63); unblocks when that job runs green on a pushed commit |
-| D-8, freeze IMapProvider with the SLAM lane | ROLE1, agreed with ROLE3 | 2026-12-07 | the interface version is agreed and recorded. Needed before the P2 and P3 lanes split; P3 has zero slack |
-| F-20 CI evidence: `gh` cannot reach the GitHub API from the sandbox | project owner | 2026-12-09 | closed 2026-12-09: owner reported five of five green on a6142ae (DECISION_LOG 57). `gh` still fails TLS in the sandbox, so later CI reads also need the owner |
-| F-13 cannot close in P2: reward (M06) and discount (M09) are built in P4 | project owner | 2026-12-09 | closed 2026-12-09: rescoped to the P4 close conditions (DECISION_LOG 54) |
+| D-8, freeze IMapProvider with the SLAM lane | ROLE1, agreed with ROLE3 | 2026-12-07 | the interface version is agreed and recorded. Gates the P3 lane; P3 has zero slack |
+| CI reads: `gh` fails TLS in the sandbox | project owner | 2026-12-09 | every CI result needs an owner paste until the sandbox can reach api.github.com |
+| F-15 container re-run of T-18 | ROLE4 | 2026-12-09 | closed 2026-12-10: job t18-container green on run 48370350902 (DECISION_LOG 66) |
 
 ## Open decisions for the owner
 
@@ -47,8 +45,9 @@ Project owner: paste the job list and the filtered log of run 48370350902 (comma
 |---|---|---|
 | T1-3, reward ordering | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
-| IF-8 severity (fixed in code, ROLE5 PASS; register says not rated) | nothing | 2026-12-09 |
+| IF-8 severity (closed; register says not rated) | nothing | 2026-12-09 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
+| Which phase to plan next: P3 needs D-8 (SLAM sub-team), P4 needs T1-3 | P3, P4 | 2026-12-10 |
 
 ## Pointer
 
