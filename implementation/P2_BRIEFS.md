@@ -51,3 +51,5 @@ Files you may write: code/src/swarmsim/core/ (new package); code/tests/unit/test
 Hand back: code + the key tests from the module row + a change note
 Blocked by: F-20 (row 1). D-8 does not block M05; it blocks the P2/P3 lane split
 ```
+
+**Note from ROLE5 (2026-12-09), read before starting M05.** `sum()` over a list of tagged quantities raises `UnitError`, because its default start value is the dimensionless 0. Write every sum in M05 with an explicit zero of the summed unit: `sum(xs, start=Quantity(0, REWARD))` for rewards, and the matching unit otherwise (a `REWARD` start on a list of metres also raises). Checked on `2b77660`: the default `sum` raises, the `REWARD` start returns the sum, the mismatched start raises.
