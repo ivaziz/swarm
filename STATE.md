@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-09 19:45 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent dc84f04
+Updated: 2026-12-09 20:10 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 0844c11
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | M05 and IF-8: ROLE5 PASS, re-run 510 passed at dc84f04; CI pending |
-| ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued after M05 closes |
+| ROLE1 Orchestrator | done | M05 closed (DECISION_LOG 60); F-15 brief issued |
+| ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | done | M05 PASS except CI (OPEN, owner), IF-8 PASS at b24a439; R5-1..R5-4 to ROLE2 |
-| ROLE6 Findings owner | done | IF-8 fixed in code (F-20 marked closed in the register); next F-15 with IF-5, then IF-7 |
+| ROLE6 Findings owner | working | F-15 with IF-5 (P2_BRIEFS §4), then IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,7 +21,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| Swarm | M05 + IF-8 at dc84f04, ROLE5 PASS, CI pending | ROLE1 (verdict) | after CI |
+| Findings | F-15 (Critical) with IF-5 | ROLE6 | not set |
+| Findings | IF-8, ROLE5 PASS, waiting for CI on a commit containing b24a439 | ROLE1 (verdict) | next owner CI report |
 
 ## Last completed handoff
 
@@ -29,7 +30,7 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2
 
 ## Next action
 
-Project owner: push main and paste the five CI job results for the pushed HEAD, so ROLE1 can give the M05 verdict.
+ROLE6_FINDINGS_OWNER: fix F-15 with IF-5 to the brief in implementation/P2_BRIEFS.md §4 and hand back code, the T-18 tests, the mutation count and a change note.
 
 ## Blocked
 
