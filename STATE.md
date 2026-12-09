@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | done | D-8 second revision (b255c07, DECISION_LOG 81); next: R5-38 choice, M02 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | working | D-8 third review at b255c07 (DECISION_LOG 81); next: M22 |
-| ROLE6 Findings owner | working | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); next: R5-38..R5-41; queued R5-9, R5-5, IF-7 |
+| ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-38..R5-41 added (02d1e9b); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -23,7 +23,6 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|---|
 | gate | D-8 third review (row 1) | ROLE5 | on return |
 | C | CL-17 check against M22 | ROLE2 | on return |
-| findings | register R5-38..R5-41 | ROLE6 | on return |
 
 ## Last completed handoff
 
