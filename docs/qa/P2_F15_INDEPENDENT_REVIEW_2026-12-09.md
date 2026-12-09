@@ -476,3 +476,79 @@ gh run view "$id" --log | grep -E 'seed 1|seed 2|this runner|main job|nproc|sche
 ```
 
 **The owner may push now.** The expected lines are `nproc = 1`, `nproc --all = N`, `nproc without OMP vars = N` and `sched_getaffinity = N`, with N ≥ 2.
+
+## 12. Container verdict on CI run 48370350902 (2026-12-10)
+
+**Evidence reviewed:** the owner's paste of run 48370350902, filtered by the owner with `grep -E "nproc|affinity|threads|architecture|passed|PASSED|SKIPPED|seed 1|seed 2"`, together with the owner's statement that every job was green, including `t18-container`, in 6m6s. The job conclusion list was not printed. The reviewer cannot reach the GitHub API from the sandbox, so the log was not read first-hand. The lines quoted below are from the paste. Everything else was checked locally against the commit.
+
+**Verdict: PASS** on the container items of F-15 and IF-5 (DECISION_LOG 63). **F-15 and IF-5 meet their full definition of done** (P2_BRIEFS §4, amended by DECISION_LOG 63), on the same owner-reported basis for the job conclusions as DECISION_LOG 57, 60 and 65. Closing them is ROLE1's decision.
+
+### 12.1 What the run covers
+
+- Head SHA: the paste gives `0947a6746a539c81ea2b4e7492dd5ba566d95778`, and `git cat-file -t` gives `commit`. This replaces the assumption in DECISION_LOG 65.
+- Code under test: `git diff --stat cd6c7a1 0947a67 -- code/` prints nothing. The code in the run is the code verified in §8, byte for byte.
+- Workflow: `git show 0947a67:.github/workflows/ci.yml` is identical to HEAD (`cmp`: same). That is the `0e2adaf` version reviewed in §11. The paste's `nproc without OMP vars` line exists only in that version.
+- No step of `ci.yml` has `if:` or `continue-on-error` (`grep -nE "continue-on-error|^\s+if:"`: no match). A green job therefore means that every step ran and exited 0.
+
+### 12.2 Verdicts
+
+| Item | Verdict | Log lines relied on |
+|---|---|---|
+| CPUs available to the container (gate) | **PASS** | `sched_getaffinity = 2`, with `nproc = 1`, `nproc --all = 2` and `nproc without OMP vars = 2` |
+| Live pools non-empty, every `num_threads` 1 | **PASS** | `[{"user_api": "blas", "internal_api": "openblas", "num_threads": 1, "prefix": "libscipy_openblas", "filepath": "/usr/local/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-4b78795a.so", "version": "0.3.34.237.2", "threading_layer": "pthreads", "architecture": "Haswell"}]` |
+| T-18 file, no skip, real-pool test run | **PASS** | Eight `PASSED tests/unit/test_blas_pools.py::…` lines, including `PASSED tests/unit/test_blas_pools.py::test_refuses_a_real_multithreaded_live_pool`. The last line is `8 passed in 12.53s`, and there is no `SKIPPED` line. This is the §8.7 criterion (`8 passed`, no skip). The test reaches its asserts only if at least one live pool, loaded with the four variables unset, reports more than one thread (`test_blas_pools.py` lines 185 to 187). Otherwise it skips. So a real multi-threaded OpenBLAS pool was refused, the error named it exactly, and the start-up check was the only numerical call profiled |
+| Full suite in the container, no skip | **PASS** | `t18-container … 518 passed in 119.50s (0:01:59)`; `reference-platform (main) … 518 passed in 57.54s` |
+| Seed 1, `train` 0 digest equal across runners | **PASS** (see §12.3) | `main` printed `seed 1: digest 131524bd3c81fd53404fc804ba8f90dad1caa94cb75f40ff735807faf5ec8130`, then the same value for `seed 1 again:`, then `seed 2: digest e31a1ec0738995bcda04d93d2d662c96f4fda4d412b34c8d2ad44d43c4ba3754`. `t18-container`'s own line is not in the paste |
+| CI green on all jobs (DECISION_LOG 62, 63) | **PASS, owner-reported** | Owner statement: every job green. The paste also shows `dev … 517 passed, 1 skipped` and `ros-floor … 257 passed, 7 skipped`. Neither job forbids skips. `doc` and `security` print no lines that the owner's filter matches |
+
+### 12.3 Are the two missing digest lines needed?
+
+No. The job's success is sufficient evidence that the two digests were equal, for three reasons:
+
+1. `main` writes `seed1=$a` to `GITHUB_OUTPUT` only after `test -n "$a" && test "$a" = "$b" && test "$a" != "$c"` succeeds (§10.1, R5-10). `$a` is the text printed after `seed 1: `, so the value passed to `t18-container` is `digest 131524bd…8130`.
+2. The last step of `t18-container` compares that value with its own `grep '^digest'` line. The reviewer ran the step under `bash --noprofile --norc -eo pipefail` with `docker` stubbed (a scratch `step.sh` outside the repository). It exits 0 only when the two values are equal and non-empty. Equal values gave `exit=0`. Each of the following gave `exit=1`: different values; an empty main value; both values empty; no `digest` line in the run's output; a failing `docker run`; and a main value with a `seed 1: ` prefix.
+3. That step is last, with no `if:` and no `continue-on-error`, so a green job means that it ran and exited 0.
+
+So the `t18-container` digest was `digest 131524bd3c81fd53404fc804ba8f90dad1caa94cb75f40ff735807faf5ec8130`. What remains is a dependence on the owner's statement that the job was green. The verdict does not need the two lines, but they would make the record first-hand. The owner can paste them at any time with `gh run view 48370350902 --log | grep -E 'this runner|main job'`.
+
+### 12.4 R5-6 across CPU classes
+
+This is now direct cross-CPU evidence. The same library file (`numpy.libs/libscipy_openblas64_-4b78795a.so`, version `0.3.34.237.2`) chose `"architecture": "SkylakeX"` on the `main` runner and `"architecture": "Haswell"` on the `t18-container` runner. The fail-closed digest gate (§12.3) held between them. Before CL-15, the header stored `architecture`, so these two runs would have given different digests (§8.3 shows this with `OPENBLAS_CORETYPE`). The equal digest shows two things. First, the projected header removes that dependence on real hardware. Second, for seed 1, `train` 0, the two OpenBLAS kernel classes produced identical records. **[ESTABLISHED by this run, one pair]**
+
+The evidence has limits: one seed, one episode and one pair of CPU classes. It does not show that every kernel pair rounds identically. §9.6 still applies: a future digest difference across CPU models would be a §5.4 finding, not proof that R5-6 had returned. R5-6 stays "fixed and verified", and this run adds the CI evidence.
+
+### 12.5 R5-15
+
+The cause in DECISION_LOG 64 is **confirmed** by a direct difference. The image, the runner and the CI step were the same for all four lines. With the image's variables, `nproc = 1`. Without the OMP variables, `nproc without OMP vars = 2`. The other two counts are also 2: `nproc --all = 2` and `sched_getaffinity = 2`. Only `OMP_NUM_THREADS` and `OMP_THREAD_LIMIT` were removed, and the image sets only `OMP_NUM_THREADS` (§11.1). The result also settles the manual's "minimum" wording in practice: with `OMP_NUM_THREADS=1`, GNU `nproc` returned 1 for a process with 2 CPUs.
+
+**[HYPOTHESIS]**, still open: OpenBLAS sizes its pool from the affinity mask. The real-pool test passed, so at least one pool started above one thread when affinity was 2. On this runner, however, affinity equals the online CPU count (`nproc --all = 2`), so the run cannot tell the two sources apart. The paste does not show the busy pool's thread count either.
+
+**What the Orchestrator should record** in a new DECISION_LOG entry (entry 64 is not edited):
+
+- (a) The cause of `nproc = 1` is `OMP_NUM_THREADS=1` in the image. The evidence is the four lines above from run 48370350902.
+- (b) The statement "which is what OpenBLAS sizes its pool from" is downgraded to **[HYPOTHESIS]**. This run is consistent with it but cannot tell it apart from the alternative.
+- (c) The gate's validity does not depend on (b), because the T-18 no-skip gate decides (§11.1).
+
+R5-15 closes when that entry exists.
+
+### 12.6 R5-13
+
+**Open, Low. It cannot be decided from this log.** Two steps list the pools: `main`'s "Record the platform" and `t18-container`'s "Live pools". Both import `numpy, scipy` without `scipy.linalg`, and both show the same single pool, NumPy's `numpy.libs/libscipy_openblas64_-4b78795a.so`. Neither step loads a SciPy extension that links BLAS. So one entry is what both cases would produce: a library shared with NumPy, or a separate OpenBLAS in `scipy.libs`.
+
+The run header (`environment.blas_pools`) would show the answer, because a run imports `scipy.stats`, but the job does not print the header. The smallest check needs neither CI nor more than one CPU, so the owner's Docker Desktop is enough:
+
+```
+docker run --rm --platform linux/amd64 swarm-ref python -c "import json, numpy, scipy.linalg, threadpoolctl; print(json.dumps(threadpoolctl.threadpool_info()))"
+```
+
+If the output has two `openblas` entries, ROLE4 changes the step's import to `scipy.linalg`. If it has one, R5-13 closes. This does not affect the T-18 verdict, because the real-pool test and the run's own check see every pool a run loads.
+
+### 12.7 R5-14
+
+**Open, Low, unchanged.** At HEAD, `ci.yml` line 91 still reads `::error::nproc $n < 2`. The gate passed in this run, so the message was not printed. The finding is cosmetic.
+
+### 12.8 Other observations
+
+The `dev` job (macOS Intel) reports `517 passed, 1 skipped`. The reviewer did not check which test skipped, because `dev` allows skips and is not part of the T-18 evidence. This is not a finding.
+
+**Can F-15 and IF-5 close?** Yes. Every item of the definition of done now has a PASS: the items outside the container (§1, §8) and the container items (§12.2). CI is green on every job, as reported by the owner. The following findings are still open and do not block: R5-5 (Minor, ROLE6), R5-7 (Low), R5-9 (Low, ROLE6), R5-13 (Low: an owner command, then ROLE4), R5-14 (Low, ROLE4) and R5-15 (Low, ROLE1). R5-6 and R5-8 are verified and wait only for ROLE1 to close them.
