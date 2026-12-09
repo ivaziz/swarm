@@ -443,3 +443,36 @@ gh run view "$id" --log | grep -E 'seed 1|seed 2|this runner|main job|nproc =|nu
 ```
 
 Paste the output of the last two commands. The pair is evidence only if every job, including `doc`, `security`, `dev` and `ros-floor`, is `success`.
+
+## 11. Review of the CPU gate change at `0e2adaf` (2026-12-09)
+
+**Commit reviewed:** `0e2adaf` (ROLE4), the CPU gate of the CI job `t18-container`, against the diagnosis in DECISION_LOG 64. Docker cannot be reached from the sandbox (`docker info`: `permission denied while trying to connect to the docker API`), so nothing here ran inside the image. The project guard refuses any command that names a remote `.c` URL, so the gnulib and OpenBLAS C sources were not read. Primary sources reached: the GNU coreutils 9.12 manual, section "nproc invocation", the coreutils `NEWS` file, and the OpenBLAS documentation (`docs/faq.md`, `docs/runtime_variables.md`, `README.md`, branch `develop`).
+
+**Verdict: (a) diagnosis PASS, (b) gate PASS.** Two Low findings, R5-14 and R5-15. Neither blocks the push.
+
+### 11.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| (a) Diagnosis | **PASS**, to be confirmed by the next run's diagnostic lines | The manual says: "If the OMP_NUM_THREADS or OMP_THREAD_LIMIT environment variables are set, then they will determine the minimum and maximum returned value respectively." For `--all` it says: "The OMP_NUM_THREADS or OMP_THREAD_LIMIT environment variables, or cgroup CPU quotas, are not honored in this case." `code/Dockerfile` sets `OMP_NUM_THREADS=1` and nothing else that `nproc` reads. Read literally, "minimum" does not explain an output of 1. The output of 1 follows only if `nproc` returns `OMP_NUM_THREADS` itself when the variable is set. This reviewer believes that is how gnulib's `num_processors` behaves, but did not read that source in this session (R5-15). The diagnosis is still the only explanation consistent with the evidence: the same 1 appeared on a GitHub runner, under emulation, on native arm64 and with `--cpus=4`, and only the image is common to all four. The step now prints `nproc without OMP vars`, which settles the point. If that line also shows 1, the diagnosis is wrong |
+| (a) Other sources of 1 | None found | `NEWS` for coreutils 9.8 says "nproc now honors any cgroup v2 configured CPU quotas". The job passes no `--cpus` and no cpuset to `docker run`, so no quota or affinity mask is set. Which coreutils version the image ships was not checked (no Docker). `PYTHON_CPU_COUNT` is not set by the image and does not affect `os.sched_getaffinity` |
+| (b) Gate | **PASS** | `len(os.sched_getaffinity(0))` is the CPU set the container process may run on. The OpenBLAS documentation says only that at runtime OpenBLAS "will scale down the maximum number of threads it uses to match the number of cores physically available". It does not say whether that count comes from the affinity mask, and it says nothing about cgroup quotas. **Not verified at source.** This does not affect validity, because the gate cannot make the job pass wrongly. If affinity ≥ 2 but OpenBLAS starts with one thread (a quota, for example), the real-pool test skips, and the T-18 step fails on the skip and on the missing `PASSED …::test_refuses_a_real_multithreaded_live_pool` line (§10.1). The worst case is a false fail at the gate, which only happens if OpenBLAS counted more CPUs than the affinity mask allows. The gate is an early, readable precondition. The T-18 step is the decisive check |
+| Diagnostic line | **PASS** | `FROM python:3.14.10-slim@sha256:f57c…0a604` is the Debian-based official image (not `-alpine`). Coreutils `nproc` and GNU `env -u` are expected there, but this was not checked inside the image. The step was run under `bash --noprofile --norc -eo pipefail -c` with `docker` stubbed. Affinity 4 with diagnostics working: exit 0. Affinity 4 with `nproc` and `env` missing (`sh: nproc: command not found`, empty values): exit 0, so a missing tool cannot fail the step. Affinity 1: exit 1 with `::error::`. Python failing: exit 1. Affinity `abc` or empty: exit 1 (`test: integer expression expected`, then `::error::`). The `sh -c` exit status is that of its last `echo`, so it is 0. The only way the diagnostic line fails the step is if `docker run` itself fails (stub exit 125), and then the gate's own `docker run` would fail too. Nothing masks or replaces the gate |
+| Whole file | **PASS** | `git diff 80d6616 HEAD -- .github` holds only this one hunk: the step name, the comment, the diagnostic line, the `sched_getaffinity` command and its `echo`. Ruby Psych parses `ci.yml`, and all 19 `run:` blocks pass `bash -n` |
+
+### 11.2 Findings
+
+| ID | Severity | Owner | Finding | Fix the owner can start from |
+|---|---|---|---|---|
+| R5-14 | Low | ROLE4 | The gate's `::error::nproc $n < 2` still says `nproc`, but `$n` is now the `sched_getaffinity` count. A failing log would point the reader back at the measure this commit removed | Change the message to `::error::sched_getaffinity $n < 2: no multi-threaded pool to refuse`. Does not block the push |
+| R5-15 | Low | ROLE1 | DECISION_LOG 64 makes two claims that the cited sources do not carry. First, the quoted manual sentence says `OMP_NUM_THREADS` sets the *minimum*, which does not by itself yield 1. Second, "which is what OpenBLAS sizes its pool from" is not supported by the OpenBLAS documentation, and the source was not read | After the next run, cite its `nproc without OMP vars` line as the evidence for the cause, in a new entry (entry 64 is not edited). Tag the OpenBLAS sizing as **[HYPOTHESIS]** unless someone reads `driver/others` of the OpenBLAS version the wheels bundle |
+
+### 11.3 Commands for the owner (replaces the last grep in §10.4)
+
+The §10.4 filter would miss the new lines. Use:
+
+```
+gh run view "$id" --log | grep -E 'seed 1|seed 2|this runner|main job|nproc|sched_getaffinity|num_threads|architecture|passed|PASSED|SKIPPED|::error'
+```
+
+**The owner may push now.** The expected lines are `nproc = 1`, `nproc --all = N`, `nproc without OMP vars = N` and `sched_getaffinity = N`, with N ≥ 2.

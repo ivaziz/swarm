@@ -1,7 +1,7 @@
 # STATE
 
-Updated: 2026-12-10 00:20 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ed19d1d
+Updated: 2026-12-10 00:45 by INDEPENDENT REVIEWER   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent f9fb211
 
 ## Seats
 
@@ -11,7 +11,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | done | t18-container CPU gate now on sched_getaffinity (nproc honoured OMP_NUM_THREADS=1); awaits ROLE5 review |
-| ROLE5 Independent reviewer | done | t18-container re-review at 80d6616: R5-10, R5-11, R5-12 PASS; R5-13 (Low) raised; job valid evidence once green; F-15/IF-5 container verdict due from the owner's pasted CI logs |
+| ROLE5 Independent reviewer | done | CPU gate review at 0e2adaf (§11): diagnosis PASS, gate PASS; R5-14 (Low, ROLE4), R5-15 (Low, ROLE1) raised; F-15/IF-5 container verdict due from the owner's pasted CI logs |
 | ROLE6 Findings owner | idle | queued: R5-9 (§5.3 first bullet), R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -27,11 +27,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10, commit ed19d1d   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §11 (review of 0e2adaf)   Date: 2026-12-10
 
 ## Next action
 
-Project owner: push main and paste the job list and filtered log of the CI run, using the commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10.
+Project owner: push main and paste the job list and filtered log of the CI run, using the commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §10.4, with the log filter of §11.3.
 
 ## Blocked
 
