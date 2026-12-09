@@ -1,18 +1,18 @@
 # STATE
 
 Updated: 2026-12-10 10:00 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 4e6b67e
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent a767baa
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | working | M22 CBBA (P3_BRIEFS §4); R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | done | M22 at a767baa, held (DECISION_LOG 75); aligns to revised §1; R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | working | D-8 revision for R5-16..R5-30 (DECISION_LOG 73); then M02, E66 |
 | ROLE4 Simulation / infra owner | working | ISimulator 1.1 (4e6b67e): P1 field-set test fix (DECISION_LOG 74); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | done | D-8 review FAIL (6e16fa4); next: re-review D-8, review ISimulator 1.1 |
-| ROLE6 Findings owner | working | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); next: register rows R5-16..R5-30; queued R5-9, R5-5, IF-7 |
+| ROLE6 Findings owner | working | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); next: three M22 findings; queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -23,12 +23,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|---|
 | A | ISimulator 1.1 test fix (row 1a) | ROLE4 | on return |
 | gate | D-8 revision (row 1) | ROLE3 | on return; then ROLE5 re-review |
-| findings | register R5-16..R5-30 | ROLE6 | on return |
-| C | M22 CBBA (row 6) | ROLE2 | on return |
+| findings | register: ROLE2 M22 findings (DECISION_LOG 75) | ROLE6 | on return |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md, commit 6e16fa4 (FAIL)   Date: 2026-12-10
+From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M22, commit a767baa (held)   Date: 2026-12-10
 
 ## Next action
 

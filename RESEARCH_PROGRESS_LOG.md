@@ -71,6 +71,7 @@
 | 2026-12-10 | P3 start | The orchestrator pushed the P2 commits and recorded the owner decisions (DECISION_LOG 69): P3 is next, and D-8 is internal under ROLE3. It wrote the P3 ownership table and the D-8 brief (70; implementation/P3_BRIEFS.md) and prepared the T1-3 options for the owner (reports/T1_3_OWNER_OPTIONS.md; RW-6 shares recomputed and checked against §9.1). |
 | 2026-12-10 | P3 D-8 | ROLE6 closed six findings in the register (`7589409`). ROLE3 froze IMapProvider 1.0 (`2d60874`). The orchestrator recorded it with ISimulator 1.0 (DECISION_LOG 71) and recorded CL-16, which places the emulator's measurement generator on the simulator side (72). It also recorded E66 and Q-SL1 to Q-SL3, and wrote the briefs for ISimulator 1.1 (ROLE4) and M22 (ROLE2). |
 | 2026-12-10 | P3 D-8 review | ROLE5 reviewed the IMapProvider 1.0 freeze independently and gave FAIL (`6e16fa4`; R5-16 to R5-30, five Major). The orchestrator reopened D-8 (DECISION_LOG 73), decided R5-20 as a read rule with an audit, and sent the revision to ROLE3 and the register rows to ROLE6. |
+| 2026-12-10 | P3 M22 | ROLE2 built M22, CBBA with L_b = 1 (`a767baa`). The orchestrator re-ran its 8 tests, which pass, and holds the module open until the D-8 revision fixes frontier-id sharing and the risk input, and until ROLE5 has reviewed it (DECISION_LOG 75). |
 
 ## Verification Method for References
 
