@@ -1,7 +1,7 @@
 # STATE
 
-Updated: 2026-12-09 22:50 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 990f34d
+Updated: 2026-12-09 23:30 by SIMULATION / INFRA OWNER   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent c04ea83
 
 ## Seats
 
@@ -10,7 +10,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE1 Orchestrator | done | DECISION_LOG 63 (T-18 container run moves to CI); t18-container job briefed to ROLE4 |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
-| ROLE4 Simulation / infra owner | working | CI job t18-container (DECISION_LOG 63) |
+| ROLE4 Simulation / infra owner | done | CI job t18-container written in ci.yml (DECISION_LOG 63), awaiting ROLE5 review |
 | ROLE5 Independent reviewer | done | CL-15 and R5-6 verified at cd6c7a1: R5-6, R5-8, CL-15 PASS; F-15 with IF-5 PASS except T-18 container re-run and CI (OPEN, owner); R5-9 (Low) raised |
 | ROLE6 Findings owner | idle | queued: R5-9 (§5.3 first bullet), R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -22,16 +22,16 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the t18-container job and CI |
-| Infra | CI job t18-container | ROLE4, then ROLE5 review | not set |
+| Infra | CI job t18-container | ROLE5 review | not set |
 | Findings | IF-8, ROLE5 PASS, waiting for CI on a commit containing b24a439 | ROLE1 (verdict) | next owner CI report |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §8, commit 8b4e0ad   Date: 2026-12-09
+From: ROLE4_SIMULATION_INFRA_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: .github/workflows/ci.yml job t18-container   Date: 2026-12-09
 
 ## Next action
 
-ROLE4_SIMULATION_INFRA_OWNER: add the CI job t18-container to .github/workflows/ci.yml per DECISION_LOG 63 and hand back for ROLE5 review.
+ROLE5_INDEPENDENT_REVIEWER: review the t18-container job in .github/workflows/ci.yml against DECISION_LOG 63 before the owner pushes.
 
 ## Blocked
 

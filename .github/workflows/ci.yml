@@ -25,6 +25,8 @@ jobs:
   main:
     name: reference-platform (main)
     runs-on: ubuntu-latest
+    outputs:
+      seed1: ${{ steps.det.outputs.seed1 }}
     defaults:
       run:
         shell: bash  # GitHub runs this as bash -eo pipefail: any failing command, also inside a pipe, fails the step
@@ -54,17 +56,66 @@ jobs:
           esac
           grep -Eq '^[0-9]+ passed' <<< "$last" || { echo "::error::unexpected pytest summary: $last"; exit 1; }
       - name: Determinism in the container (ENVIRONMENT_PLAN §5.4)
+        id: det
         run: |
           d() { docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run \
                   --config configs/engineering_v0.toml --seed "$1" --family train --index 0 | grep '^digest'; }
           a=$(d 1); b=$(d 1); c=$(d 2)
           echo "seed 1: $a"; echo "seed 1 again: $b"; echo "seed 2: $c"
           test -n "$a" && test "$a" = "$b" && test "$a" != "$c"
+          echo "seed1=$a" >> "$GITHUB_OUTPUT"
       - name: Record the platform (environment spec, ENVIRONMENT_PLAN §4 step 6)
         run: |
           grep '^FROM' code/Dockerfile
           docker image inspect swarm-ref --format 'built image id {{.Id}}'
           docker run --rm --platform linux/amd64 swarm-ref python -c "import sys, platform, numpy, scipy, threadpoolctl; print(sys.version); print(platform.platform()); print('numpy', numpy.__version__, 'scipy', scipy.__version__); print(threadpoolctl.threadpool_info())"
+  t18-container:
+    # DECISION_LOG 63: the F-15 review §8.7 commands in the reference container on a runner with >= 2 CPUs.
+    # The workflow env does not reach the container; the image sets the four thread variables itself, and the
+    # real-pool test of T-18 unsets them in its own subprocess, so its pools start at the runner's CPU count.
+    runs-on: ubuntu-latest
+    needs: main
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the reference container
+        run: docker build --platform linux/amd64 -t swarm-ref code
+      - name: nproc in the container (must be at least 2)
+        run: |
+          n=$(docker run --rm --platform linux/amd64 swarm-ref nproc)
+          echo "nproc = $n"
+          test "$n" -ge 2 || { echo "::error::nproc $n < 2: no multi-threaded pool to refuse"; exit 1; }
+      - name: Live pools (non-empty, every num_threads 1)
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -c "import json, sys, threadpoolctl; p = threadpoolctl.threadpool_info(); print(json.dumps(p)); sys.exit(0 if p and all(x.get('num_threads') == 1 for x in p) else 1)"
+      - name: T-18 file (no skips allowed)
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests/unit/test_blas_pools.py | tee t18.log
+          last=$(tail -n 1 t18.log)
+          case "$last" in
+            *skipped*|*xfailed*|*xpassed*|*deselected*|*error*|*failed*|*"no tests ran"*)
+              echo "::error::T-18 must run every test with none skipped: $last"; exit 1 ;;
+          esac
+          grep -Eq '^[0-9]+ passed' <<< "$last" || { echo "::error::unexpected pytest summary: $last"; exit 1; }
+      - name: Full test suite (no skips allowed)
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests | tee pytest.log
+          last=$(tail -n 1 pytest.log)
+          case "$last" in
+            *skipped*|*xfailed*|*xpassed*|*deselected*|*error*|*failed*|*"no tests ran"*)
+              echo "::error::the suite must run every test with none skipped: $last"; exit 1 ;;
+          esac
+          grep -Eq '^[0-9]+ passed' <<< "$last" || { echo "::error::unexpected pytest summary: $last"; exit 1; }
+      - name: Seed 1, train 0 digest equals the main job's (R5-6 across runners)
+        env:
+          MAIN_SEED1: ${{ needs.main.outputs.seed1 }}
+        run: |
+          docker run --rm --platform linux/amd64 swarm-ref python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0 | tee run.log
+          d=$(grep '^digest' run.log)
+          echo "this runner: $d"; echo "main job:    $MAIN_SEED1"
+          test -n "$d" && test "$d" = "$MAIN_SEED1" || { echo "::error::seed 1 digest differs from the main job"; exit 1; }
   dev:
     runs-on: macos-15-intel
     steps:
