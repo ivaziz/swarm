@@ -1,7 +1,7 @@
 # STATE
 
-Updated: 2026-12-09 18:40 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9ee9a94
+Updated: 2026-12-09 19:30 by INDEPENDENT REVIEWER   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent b24a439
 
 ## Seats
 
@@ -11,7 +11,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE2 Swarm module owner | done | M05 handed back at 9ee9a94 |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
-| ROLE5 Independent reviewer | done | F-20: T-33 PASS at a6142ae |
+| ROLE5 Independent reviewer | done | M05 PASS except CI (OPEN, owner), IF-8 PASS at b24a439; R5-1..R5-4 to ROLE2 |
 | ROLE6 Findings owner | done | IF-8 fixed in code (F-20 marked closed in the register); next F-15 with IF-5, then IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -25,7 +25,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 ## Last completed handoff
 
-From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M05, commit 9ee9a94   Date: 2026-12-09
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2_M05_INDEPENDENT_REVIEW_2026-12-09.md   Date: 2026-12-09
 
 ## Next action
 
