@@ -2,21 +2,56 @@
 
 > Language-neutral interface contracts (operations, inputs, outputs, pre/post-conditions). **Not code.** They define what each module promises, so that sub-teams can work in parallel.
 
-## 1. IMapProvider (SLAM sub-team ⇄ intelligence)
+## 1. IMapProvider 1.0 (SLAM sub-team ⇄ intelligence)
 
-Concept inherited from the predecessor's `ISLAMProvider` ([PREDECESSOR_ACO_ASSESSMENT](../research/PREDECESSOR_ACO_ASSESSMENT.md)), extended for C-SLAM uncertainty and anchoring.
+**Version 1.0, frozen 2026-12-10 by ROLE3 under DECISION_LOG 69 (D-8).** The [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) lists, each with its reason, every difference from the earlier unversioned table, from the M05 `StubMap` and from ISimulator 1.0. The concept comes from the predecessor's `ISLAMProvider` ([PREDECESSOR_ACO_ASSESSMENT](../research/PREDECESSOR_ACO_ASSESSMENT.md)), extended for C-SLAM uncertainty and anchoring ([COLLABORATIVE_SLAM](../mathematical_model/COLLABORATIVE_SLAM.md), D15) [APPROVED].
 
-| Operation | Input | Output | Post-condition |
-|---|---|---|---|
-| `get_pose()` | — (own robot only) | own pose (x, y, heading) in F_i, covariance 3×3, pose-node id | node id valid until graph compaction. Peers' poses come from HEARTBEAT and `get_transform` |
-| `get_transform(i, j)` | ids | T^{ij} ∈ SE(2), covariance, status ∈ {prior-only, refined} | — |
-| `get_fused_map()` | — | occupancy log-odds grid in F_W, map version, per-cell observation count | version monotone |
-| `get_submaps()` | — | per-robot log-odds submaps L_i^sub (each clamped to [L_min, L_max]) with versions | input to CS-2, which M03 evaluates with ω_{fi}^{map} from M11 [PROPOSED] |
-| `get_frontiers()` | — | list of (cluster id, centroid, size, map version) | ids deterministic from content |
-| `derive_position(anchor)` | (robot, node id, relative obs, cov) | p_W, covariance | consistent with the current graph (CS-3) |
-| `accessibility(a, b)` | two points | reachable ∈ {0,1}, path length, path risk | — |
-| `on_graph_update(callback)` | callback | — | called after loop closures with changed node ids |
-| `is_healthy()` | — | bool + diagnostics | — |
+### 1.1 Scope and common rules [PROPOSED]
+
+- **One provider per robot, no shared instance.** Robot i's provider is a read-only view of its own map state m_{i,t} ∈ ξ_i (SF-1). Only the operator 𝕌^map writes m_{i,t} and x_{i,t}, and it runs first in SF-3 (field ownership `OWNER` and order `SF3_ORDER` in the M05 core). No master and no server holds the map (hard rule 2).
+- **Read path.** The nine operations of §1.3 are pure functions of m_{i,t}. A caller evaluates them on its ξ_i snapshot, or on the map operator's output inside the same SF-3 pass. The same m_{i,t} and the same inputs give the same outputs. No operation makes a random draw.
+- **Write path.** The write path is not part of the read interface. 1.0 still fixes it, so that implementations stay interchangeable. It uses the M05 operator form: `init() → {m, x}` and `update(ξ_{i,t}, a_{i,t}, o_{i,t+1}, deliveries, earlier) → {m, x}`. Its inputs are the robot's own ISimulator `Observation`, the deliveries addressed to i on the map channel, and `MapGeometry` (shape, cell size). It never reads the ground-truth tap (metric isolation, E2).
+- **Frames.** F_i is robot i's odometry frame. F_W is the world frame anchored by the known deployment area (COLLABORATIVE_SLAM §3). T^{ij} maps F_j to F_i ([NOTATION](../mathematical_model/NOTATION.md)).
+- **Initialisation.** `init()` returns an empty map state with v = 0. It takes no arguments, so ξ_{i,0} cannot depend on the robot (II-1). The first `update` takes the prior mean of T^{Wi} from ξ_{i,0}'s x, the start-pose estimate of the ISimulator `reset` step result, with covariance Σ_{Wi}^0. From then on, 𝕌^map writes the `get_pose` result to x.
+- **Map version v.** v is a count. It is 0 after `init()`. It increases by exactly 1 at each `update` that changes a submap, the pose graph or a transform, and stays the same otherwise. Every output that depends on the map carries the v it was computed from.
+- **Unit tags (F-20, `code/src/swarmsim/units.py`).**
+  - Positions and lengths are `METRES`.
+  - Headings and rotations are `DIMENSIONLESS`, in radians. `units.py` has no angle base, and the M05 `pose_of` tags heading the same way.
+  - Log-odds are `NATS` (INTEGRATED_MODEL: "Log-odds and LLRs are dimensionless (nats)").
+  - Versions, cell counts and observation counts are `COUNT`. Step indices are `STEP`.
+  - Weights, fractions and path risk are `DIMENSIONLESS`.
+  - Identifiers (robot ids, node ids, frontier ids) are labels, not quantities, and carry no tag.
+- **Covariances with mixed units.** A `Quantity` has exactly one unit, so every covariance over (x, y, θ) is returned as three tagged blocks: Σ_pp (2×2, `METRES**2`), Σ_pθ (2×1, `METRES`) and Σ_θθ (1×1, `DIMENSIONLESS`). Together the three blocks form a symmetric positive semi-definite 3×3 matrix. A position-only covariance is Σ_pp alone.
+- **Common pre-condition P0.** At least one `update` of robot i's 𝕌^map has run. A call before that raises an error. It never returns a default. Before the first update, a caller has only the start-pose estimate in x.
+- **Pose nodes.** M02 creates pose-graph nodes under a keyframe rule. The keyframe spacing is an M02 parameter: calibrate it as the largest spacing that leaves M-MAPC unchanged on nominal pilot runs. The 1.0 emulator never compacts the graph, so a node id, once issued, stays valid for the whole episode. An implementation that compacts needs a new version under §10, and that version must state how anchors are re-anchored.
+
+### 1.2 Fusion weights in 1.0 [PROPOSED]
+
+CS-2 uses ω_{fi}^{map}(c), which M11 supplies through TR-5. M11 is built in P5. Until then, IMapProvider 1.0 fuses with ω_{fi}^{map} ≡ 1 for every robot and every cell ([P3_BRIEFS](P3_BRIEFS.md) row 3). In P5 the TR-5 weights arrive as a defaulted input of `get_fused_map`. The default keeps the 1.0 behaviour, so under §10 that change is minor (1.1).
+
+### 1.3 Operations
+
+| Operation | Inputs | Outputs (unit tags) | Pre-conditions | Post-conditions |
+|---|---|---|---|---|
+| `get_pose()` | none (own robot only) | own pose in F_i: x, y (`METRES`) and θ (`DIMENSIONLESS`, wrapped to (−π, π]); covariance blocks Σ_pp, Σ_pθ, Σ_θθ; pose-node id (label); v (`COUNT`); step index k (`STEP`) | P0 | The pose is the pose-graph (CS-1) estimate of the newest own node, not the raw M04 `Observation.estimate`. The node id stays valid for the whole episode (§1.1). Peers' poses come from HEARTBEAT and `get_transform`. The robot's own world position is `derive_position` on the returned node with o_rel = 0 |
+| `get_transform(i, j)` | i = own robot id; j ∈ 𝒩 | T^{ij} ∈ SE(2): translation (`METRES`) and rotation (`DIMENSIONLESS`); covariance blocks over (t_x, t_y, φ); status ∈ {prior-only, refined}; v (`COUNT`) | P0; i is the calling robot; j ∈ 𝒩 | The status is refined if and only if at least one inter-robot loop closure links i's graph and j's graph, directly or through a third robot. Otherwise it is prior-only, and T^{ij} = T^{iW}·T^{Wj} from the Σ_{Wi}^0 priors. For j = i the result is the identity, with zero covariance and status refined. The covariance is the Σ_{T^{ij}} that TR-4 and the KR §3 spatial test consume |
+| `get_fused_map()` | none | log-odds grid L_W in F_W (`NATS`; shape and cell size from `MapGeometry`); per-cell observation count (`COUNT`); v (`COUNT`) | P0 | L_W is CS-2 over the submaps of every robot known to i, with ω^{map} ≡ 1 (§1.2). It is computed from submaps only, never from a peer's fused view. Every cell lies in [L_min, L_max]. A cell that was never observed equals L_0 and has count 0. v never decreases between calls |
+| `get_submaps()` | none | for each robot j known to i: L_j^sub as a grid in F_j (`NATS`, with its cell size and its origin in F_j in `METRES`); the submap version (`COUNT`); j (label) | P0 | Each L_j^sub is clamped to [L_min, L_max] in its own update (CS-2). A peer's submap is the latest copy delivered to i, and i never modifies it. These submaps are the inputs of CS-2 as M03 evaluates it |
+| `get_frontiers()` | none | list of (frontier id (label), centroid in F_W (`METRES`), size (`COUNT`, cells), v (`COUNT`)) | P0 | A frontier cell is a free cell of L_W next to an unobserved cell. A cluster is an 8-connected component of frontier cells. The id is a hash of the cluster's sorted cell indices, so the same cluster gets the same id on every robot and in every run. Clusters below the M03 minimum size are dropped. Calibrate that size as the largest value that does not lower M-COV on nominal pilot runs. The list is sorted by id |
+| `derive_position(anchors)` | a sequence of anchors, each (robot j (label), node id (label), o_rel = (dx, dy) in the node's frame (`METRES`), Σ_rel (2×2, `METRES**2`)) | one result per anchor, in input order: p_W (`METRES`), position covariance Σ_pp (`METRES**2`), status ∈ {ok, node-unknown}; v (`COUNT`) | P0; each node id was issued by robot j | Status ok: p_W = T^{Wj}(x_node) ⊕ o_rel, which is CS-3 evaluated on i's current graph at version v. The covariance is first-order propagation of the node, transform and o_rel covariances. Status node-unknown: i has not yet received j's node (for example during a disconnection), and no position is returned. After a loop closure, a call at the new v returns the moved position, with no reconciliation step |
+| `accessibility(a, b)` | a, b: points in F_W (`METRES`) | reachable ∈ {0, 1}; path length (`METRES`); path risk (`DIMENSIONLESS`, ≥ 0) with its components; v (`COUNT`) | P0 | The M23 planner (grid A* with risk cost) computes the result on L_W at version v, and the path is the one that planner would execute. reachable = 0 if a or b lies outside the grid or in an occupied cell, or if no path exists; length and risk are then absent. Path risk is the RL §3 sum along the path of three fractions, each in [0, 1]: unknown space, narrow passages and low communication. M23 defines and calibrates them. The caller applies the z^risk accessibility threshold; this operation does not |
+| `graph_updates(since)` | since: a map version (`COUNT`) | v (`COUNT`); the ids of nodes whose estimates changed in versions after `since` (labels); complete ∈ {true, false} | P0; since ≤ v | complete = true: the list covers every change after `since`, so re-deriving the anchors on those nodes is enough. complete = false: the change history after `since` is no longer kept, and the caller must re-derive every anchor. since = v gives an empty list with complete = true. This operation replaces the callback form `on_graph_update(callback)` (see the change note) |
+| `is_healthy()` | none | healthy (bool); diagnostics: step index of the last update (`STEP`), range-sensor state, result of the covariance check, steps since the last inter-robot loop closure for each peer (`STEP`), v (`COUNT`) | none: valid before P0, and returns healthy = false there | healthy = true if and only if P0 holds, the last update ingested the current step, the range sensor is usable, and every exposed covariance is finite and positive semi-definite. healthy = false raises the M24 health flag |
+
+### 1.4 Parameters behind the interface (no value fixed here)
+
+| Parameter | Owner | Calibration or estimation method |
+|---|---|---|
+| L_min, L_max | M03 | COLLABORATIVE_SLAM §5: the tightest bounds that keep the occupancy error of static cells at the unclamped level, on simulated runs with moved obstacles |
+| L_0 | M03 | The log-odds of the occupied-cell fraction of maps generated from training seeds of the scenario family. Never estimated from the evaluation map |
+| Σ_{Wi}^0 | M02 | The spread of the initial M04 estimate: σ_xy^M04 and σ_θ^M04 of the scenario configuration |
+| Odometry drift; loop-closure range and noise | M02, on the simulator side (proposed CL-16 in the change note) | Given in the change note |
+| Keyframe spacing; minimum frontier size; risk-component thresholds | M02, M03, M23 | §1.1, §1.3 and the M23 brief |
 
 ## 2. IKnowledgeStore (M16)
 
@@ -102,3 +137,15 @@ Concept inherited from the predecessor's `ISLAMProvider` ([PREDECESSOR_ACO_ASSES
 ## 10. Versioning of Interfaces
 
 Each interface carries a semantic version. Breaking changes require a decision-log entry and agreement by both sub-teams.
+
+| Interface | Version | Where it is stated | Code constant | Recorded |
+|---|---|---|---|---|
+| IMapProvider | 1.0 | §1 and the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) | `IMAPPROVIDER_VERSION = "1.0"`, which the M02 implementation exposes | The orchestrator records it in DECISION_LOG once it accepts the D-8 hand-back (DECISION_LOG 69) |
+| ISimulator | 1.0 | §9 | `ISIMULATOR_VERSION = "1.0"` in `code/src/swarmsim/simulator.py` | In code since P1. The orchestrator records it in DECISION_LOG together with IMapProvider 1.0 |
+
+**Rule for a change [PROPOSED].** A version is MAJOR.MINOR.
+
+- **Breaking change (new MAJOR):** removing or renaming an operation; changing the type, frame or unit tag of an input or output; strengthening a pre-condition; or weakening a post-condition. It needs a DECISION_LOG entry, the agreement of the owning role and of every consuming role (the "both sub-teams" above), and a change note that lists each difference with its reason.
+- **Additive change (new MINOR):** a new operation, a new output field, or a new input with a default that keeps the previous behaviour. It needs a DECISION_LOG entry and a change note.
+- **Not a version change:** a parameter value set by its stated calibration method (§1.4). It goes in the experiment or calibration record.
+- **Code constant:** each implementation exposes its version as a code constant, and a test checks that the constant equals the version in this table.
