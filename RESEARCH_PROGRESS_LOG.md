@@ -76,6 +76,7 @@
 | 2026-12-10 | P3 D-8 revision | ROLE3 revised IMapProvider 1.0 for R5-16 to R5-30 and proposed CL-17, centroid matching of frontier tasks (`9a27de4`). The orchestrator holds both until the ROLE5 re-review, and sent the R5-27 simulator changes to ROLE4 in parallel (DECISION_LOG 77). |
 | 2026-12-10 | P3 ISimulator 1.1 closures | ROLE4 added the keyframe gate and one closure draw per robot pair, with the inverse delivered to the higher id (`0ced686`). The orchestrator re-ran the suite: 538 passed, 1 skipped. The new `cov_xy_theta` field is flagged for ROLE5 (DECISION_LOG 78). |
 | 2026-12-10 | P3 D-8 re-review | ROLE5 re-reviewed the D-8 revision and gave FAIL (`8baf4f8`). 11 of 15 findings are fixed. The new findings are R5-31 to R5-37: two Major (a stale `get_pose` between keyframes, and an incomplete CL-17). The orchestrator sent the second revision to ROLE3, the ISimulator 1.1 review to ROLE5 and the register rows to ROLE6 (DECISION_LOG 79). |
+| 2026-12-10 | P3 ISimulator 1.1 review | ROLE5 reviewed ISimulator 1.1 independently and gave PASS (`5a68415`). The digest was recomputed independently, and three mutations were caught. R5-38 (Minor, dt dependence of drift) and R5-39 to R5-41 (Low) are open. Recording waits for D-8 (DECISION_LOG 80). |
 
 ## Verification Method for References
 

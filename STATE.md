@@ -11,7 +11,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE2 Swarm module owner | idle | M22 at a767baa, held (DECISION_LOG 75); aligns to revised §1; R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | working | D-8 second revision: R5-31..R5-37, CL-17 (DECISION_LOG 79) |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
-| ROLE5 Independent reviewer | working | ISimulator 1.1 review at 0ced686 (DECISION_LOG 79 d); next: D-8 third pass, M22 |
+| ROLE5 Independent reviewer | done | ISimulator 1.1 PASS (5a68415, DECISION_LOG 80); next: D-8 third pass, M22 |
 | ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-31..R5-37 added (777b42e); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -22,11 +22,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | gate | D-8 second revision (row 1) | ROLE3 | on return; ROLE2 checks CL-17, then ROLE5 |
-| review | ISimulator 1.1 (row 1a) | ROLE5 | on return |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: D-8 re-review, commit 8baf4f8 (FAIL)   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: ISimulator 1.1 review, commit 5a68415 (PASS)   Date: 2026-12-10
 
 ## Next action
 
