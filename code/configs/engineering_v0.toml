@@ -365,6 +365,16 @@ value = 0.01
 source = "P"
 procedure = "ENG-0"
 
+# Keyframe spacing s_kf in steps (SOFTWARE_INTERFACES §1.1, pose nodes and closure rules; R5-27). Read by the
+# simulator's loop-closure generator and by the M02 estimator. Engineering placeholder (ENG-0), NOT a measured
+# value. Calibration method (§1.4): the largest spacing that leaves M-MAPC unchanged, within its seed-to-seed spread,
+# on nominal pilot runs. Start value chosen only so that a robot at v_max moves at most v_max · s_kf · dt = 5 m
+# between keyframes, below the range-sensor r_max of 8 m, so consecutive keyframe scans still overlap.
+[scenario.slam.s_kf]
+value = 10
+source = "P"
+procedure = "ENG-0"
+
 [scenario.calibration.prior_real]
 value = 0.5
 source = "R"

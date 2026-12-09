@@ -9,8 +9,8 @@ The physical map contains the placed vehicles as occupied cells (DECISION_LOG 25
 
 ISimulator 1.1 (CL-16, DECISION_LOG 72) adds the measurement generator of the C-SLAM emulator
 (COLLABORATIVE_SLAM §9): ``Observation.odometry`` (robot-frame increment from step k − 1 to k, true increment plus
-drift noise, stream ``odometry_drift``) and ``Observation.loop_closures`` (stream ``loop_closure``). Each robot
-receives only its own measurements. Nothing is added to the ground-truth tap.
+drift noise, stream ``odometry_drift``) and ``Observation.loop_closures`` (stream ``loop_closure``; keyframe steps
+only, one draw per robot pair, R5-27). Each robot receives only its own measurements. Nothing is added to the ground-truth tap.
 
 Order inside one step from t to t + dt: (1) fault states at t; (2) transmit the messages sent at t;
 (3) move every robot in id order; (4) t ← (k + 1)·dt; (5) fault states, odometry, graph E_t, loop closures, sense;
@@ -48,6 +48,7 @@ SLAM_ENTRIES = {
     "scenario.slam.odom_drift_theta": ">=0",   # σ of Δθ per radian turned
     "scenario.slam.lc_sigma_xy": ">=0",        # σ of a loop-closure translation component, metres
     "scenario.slam.lc_sigma_theta": ">=0",     # σ of a loop-closure heading, radians
+    "scenario.slam.s_kf": "int>=1",            # keyframe spacing in steps; closures only at k ≡ 0 (mod s_kf)
 }
 
 REQUIRED_ENTRIES = merge_required(
@@ -109,13 +110,42 @@ class MapGeometry:
 
 @dataclass(frozen=True)
 class RelativePose:
-    """A noisy SE(2) measurement in the measuring robot's frame, with its covariance blocks (diagonal model):
-    ``cov_xy`` is the 2×2 translation block in METRES², ``cov_theta`` the heading variance (radians², DIMENSIONLESS)."""
+    """A noisy SE(2) measurement in the measuring robot's frame, with its covariance blocks (SOFTWARE_INTERFACES §1.1):
+    ``cov_xy`` is the 2×2 translation block in METRES², ``cov_theta`` the heading variance (radians², DIMENSIONLESS),
+    ``cov_xy_theta`` the 2×1 translation-heading block in METRES. Drawn measurements are diagonal (cross block zero);
+    the inverse delivered to the higher robot id carries the full first-order propagated covariance."""
     dx: Quantity
     dy: Quantity
     dtheta: Quantity
     cov_xy: Quantity
     cov_theta: Quantity
+    cov_xy_theta: Quantity
+
+
+def invert(p: RelativePose) -> RelativePose:
+    """Inverse SE(2) measurement: given z = (x, y, θ), the pose of j in i's frame, return z' = (x', y', θ'), the pose
+    of i in j's frame, with c = cos θ, s = sin θ:
+        x' = −c·x − s·y,   y' = s·x − c·y,   θ' = −θ (wrapped).
+    First-order covariance propagation: Σ' = J Σ Jᵀ, with Σ the 3×3 matrix assembled from the blocks and
+        J = ∂(x', y', θ')/∂(x, y, θ) = [[−c, −s,  y'],
+                                        [ s, −c, −x'],
+                                        [ 0,  0,  −1]].
+    The result is returned in the same three blocks (cov_xy, cov_theta, cov_xy_theta)."""
+    x, y, th = p.dx.value, p.dy.value, p.dtheta.value
+    c, s = math.cos(th), math.sin(th)
+    xi, yi = -c * x - s * y, s * x - c * y
+    sig = np.zeros((3, 3))
+    sig[:2, :2], sig[:2, 2:], sig[2, 2] = p.cov_xy.value, p.cov_xy_theta.value, p.cov_theta.value
+    sig[2:, :2] = sig[:2, 2:].T
+    jac = np.array([[-c, -s, yi], [s, -c, -xi], [0.0, 0.0, -1.0]])
+    out = jac @ sig @ jac.T
+    out = 0.5 * (out + out.T)  # exact symmetry despite rounding
+    cov, cross = out[:2, :2].copy(), out[:2, 2:].copy()
+    cov.setflags(write=False)
+    cross.setflags(write=False)
+    return RelativePose(Quantity(xi, METRES), Quantity(yi, METRES), Quantity(robot.wrap(-th), DIMENSIONLESS),
+                        Quantity(cov, METRES ** 2), Quantity(float(out[2, 2]), DIMENSIONLESS),
+                        Quantity(cross, METRES))
 
 
 @dataclass(frozen=True)
@@ -220,7 +250,8 @@ class Simulator:
         self._apply_faults(tap)
         zero = self._relative(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, None)  # no motion before k = 0, no draw
         edges = self.channel.graph(self.robots, self.faults, self.t)
-        obs = {i: self._observe(i, tap, zero, self._loop_closures(i, edges)) for i in self.robot_ids}
+        closures = self._loop_closures(edges)
+        obs = {i: self._observe(i, tap, zero, closures[i]) for i in self.robot_ids}
         return StepResult(self.t, self.k, obs, {i: [] for i in self.robot_ids}, tap)
 
     def step(self, commands: Mapping[int, Command], messages: Sequence[Outgoing]) -> StepResult:
@@ -256,8 +287,8 @@ class Simulator:
         self.t = self.k * self.dt  # no accumulated rounding from repeated additions
         self._apply_faults(tap)
         edges = self.channel.graph(self.robots, self.faults, self.t)  # pure: no draw, reused for the tap below
-        obs = {i: self._observe(i, tap, self._odometry(i, before[i], dist[i]), self._loop_closures(i, edges))
-               for i in self.robot_ids}
+        closures = self._loop_closures(edges)
+        obs = {i: self._observe(i, tap, self._odometry(i, before[i], dist[i]), closures[i]) for i in self.robot_ids}
         deliveries: dict[int, list[Message]] = {i: [] for i in self.robot_ids}
         for ev in self.queue.pop_until(self.t):
             alive = self.robots[ev.robot].alive
@@ -309,12 +340,13 @@ class Simulator:
         Draws exactly three normals when ``rng`` is given, so the draw count never depends on the values."""
         e = rng.standard_normal(3) if rng is not None else np.zeros(3)
         c, s = math.cos(theta), math.sin(theta)
-        cov = np.diag([s_xy * s_xy, s_xy * s_xy])
+        cov, cross = np.diag([s_xy * s_xy, s_xy * s_xy]), np.zeros((2, 1))
         cov.setflags(write=False)
+        cross.setflags(write=False)
         return RelativePose(Quantity(float(c * wx + s * wy + s_xy * e[0]), METRES),
                             Quantity(float(-s * wx + c * wy + s_xy * e[1]), METRES),
                             Quantity(robot.wrap(dth + s_th * e[2]), DIMENSIONLESS),
-                            Quantity(cov, METRES ** 2), Quantity(s_th * s_th, DIMENSIONLESS))
+                            Quantity(cov, METRES ** 2), Quantity(s_th * s_th, DIMENSIONLESS), Quantity(cross, METRES))
 
     def _odometry(self, i: int, prev: RobotState, travelled: float) -> RelativePose:
         """D15 odometry: true increment plus noise with σ proportional to the distance travelled and the angle
@@ -325,22 +357,30 @@ class Simulator:
                               self.p_slam["odom_drift_xy"] * travelled, self.p_slam["odom_drift_theta"] * abs(turn),
                               self.rng_odom[i])
 
-    def _loop_closures(self, i: int, edges: set[tuple[int, int]]) -> tuple[LoopClosure, ...]:
-        """Closures of robot i at the current step: one per peer j with the link i–j up (E_t), both robots alive
-        with a working range sensor (scan matching needs both scans), and true distance ≤ r_max of the range sensor.
+    def _loop_closures(self, edges: set[tuple[int, int]]) -> dict[int, tuple[LoopClosure, ...]]:
+        """Closures of every robot at the current step (SOFTWARE_INTERFACES §1.1, closure rules 1 to 3): only at a
+        keyframe step (k a multiple of s_kf), for each unordered pair {i, j} with the link up (E_t), both robots
+        alive with a working range sensor (scan matching needs both scans), and true distance ≤ r_max of the range
+        sensor. One measurement per pair, drawn from the ``loop_closure`` stream of i = min(i, j): i receives j's
+        pose in its frame, j receives the inverse with its first-order covariance (``invert``). Each robot's tuple
+        is ordered by peer id.
         shortcut: closures only between current poses (k_peer = k_own); overlap with the peer's past trajectory is
-        not generated. Upgrade if the M02 CS-1 tests need non-rendezvous closures."""
-        a, out = self.robots[i], []
-        for j in self.robot_ids:
-            b = self.robots[j]
-            if j == i or (min(i, j), max(i, j)) not in edges or not (a.alive and b.alive and a.range_ok and b.range_ok):
-                continue
-            if math.hypot(b.x - a.x, b.y - a.y) > self.p_range["r_max"]:
-                continue
-            out.append(LoopClosure(j, self.k, self.k, self._relative(
-                b.x - a.x, b.y - a.y, robot.wrap(b.theta - a.theta), a.theta,
-                self.p_slam["lc_sigma_xy"], self.p_slam["lc_sigma_theta"], self.rng_lc[i])))
-        return tuple(out)
+        not generated (closure rule 5, [OPEN]). Upgrade before any M-MAPC result of P3 row 2 is reported."""
+        out: dict[int, list[LoopClosure]] = {i: [] for i in self.robot_ids}
+        if self.k % self.p_slam["s_kf"] == 0:
+            for i in self.robot_ids:
+                a = self.robots[i]
+                for j in self.robot_ids[i + 1:]:
+                    b = self.robots[j]
+                    if (i, j) not in edges or not (a.alive and b.alive and a.range_ok and b.range_ok):
+                        continue
+                    if math.hypot(b.x - a.x, b.y - a.y) > self.p_range["r_max"]:
+                        continue
+                    z = self._relative(b.x - a.x, b.y - a.y, robot.wrap(b.theta - a.theta), a.theta,
+                                       self.p_slam["lc_sigma_xy"], self.p_slam["lc_sigma_theta"], self.rng_lc[i])
+                    out[i].append(LoopClosure(j, self.k, self.k, z))
+                    out[j].append(LoopClosure(i, self.k, self.k, invert(z)))
+        return {i: tuple(v) for i, v in out.items()}
 
     def _observe(self, i: int, tap: GroundTruthTap, odometry: RelativePose,
                  closures: tuple[LoopClosure, ...]) -> Observation:

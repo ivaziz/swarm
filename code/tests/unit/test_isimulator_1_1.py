@@ -22,8 +22,9 @@ from swarmsim import simulator
 from swarmsim.config import Config
 from swarmsim.robot import Command, wrap
 from swarmsim.run import run_episode
-from swarmsim.simulator import ISIMULATOR_VERSION, Scenario, Simulator
-from swarmsim.units import DIMENSIONLESS, METRES
+from swarmsim.simulator import ISIMULATOR_VERSION, RelativePose, Scenario, Simulator
+from swarmsim.streams import StreamFactory
+from swarmsim.units import DIMENSIONLESS, METRES, Quantity
 
 pytestmark = pytest.mark.gate("P3")
 LEVEL = 0.05
@@ -139,24 +140,42 @@ def test_loop_closure_gating_and_ownership():
     # depot robots are two cells apart: within r_max, link up
     assert all(len(o.loop_closures) == sim.n - 1 for o in res.observations.values())
     for i, o in res.observations.items():
+        assert [lc.peer for lc in o.loop_closures] == sorted(lc.peer for lc in o.loop_closures)
         for lc in o.loop_closures:
             assert lc.peer != i and lc.k_own == lc.k_peer == o.k
             a, b = sim.robots[i], sim.robots[lc.peer]
-            ex, ey = to_frame(b.x - a.x, b.y - a.y, a.theta)
+            ex, ey = to_frame(b.x - a.x, b.y - a.y, a.theta)  # both ends, the higher id's inverse included
             assert lc.pose.dx.value == pytest.approx(ex, abs=1e-12)
             assert lc.pose.dy.value == pytest.approx(ey, abs=1e-12)
             assert lc.pose.dtheta.value == pytest.approx(wrap(b.theta - a.theta), abs=1e-12)
-    assert sim._loop_closures(0, full - {(0, 1)})[0].peer == 2  # link down: no closure with that peer
-    assert sim._loop_closures(0, set()) == ()
+
+    def peers(edges, i=0):
+        return [lc.peer for lc in sim._loop_closures(edges)[i]]
+    assert peers(full - {(0, 1)}) == [2]  # link down: no closure with that peer
+    assert peers(full - {(0, 1)}, 1) == [2]
+    assert all(v == () for v in sim._loop_closures(set()).values())
     far = sim.robots[2]
     sim.robots[2] = replace(far, x=sim.robots[0].x + r_max + 0.5, y=sim.robots[0].y)
-    assert [lc.peer for lc in sim._loop_closures(0, full)] == [1]  # beyond r_max although the link is up
+    assert peers(full) == [1]  # beyond r_max although the link is up
     sim.robots[2] = replace(far, x=sim.robots[0].x + r_max, y=sim.robots[0].y)
-    assert [lc.peer for lc in sim._loop_closures(0, full)] == [1, 2]  # boundary is inclusive
+    assert peers(full) == [1, 2]  # boundary is inclusive
     sim.robots[1] = replace(sim.robots[1], range_ok=False)
-    assert [lc.peer for lc in sim._loop_closures(0, full)] == [2]
+    assert peers(full) == [2] and peers(full, 1) == []
     sim.robots[1] = replace(sim.robots[1], range_ok=True, alive=False)
-    assert [lc.peer for lc in sim._loop_closures(0, full)] == [2]
+    assert peers(full) == [2] and peers(full, 1) == []
+
+
+def test_closures_only_at_keyframe_steps():
+    """Closure rule 1: closures at k ≡ 0 (mod s_kf) only. The depot robots stay put, linked and within r_max."""
+    s_kf = 4
+    sim = Simulator(Config(raw_config(s_kf=s_kf)))
+    res = sim.reset(1, Scenario("train", 0))
+    seen = {}
+    for _ in range(3 * s_kf):
+        seen[res.k] = sum(len(o.loop_closures) for o in res.observations.values())
+        res = sim.step({}, [])
+    assert {k for k, n in seen.items() if n} == {k for k in seen if k % s_kf == 0} == {0, 4, 8}
+    assert all(seen[k] == sim.n * (sim.n - 1) for k in (0, 4, 8))  # every robot, every peer
 
 
 def test_partition_fault_suppresses_loop_closures():
@@ -166,20 +185,23 @@ def test_partition_fault_suppresses_loop_closures():
     res = sim.reset(1, sc)
     assert [lc.peer for lc in res.observations[0].loop_closures] == []
     assert [lc.peer for lc in res.observations[1].loop_closures] == [2]
-    while sim.t < 5.0:
+    while sim.t < 5.0 or sim.k % sim.p_slam["s_kf"]:  # first keyframe step after the partition ends
         res = sim.step({}, [])
     assert [lc.peer for lc in res.observations[0].loop_closures] == [1, 2]
 
 
 @pytest.mark.statistical
 def test_loop_closure_noise_is_gaussian_with_configured_sigma():
+    """The lower id's measurement only: the higher id's is a function of the same draw (one draw per pair)."""
     s_xy, s_th = 0.05, 0.01
-    sim = Simulator(Config(raw_config(lc_sigma_xy=s_xy, lc_sigma_theta=s_th)))
+    sim = Simulator(Config(raw_config(lc_sigma_xy=s_xy, lc_sigma_theta=s_th, s_kf=1)))
     z = []
     for _, after, res in drive(sim, 200):
         robots = after or sim.robots
         for i, o in res.observations.items():
             for lc in o.loop_closures:
+                if lc.peer < i:
+                    continue
                 a, b = robots[i], robots[lc.peer]
                 ex, ey = to_frame(b.x - a.x, b.y - a.y, a.theta)
                 assert lc.pose.cov_xy.value[0, 0] == pytest.approx(s_xy ** 2)
@@ -187,6 +209,72 @@ def test_loop_closure_noise_is_gaussian_with_configured_sigma():
                       wrap(lc.pose.dtheta.value - wrap(b.theta - a.theta)) / s_th]
     assert len(z) > 300
     assert stats.kstest(z, stats.norm().cdf).pvalue > LEVEL
+
+
+def test_one_draw_per_pair_from_the_lower_id_stream():
+    """Closure rule 3: one measurement per unordered pair, three draws from the stream of min(i, j); max(i, j)
+    receives exactly its inverse. Oracle: a fresh copy of each stream advanced by the expected number of draws."""
+    seed = 3
+    sim = Simulator(Config(raw_config(s_kf=1)))
+    draws = dict.fromkeys(sim.robot_ids, 0)
+    n_pairs = 0
+    for _, _, res in drive(sim, 60, seed=seed):
+        obs = res.observations
+        for i, o in obs.items():
+            for lc in o.loop_closures:
+                if lc.peer < i:
+                    continue
+                n_pairs += 1
+                draws[i] += 3
+                back = [m for m in obs[lc.peer].loop_closures if m.peer == i]
+                assert len(back) == 1 and back[0].k_own == back[0].k_peer == lc.k_own
+                got, want = back[0].pose, simulator.invert(lc.pose)
+                assert (got.dx.value, got.dy.value, got.dtheta.value) == (want.dx.value, want.dy.value,
+                                                                          want.dtheta.value)
+                assert np.array_equal(_full(got), _full(want))
+    assert n_pairs > 60 and draws[sim.n - 1] == 0
+    for i in sim.robot_ids:
+        ref = StreamFactory(seed).generator("loop_closure", i)
+        ref.standard_normal(draws[i])
+        assert sim.rng_lc[i].bit_generator.state == ref.bit_generator.state, i
+
+
+def _pose(x, y, th, sig):
+    cross = sig[:2, 2:].copy()
+    return RelativePose(Quantity(x, METRES), Quantity(y, METRES), Quantity(th, DIMENSIONLESS),
+                        Quantity(sig[:2, :2].copy(), METRES ** 2), Quantity(float(sig[2, 2]), DIMENSIONLESS),
+                        Quantity(cross, METRES))
+
+
+def _full(p):
+    sig = np.zeros((3, 3))
+    sig[:2, :2], sig[:2, 2:], sig[2, 2] = p.cov_xy.value, p.cov_xy_theta.value, p.cov_theta.value
+    sig[2:, :2] = sig[:2, 2:].T
+    return sig
+
+
+def test_inverse_covariance_matches_numerical_jacobian():
+    """Σ' = J Σ Jᵀ of ``invert`` against a central-difference Jacobian of the inverse mean map, on random poses
+    and random full covariances; the inverse of the inverse returns the original mean and covariance."""
+    def mean_inv(z):
+        c, s = math.cos(z[2]), math.sin(z[2])
+        return np.array([-c * z[0] - s * z[1], s * z[0] - c * z[1], -z[2]])  # no wrap: smooth near z
+    rng = np.random.default_rng(20261210)
+    h = 1e-6
+    for _ in range(50):
+        z = np.array([rng.uniform(-8, 8), rng.uniform(-8, 8), rng.uniform(-3, 3)])
+        a = rng.standard_normal((3, 3))
+        sig = a @ a.T + 1e-3 * np.eye(3)
+        p = _pose(*z, sig)
+        q = simulator.invert(p)
+        jac = np.column_stack([(mean_inv(z + h * e) - mean_inv(z - h * e)) / (2 * h) for e in np.eye(3)])
+        assert np.allclose(_full(q), jac @ sig @ jac.T, rtol=1e-6, atol=1e-8)
+        assert np.allclose([q.dx.value, q.dy.value], mean_inv(z)[:2], atol=1e-12)
+        assert q.dtheta.value == pytest.approx(wrap(-z[2]), abs=1e-12)
+        assert q.cov_xy.unit == METRES ** 2 and q.cov_xy_theta.unit == METRES and q.cov_theta.unit == DIMENSIONLESS
+        r = simulator.invert(q)
+        assert np.allclose([r.dx.value, r.dy.value, r.dtheta.value], z, atol=1e-9)
+        assert np.allclose(_full(r), sig, rtol=1e-9, atol=1e-12)
 
 
 def test_new_streams_do_not_shift_existing_observations():
@@ -204,7 +292,7 @@ def test_b1_seed1_log_content_unchanged_when_generator_is_removed(monkeypatch):
     cfg = Config.load(CONFIG)
     with_gen = content_digest(run_episode(cfg, 1, Scenario("train", 0)).monitor)
     monkeypatch.setattr(Simulator, "_odometry", lambda self, i, prev, d: None)
-    monkeypatch.setattr(Simulator, "_loop_closures", lambda self, i, edges: ())
+    monkeypatch.setattr(Simulator, "_loop_closures", lambda self, edges: {i: () for i in self.robot_ids})
     assert content_digest(run_episode(cfg, 1, Scenario("train", 0)).monitor) == with_gen
 
 
