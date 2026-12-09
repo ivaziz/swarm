@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | working | D-8 revision for R5-16..R5-30 (DECISION_LOG 73); then M02, E66 |
 | ROLE4 Simulation / infra owner | working | ISimulator 1.1 (4e6b67e): P1 field-set test fix (DECISION_LOG 74); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | done | D-8 review FAIL (6e16fa4); next: re-review D-8, review ISimulator 1.1 |
-| ROLE6 Findings owner | working | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); next: three M22 findings; queued R5-9, R5-5, IF-7 |
+| ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); IF-9..IF-11 added (65fa1e2); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -23,7 +23,6 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|---|
 | A | ISimulator 1.1 test fix (row 1a) | ROLE4 | on return |
 | gate | D-8 revision (row 1) | ROLE3 | on return; then ROLE5 re-review |
-| findings | register: ROLE2 M22 findings (DECISION_LOG 75) | ROLE6 | on return |
 
 ## Last completed handoff
 
