@@ -402,3 +402,44 @@ A difference across CPU models would not by itself prove that R5-6 has returned.
 | R5-12 | Low | ROLE4 | The T-18 step accepts any `N passed`, so a deleted or deselected real-pool test leaves the job green with 7 (§9.5) | Add `-rA` and require the `PASSED …::test_refuses_a_real_multithreaded_live_pool` line |
 
 **Can the job be pushed as evidence?** Not yet. The smallest unblock is two one-line edits by ROLE4: R5-10 and R5-11. ROLE5 then re-reads the diff, and the owner pushes and pastes the `main` and `t18-container` logs. In the meantime, the owner should use the corrected §9.3 command 3 instead of §8.7's if running by hand.
+
+## 10. Re-review of the fixes at `80d6616` (2026-12-09)
+
+**Commit reviewed:** `80d6616` (ROLE4), `.github/workflows/ci.yml`, the fixes for R5-10, R5-11 and R5-12. Docker and CI cannot be reached from the sandbox. Everything below was run locally. Scratch files are in the session scratchpad, outside the repository.
+
+**Verdict: PASS** on all three findings, with one new Low finding (R5-13) in the reviewer's own §9.3 text. It does not block. **[PROPOSED]** Once `main` and `t18-container` are green on a pushed commit that contains `80d6616`, the two jobs are valid evidence for the T-18 container items of F-15 and IF-5. The limits are stated in §10.2.
+
+### 10.1 Verdicts
+
+| Item | Verdict | Command and real output |
+|---|---|---|
+| R5-10 | **PASS** | The step's tail ran under `bash -eo pipefail -c` with `d()` replaced by fixed values: a≠b gives `exit=1 output=[]`. a=b≠c gives `exit=0 output=[seed1=digest x]`. a=b=c gives `exit=1 output=[]`. An empty a gives `exit=1 output=[]`. A `d()` whose `grep '^digest'` finds nothing stops the step at `a=$(d 1)` with `exit=1`. The `GITHUB_OUTPUT` line is written only when the gate passes |
+| R5-11 | **PASS** | The step imports `json, sys, numpy, scipy, threadpoolctl`, which matches `main`'s "Record the platform" step. Importing NumPy loads NumPy's OpenBLAS, so the list is not empty on the Linux wheels. This was not run on Linux. On this macOS arm64 venv the list is `[]` with or without the imports (Accelerate, R5-8), so the step cannot be tested here. It fails closed if the list is empty. See R5-13 for the SciPy pool |
+| R5-12 | **PASS** | `.venv/bin/python -m pytest -q -rs -rA -p no:cacheprovider tests/unit/test_blas_pools.py` in `code/` prints `PASSED tests/unit/test_blas_pools.py::test_refuses_a_real_multithreaded_live_pool`-shaped lines in the short summary, for example `PASSED tests/unit/test_blas_pools.py::test_header_drops_the_host_dependent_pool_keys`. On this machine the real-pool test itself skips (`SKIPPED [1] tests/unit/test_blas_pools.py:187: no live BLAS/OpenMP pool above one thread on this platform: []`). The last line is still the count line: `7 passed, 1 skipped in 8.39s`. That line is what the `tail -n 1` gate needs. Node IDs are relative to the rootdir, which is the directory that holds `pyproject.toml` (`[tool.pytest.ini_options]`). The image has `WORKDIR /work` and `COPY . .` from the `code/` context, and `.dockerignore` does not exclude `tests/` or `pyproject.toml`. So the container prints the same `tests/unit/…` path. No other test name in the file has the grep string as a prefix (`grep -n 'def test_'`) |
+| Whole file | **PASS** | Ruby Psych parses the file and finds the jobs `doc, security, main, t18-container, dev, ros-floor`, with `main.outputs = {seed1: ${{ steps.det.outputs.seed1 }}}` and `t18-container.needs = main`. All 19 `run:` blocks pass `bash -n` (19 ok, 0 failures). `git diff c04ea83 80d6616 -- .github/workflows/ci.yml` changes four things in `main`: `outputs: seed1`, `id: det`, the `\|\| { …; exit 1; }` clause, and the `GITHUB_OUTPUT` line. Nothing else in `main` changed |
+
+### 10.2 Is the green pair valid evidence (question b)
+
+Yes, for the T-18 container items, which are §8.7 commands 1 to 5: `nproc` ≥ 2, live pools listed with every `num_threads` 1, T-18 with no skip and the real-pool test named as `PASSED`, the full suite with no skip, and the cross-runner digest. Each step is a gate that fails closed, and §9.2 and §10.1 show this. Three limits must be stated with the verdict:
+
+- **R5-6 across runners.** The digest comparison is informative for R5-6 only if the OpenBLAS `architecture` values printed by the two jobs differ. If they are equal, it shows only that §5.4 holds across two builds (§9.6). ROLE5 reads this from the pasted logs.
+- **The SciPy pool (R5-13, Low).** `import scipy` does not import `scipy.linalg` (local check: `'scipy.linalg' in sys.modules` is `False` after `import scipy`). On manylinux, SciPy's own OpenBLAS is therefore probably not loaded by the live-pool step, and the step lists only NumPy's pool. This was not run on Linux. A run imports `scipy.stats` and `scipy.special` (`src/swarmsim/perception.py`, `calibration.py`, `experiments.py`), so its own pool check and the T-18 real-run header test do see SciPy's pool. The §9.3 sentence "this is also the pool set that a run's check sees" is therefore too strong. The step remains a valid non-empty and single-thread check of the pools it lists.
+- **CI only.** These jobs are not the macOS arm64 development platform (R5-8, and the open owner decision on the dev job).
+
+### 10.3 Findings
+
+| ID | Severity | Owner | Finding | Fix the owner can start from |
+|---|---|---|---|---|
+| R5-13 | Low | ROLE5 (§9.3 text); ROLE4 (optional step change) | §9.3 says the corrected command 3 lists the pool set a run sees. `import scipy` does not load `scipy.linalg`, so SciPy's own OpenBLAS is probably missing from the live-pool step's list on Linux. A run does load it | Read the pasted "Live pools" log. If it shows one `openblas` entry where the "Record the platform" step or a run header shows two, change the import to `scipy.linalg`. This does not block the evidence |
+
+### 10.4 Commands for the owner after the push
+
+```
+git push origin main
+id=$(gh run list --workflow ci.yml --branch main --limit 1 --json databaseId -q '.[0].databaseId')
+gh run watch "$id" --exit-status
+gh run view "$id" --json jobs -q '.jobs[] | "\(.name): \(.conclusion)"'
+gh run view "$id" --log | grep -E 'seed 1|seed 2|this runner|main job|nproc =|num_threads|architecture|passed|PASSED|SKIPPED|::error'
+```
+
+Paste the output of the last two commands. The pair is evidence only if every job, including `doc`, `security`, `dev` and `ros-floor`, is `success`.
