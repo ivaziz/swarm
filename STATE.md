@@ -1,16 +1,16 @@
 # STATE
 
-Updated: 2026-12-09 22:30 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 8b4e0ad
+Updated: 2026-12-09 22:50 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 990f34d
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | F-15/IF-5 and IF-8 verdicts: container T-18 and CI pending (owner) |
+| ROLE1 Orchestrator | done | DECISION_LOG 63 (T-18 container run moves to CI); t18-container job briefed to ROLE4 |
 | ROLE2 Swarm module owner | idle | R5-1..R5-4 (Minor/Low), queued |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
-| ROLE4 Simulation / infra owner | idle | - |
+| ROLE4 Simulation / infra owner | working | CI job t18-container (DECISION_LOG 63) |
 | ROLE5 Independent reviewer | done | CL-15 and R5-6 verified at cd6c7a1: R5-6, R5-8, CL-15 PASS; F-15 with IF-5 PASS except T-18 container re-run and CI (OPEN, owner); R5-9 (Low) raised |
 | ROLE6 Findings owner | idle | queued: R5-9 (§5.3 first bullet), R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -21,7 +21,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the container run and CI |
+| Findings | F-15 (Critical) with IF-5 at cd6c7a1, ROLE5 PASS outside the container; R5-6 verified | ROLE1 (verdict) | after the t18-container job and CI |
+| Infra | CI job t18-container | ROLE4, then ROLE5 review | not set |
 | Findings | IF-8, ROLE5 PASS, waiting for CI on a commit containing b24a439 | ROLE1 (verdict) | next owner CI report |
 
 ## Last completed handoff
@@ -30,13 +31,13 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: docs/qa/P2
 
 ## Next action
 
-Project owner: push main, run the six container commands of docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md §8 and paste them with the five CI job results for the pushed HEAD.
+ROLE4_SIMULATION_INFRA_OWNER: add the CI job t18-container to .github/workflows/ci.yml per DECISION_LOG 63 and hand back for ROLE5 review.
 
 ## Blocked
 
 | What | Owner | Since | Unblocks when |
 |---|---|---|---|
-| F-15 container re-run of T-18: the sandbox denies the docker socket | project owner | 2026-12-09 | the owner runs the six commands in docs/qa/P2_F15_INDEPENDENT_REVIEW_2026-12-09.md and pastes the output |
+| F-15 container re-run of T-18: the sandbox denies the docker socket, and the owner's Docker Desktop gives nproc = 1 | ROLE4 | 2026-12-09 | moved into CI as job t18-container (DECISION_LOG 63); unblocks when that job runs green on a pushed commit |
 | D-8, freeze IMapProvider with the SLAM lane | ROLE1, agreed with ROLE3 | 2026-12-07 | the interface version is agreed and recorded. Needed before the P2 and P3 lanes split; P3 has zero slack |
 | F-20 CI evidence: `gh` cannot reach the GitHub API from the sandbox | project owner | 2026-12-09 | closed 2026-12-09: owner reported five of five green on a6142ae (DECISION_LOG 57). `gh` still fails TLS in the sandbox, so later CI reads also need the owner |
 | F-13 cannot close in P2: reward (M06) and discount (M09) are built in P4 | project owner | 2026-12-09 | closed 2026-12-09: rescoped to the P4 close conditions (DECISION_LOG 54) |

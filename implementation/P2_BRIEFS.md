@@ -74,7 +74,9 @@ Definition of done: the M25 log header carries the live threadpool_info() report
       behaviour where threadpoolctl is absent (robot-side runtime lock, ENVIRONMENT_PLAN §5.3) is stated
       and tested, or recorded as a CL-n if the specification must change; full suite green; doccheck 10
       of 10; register rows F-15 and IF-5 updated with the command and its output. Closes only after ROLE5
-      re-runs T-18 on the reference container and gives PASS, and CI is green on all five jobs
+      re-runs T-18 on the reference container and gives PASS, and CI is green on all five jobs.
+      Amended 2026-12-09 (DECISION_LOG 63): the container re-run is the CI job t18-container. ROLE5
+      gives the container verdict on its log, and "all five jobs" means all CI jobs including it
 Files you may write: code/src/swarmsim/streams.py; code/src/swarmsim/run.py and code/src/swarmsim/monitoring.py
       (header and startup order only); code/tests/unit/test_streams.py; new code/tests/unit/test_blas_*.py;
       docs/qa/FINDINGS_REGISTER.md (rows F-15 and IF-5 only); implementation/ENVIRONMENT_PLAN.md §5.3 (only
