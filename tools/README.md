@@ -40,7 +40,7 @@ The 2026-11-18 PDFs were printed by headless Chrome 157 (their PDF metadata), th
 
 ## Known Limits
 
-- **ACO allow-list:** the allow-list is per file. A new pheromone-like mechanism added to an allowed file, for example `INTEGRATED_MODEL.md`, would not be flagged. The manual review of invariant 9 in `implementation/TESTING_STRATEGY.md` remains the real control.
+- **ACO allow-list:** the allow-list is per file, plus two directories: `research/` and `.claude/roles/` (role briefs, DECISION_LOG 52). A new pheromone-like mechanism added to an allowed file, for example `INTEGRATED_MODEL.md`, would not be flagged. The manual review of invariant 9 in `implementation/TESTING_STRATEGY.md` remains the real control.
 - **Notation:** symbols are not checked automatically, because the pattern matching is too noisy for reliable pass or fail. The symbol cross-check is a manual audit, recorded in [CONSISTENCY_AUDIT](../reports/CONSISTENCY_AUDIT.md) §7 and §8.
 - **Citations:** the check proves that a key *exists* in REFERENCES. It cannot prove that the reference is real. That is what the verification status column records.
 

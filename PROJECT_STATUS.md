@@ -28,7 +28,7 @@
 | P0a++ Pre-implementation preparation | **COMPLETE** | CONSISTENCY_AUDIT §10; PHASE_READINESS; SUPERVISOR_HANDOFF |
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
 | P1 Simulation foundation | **DONE (MS1 recorded 2026-12-07, with open findings)** | [code/README §3](code/README.md); [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) all rows PASS (row 14 by owner acceptance); open findings carried into Phase 2 ([register](docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)) (DECISION_LOG 49) |
-| P2–P11 | NOT STARTED | MS1 recorded; Phase 2 not yet started |
+| P2–P11 | NOT STARTED | P2 planned 2026-12-09: [P2_BRIEFS](implementation/P2_BRIEFS.md); no phase closes with an open Critical (DECISION_LOG 51) |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)
 

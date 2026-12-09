@@ -12,7 +12,7 @@ import sys
 
 # Files where ACO/pheromone terms are known prohibitions, negative checks or predecessor context (reviewed 2026-11-22).
 # A NEW file mentioning these terms fails until a reviewer confirms it and adds it here.
-ACO_ALLOWED_DIRS = ("research/",)
+ACO_ALLOWED_DIRS = ("research/", ".claude/roles/")  # roles/: staff briefs that restate hard rule 1 verbatim (DECISION_LOG 52)
 ACO_ALLOWED_FILES = {
     "experiments/BASELINE_COMPARISONS.md", "CLAUDE.md", "README.md", "DESIGN_DECISIONS.md", "DECISION_LOG.md",
     "PROJECT_REQUIREMENTS.md", "RESEARCH_PROGRESS_LOG.md", "implementation/TESTING_STRATEGY.md",
