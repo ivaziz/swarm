@@ -8,7 +8,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | working | CL-17 check against M22 (DECISION_LOG 81); M22 held; R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | done | CL-17 check (770f652): implementable with changes; M22 held; R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | done | D-8 second revision (b255c07, DECISION_LOG 81); next: R5-38 choice, M02 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | working | D-8 third review at b255c07 (DECISION_LOG 81); next: M22 |
@@ -22,11 +22,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | gate | D-8 third review (row 1) | ROLE5 | on return |
-| C | CL-17 check against M22 | ROLE2 | on return |
 
 ## Last completed handoff
 
-From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: D-8 second revision, commit b255c07   Date: 2026-12-10
+From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: docs/handoffs/CL17_M22_CHECK.md, commit 770f652   Date: 2026-12-10
 
 ## Next action
 
