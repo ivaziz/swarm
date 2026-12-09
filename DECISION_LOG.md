@@ -99,6 +99,17 @@ Findings, none of which blocks recording:
 - R5-38 (Minor): the per-step odometry σ scales with step length, so drift depends on dt, and the "per metre" wording is wrong. ROLE3 decides between "calibrated at the configured dt" and σ = k√d, and ROLE4 implements the choice.
 - R5-39 to R5-41 (Low).
 
-ISimulator 1.1 is recorded together with IMapProvider 1.0 once D-8 passes, because the second D-8 revision may still move closure rules (74 (c)). CI has not run | Independent review PASS | [ISimulator 1.1 review](docs/qa/P3_ISIM11_INDEPENDENT_REVIEW_2026-12-10.md) | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+ISimulator 1.1 is recorded together with IMapProvider 1.0 once D-8 passes, because the second D-8 revision may still move closure rules (74 (c)). CI has not run | Independent review PASS | [ISimulator 1.1 review](docs/qa/P3_ISIM11_INDEPENDENT_REVIEW_2026-12-10.md) |
+| 81 | 2026-12-10 | DESIGN | **Second D-8 revision returned by ROLE3 at `b255c07`.** Nothing is recorded yet; per entry 73 the version waits for an independent PASS. The orchestrator checked the two-file scope and doccheck (10/10). In summary:
+- R5-31: `get_pose` returns the current pose, composed from the newest keyframe node and an odometry offset with its covariance.
+- R5-32: CL-17 is amended to a many-to-many conflict relation by centroid under a gate d_f. The [Choi2009] guarantee is claimed only for verify, assist and relay tasks. No-duplicate frontier awards are the hypothesis H-CL17, tested by integration counts and six forced unit cases.
+- R5-33: λ_path = λ_r/λ_d (class D).
+- R5-34: L_free and L_occ are chosen under bounds ε_free and ε_occ (class R).
+- R5-35: path risk is the RL §3 / MAV-6 sum.
+- R5-36: past-trajectory closures are gated before row 3.
+- d_nar = 0 until P11.
+- ISimulator 1.1 needs no change.
+
+**Order changed, a schedule choice:** ROLE2's check of CL-17 against M22 and ROLE5's third review run in parallel, not one after the other as entry 79 (b) set. ROLE2's points enter ROLE5's verdict as findings. **Opened for the owner:** ε_free and ε_occ are requirements (source class R). No value is set until the owner or the supervisor gives one; L_free and L_occ cannot be calibrated before then | Independent review before any record (73) | [D-8 change note](docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §8 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
