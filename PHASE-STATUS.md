@@ -84,7 +84,7 @@ Acceptance rows use the numbering of [P1_ACCEPTANCE](implementation/P1_ACCEPTANC
 | D-1, D-2, D-3, D-6, D-10, D-11 | MS0; input register; status files; repository; task owners; pilot P-6 | PASS | DECISION_LOG 23, 27, 29–31 |
 | D-4, D-5 | Versions, locks, container by digest | PASS | Base digest pinned in `code/Dockerfile`; built in CI run 47579430994 |
 | D-7 | CI green on the repository | PASS | CI run 47579430994, five of five jobs `success` |
-| D-8 | Freeze IMapProvider with the SLAM sub-team | PASS | IMapProvider 1.0 and ISimulator 1.0 recorded (DECISION_LOG 71), ROLE3 commit `2d60874`; `python3 tools/doccheck.py`: 10 PASS lines, exit 0. ROLE5 independent review running. CL-16 recorded (72) |
+| D-8 | Freeze IMapProvider with the SLAM sub-team | FAIL (ROLE3) | Recorded on 2026-12-10 (DECISION_LOG 71) and reopened the same day (73). The ROLE5 independent review at `6e16fa4` gives FAIL: R5-16 to R5-20 (Major). ROLE3 revises §1, and ROLE5 re-reviews it. ISimulator 1.0 stays recorded |
 | D-9 | QA tests before code | Deviation recorded (D4), accepted with item 14 | Counted under PASS with A14 (owner acceptance, DECISION_LOG 36) |
 
 Reasoning for D-10 (owner left it to the orchestrator): superseded for completed tasks (a list written now would describe a plan that never existed); the remaining tasks are listed with owners in [PROJECT_STATUS §6](PROJECT_STATUS.md) (DECISION_LOG 29). Pilot P-6: [P1_EXPERIMENTS](implementation/P1_EXPERIMENTS.md), P-6.

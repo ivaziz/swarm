@@ -29,7 +29,7 @@
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
 | P1 Simulation foundation | **DONE (MS1 recorded 2026-12-07, with open findings)** | [code/README §3](code/README.md); [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) all rows PASS (row 14 by owner acceptance); open findings carried into Phase 2 ([register](docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)) (DECISION_LOG 49) |
 | P2 Independent robot intelligence | **COMPLETE 2026-12-10, with carried items** | [P2 close report](reports/PHASE_P2_CLOSE_REPORT.md); [PHASE-STATUS](PHASE-STATUS.md) round 13; M05 ([review](docs/qa/P2_M05_INDEPENDENT_REVIEW_2026-12-09.md)), F-20, F-15 with IF-5 closed (DECISION_LOG 57, 60, 66, 68) |
-| P3 | IN PROGRESS | D-8 closed: IMapProvider 1.0 (DECISION_LOG 71). In flight: ISimulator 1.1 (ROLE4, CL-16), M22 (ROLE2). [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+| P3 | IN PROGRESS | D-8 reopened after the ROLE5 review FAIL (DECISION_LOG 73): ROLE3 revises IMapProvider 1.0. ISimulator 1.1 (ROLE4) is returned and waiting for integration. M22 (ROLE2) is in flight. [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 | P4–P11 | NOT STARTED | P4 needs T1-3 |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)
