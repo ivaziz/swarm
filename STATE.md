@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-09 18:00 by ORCHESTRATOR   |   Phase: P2
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent f88df65
+Updated: 2026-12-09 18:40 by ORCHESTRATOR   |   Phase: P2
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9ee9a94
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | done | F-20 closed (DECISION_LOG 57), M05 handed out |
-| ROLE2 Swarm module owner | done | M05 handed back to ROLE1 for review (code/src/swarmsim/core/) |
+| ROLE1 Orchestrator | blocked | M05 re-run 33/495 passed at 9ee9a94; CI on the pushed commit pending |
+| ROLE2 Swarm module owner | done | M05 handed back at 9ee9a94 |
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | done | F-20: T-33 PASS at a6142ae |
-| ROLE6 Findings owner | idle | mark F-20 closed in the register, then F-15 with IF-5, then IF-7 |
+| ROLE6 Findings owner | idle | mark F-20 closed in the register, add IF-8, then F-15 with IF-5, then IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,15 +21,15 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| Swarm | M05, brief in implementation/P2_BRIEFS.md §3 | ROLE2 | not set |
+| Swarm | M05 at 9ee9a94, local tests pass, CI pending | ROLE1 (verdict) | after CI |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: F-20 T-33 re-run at a6142ae, commit f88df65   Date: 2026-12-09
+From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M05, commit 9ee9a94   Date: 2026-12-09
 
 ## Next action
 
-ROLE2_SWARM_MODULE_OWNER: build M05 to the brief in implementation/P2_BRIEFS.md §3 and hand back code, key tests and a change note.
+Project owner: push main and paste the five CI job results for the pushed HEAD, so ROLE1 can give the M05 verdict.
 
 ## Blocked
 
@@ -45,6 +45,7 @@ ROLE2_SWARM_MODULE_OWNER: build M05 to the brief in implementation/P2_BRIEFS.md 
 |---|---|---|
 | T1-3, reward ordering | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
+| IF-8 severity: `Quantity` cannot be deep-copied or pickled (breaks later process isolation) | nothing in P2; any module using deepcopy or multiprocessing | 2026-12-09 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
 ## Pointer

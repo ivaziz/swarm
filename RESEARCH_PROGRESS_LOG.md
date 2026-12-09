@@ -50,6 +50,7 @@
 | 2026-12-09 | P2 (F-20) | Independent re-run of T-33 at `2b77660`: 69 passed, full suite 462 passed, 76 further spec checks passed, mutation figure 59 of 69 regenerated. | T-33 PASS; F-20 stays open until the five CI jobs are read |
 | 2026-12-09 | P2 (F-20) | Independent re-run of T-33 at `a6142ae` (no `code/` change since `2b77660`): 69 passed, full suite 462 passed. CI on `a6142ae` owner-reported green on all five jobs; dev ran on `macos-15-intel` (x86_64), not arm64. | T-33 PASS; F-20 close conditions met, closure left to the Orchestrator |
 | 2026-12-09 | P2 (F-20) | The orchestrator re-ran T-33 and the full suite at `a6142ae`: 69 and 462 passed. CI five of five green, owner-reported. | F-20 closed (DECISION_LOG 57); M05 handed to ROLE2 |
+| 2026-12-09 | P2 (M05) | ROLE2 built the M05 Independent Intelligence Core (`9ee9a94`): ξ container with a per-field write audit for (I1)–(I3), SF-3 operator order, stub operators, the II-1 hash acceptance test and control C0. The orchestrator re-ran them: 33 passed, full suite 495 passed. | M05 waits for CI on the pushed commit; proposed IF-8 (`Quantity` cannot be deep-copied or pickled) goes to the owner for severity |
 
 ## Verification Method for References
 
