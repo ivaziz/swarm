@@ -74,6 +74,10 @@ class Quantity:
     def __setattr__(self, name, value):
         raise AttributeError("Quantity is immutable")
 
+    def __reduce__(self):
+        # rebuild through the constructor: the default protocol sets slots via the blocked __setattr__ (IF-8)
+        return (Quantity, (self.value, self.unit))
+
     def __repr__(self):
         return f"Quantity({self.value!r}, {self.unit})"
 

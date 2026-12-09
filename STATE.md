@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | done | F-20: T-33 PASS at a6142ae |
-| ROLE6 Findings owner | idle | mark F-20 closed in the register, add IF-8, then F-15 with IF-5, then IF-7 |
+| ROLE6 Findings owner | done | IF-8 fixed in code (F-20 marked closed in the register); next F-15 with IF-5, then IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |

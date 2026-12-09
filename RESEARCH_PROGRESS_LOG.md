@@ -51,6 +51,7 @@
 | 2026-12-09 | P2 (F-20) | Independent re-run of T-33 at `a6142ae` (no `code/` change since `2b77660`): 69 passed, full suite 462 passed. CI on `a6142ae` owner-reported green on all five jobs; dev ran on `macos-15-intel` (x86_64), not arm64. | T-33 PASS; F-20 close conditions met, closure left to the Orchestrator |
 | 2026-12-09 | P2 (F-20) | The orchestrator re-ran T-33 and the full suite at `a6142ae`: 69 and 462 passed. CI five of five green, owner-reported. | F-20 closed (DECISION_LOG 57); M05 handed to ROLE2 |
 | 2026-12-09 | P2 (M05) | ROLE2 built the M05 Independent Intelligence Core (`9ee9a94`): ξ container with a per-field write audit for (I1)–(I3), SF-3 operator order, stub operators, the II-1 hash acceptance test and control C0. The orchestrator re-ran them: 33 passed, full suite 495 passed. | M05 waits for CI on the pushed commit; proposed IF-8 (`Quantity` cannot be deep-copied or pickled) goes to the owner for severity |
+| 2026-12-09 | P2 (IF-8) | ROLE6 marked F-20 closed in the findings register (DECISION_LOG 57) and added IF-8. Fixed IF-8 with `Quantity.__reduce__`, which rebuilds through the constructor; `Unit` already survived deepcopy and pickle. New oracle `code/tests/unit/test_units_copy.py`: 15 passed, 15 of 15 fail without `__reduce__`; T-33 69 passed; full suite 510 passed. | IF-8 fixed in code; open until ROLE5 reviews it with M05; CI pending |
 
 ## Verification Method for References
 
