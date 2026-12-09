@@ -44,6 +44,7 @@
 | 2026-12-07 | P1 (MS1) | Compared container and Mac metrics on `1e32ad1` (identical); row 2 PASS; MS1 recorded with open findings; findings carried into Phase 2 listed in the register. | MS1 recorded (DECISION_LOG 49) |
 | 2026-12-07 | P1 (findings) | Rated IF-1 (Minor) and IF-2, IF-3, IF-5, IF-6 (Major) with reasons in the findings register. | No unrated finding remains (DECISION_LOG 50) |
 | 2026-12-09 | P2 (planning) | Reconciled the board with HEAD `6fa3215`. Wrote the P2 ownership table and the briefs for F-20 and M05. Added `.claude/roles/` to the doccheck ACO allow-list. | P2 planned; F-13 waits for the owner (DECISION_LOG 51–53) |
+| 2026-12-09 | P2 (planning) | Rescoped F-13 to P4 on the owner's decision; amended T-04 in the frozen design; removed F-13 from the P2 close conditions; moved the phase-close template to `reports/`. | F-13 is a P4 close condition (DECISION_LOG 54) |
 
 ## Verification Method for References
 

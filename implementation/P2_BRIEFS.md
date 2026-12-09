@@ -1,8 +1,8 @@
 # Phase 2: Module Ownership and Task Briefs
 
-Written by the Orchestrator on 2026-12-09 ([DECISION_LOG](../DECISION_LOG.md) entries 51–53). Each definition of done was written before its work started. The rows record the current state, not evidence: evidence goes into [PHASE-STATUS](../PHASE-STATUS.md) when a row returns.
+Written by the Orchestrator on 2026-12-09 ([DECISION_LOG](../DECISION_LOG.md) entries 51–54). Each definition of done was written before its work started. The rows record the current state, not evidence: evidence goes into [PHASE-STATUS](../PHASE-STATUS.md) when a row returns.
 
-**Rule for this phase** [APPROVED] (owner, DECISION_LOG 51): P2 does not close while any Critical finding is open. F-13, F-15 and F-20 are the first work of the phase. MS1 stays closed and is not reopened.
+**Rule for this phase** [APPROVED] (owner, DECISION_LOG 51): P2 does not close while any Critical finding is open. F-15 and F-20 are the first work of the phase. MS1 stays closed and is not reopened. F-13 was rescoped to P4 (DECISION_LOG 54): it is a P4 close condition, not a P2 one.
 
 ## 1. Ownership table
 
@@ -10,10 +10,9 @@ Written by the Orchestrator on 2026-12-09 ([DECISION_LOG](../DECISION_LOG.md) en
 |---|---|---|---|---|---|
 | 1 | F-20 (Critical): unit-tag interface | P2 | ROLE6 Findings owner | Done when the frozen oracle T-33 (TESTING_STRATEGY §2 invariant 13, §5.4) runs against a public unit-tag interface and passes: tags propagate through arithmetic, and comparing or summing mismatched tags (metres with reward; reward rate with reward amount) raises an error. The independent reviewer re-runs T-33 and gives PASS. Serves P2 exit (DECISION_LOG 51) | brief issued |
 | 2 | F-15 (Critical), with IF-5: live BLAS/OpenMP pool evidence | P2 | ROLE6 Findings owner | Done when the M25 log header carries the live `threadpool_info()` report specified in ENVIRONMENT_PLAN §5.3, and a test shows that startup refuses a multi-threaded live pool before any numerical-library call. The reviewer re-runs T-18 on the reference container and gives PASS. Serves P2 exit and acceptance item 15 | waiting for row 1 |
-| 3 | F-13 (Critical): reward and discount in the public POSG surface | P2 | ROLE6 Findings owner | Done when T-04 observes every element of the POSG tuple (SYSTEM_FORMALIZATION §3–5) through the public surface, reward and discount included, and the reviewer gives PASS. Reward (M06) and discount (M09) are built only in P4, so this row cannot close in P2 as written. The owner decides how (DECISION_LOG 53) | blocked on the owner |
-| 4 | M05 Independent Intelligence Core | P2 | ROLE2 Swarm module owner | Done when, verbatim from IMPLEMENTATION_ROADMAP Phase 2, "ξ_{i,0} hashes equal across robots except for the identity, pose and seed fields. Write-access audit passes.", the invariant property tests for (I1)–(I3) pass, control C0 shows D ≈ 0 with stub strategy logic, all five CI jobs are green and doccheck is 10 of 10. Uses the F-20 unit tags in every comparison it makes | waiting for row 1 |
+| 3 | M05 Independent Intelligence Core | P2 | ROLE2 Swarm module owner | Done when, verbatim from IMPLEMENTATION_ROADMAP Phase 2, "ξ_{i,0} hashes equal across robots except for the identity, pose and seed fields. Write-access audit passes.", the invariant property tests for (I1)–(I3) pass, control C0 shows D ≈ 0 with stub strategy logic, all five CI jobs are green and doccheck is 10 of 10. Uses the F-20 unit tags in every comparison it makes | waiting for row 1 |
 
-The other twelve carried rows (F-14, F-16, F-17, F-19, F-21, IF-2, IF-3, IF-5 inside row 2, IF-6, F-18, F-9, IF-1) are given a brief after rows 1–3 are closed. Order: rows 1 and 2 first, because both can close inside P2. M05 starts after row 1, because it must use the unit tags rather than add them later.
+F-13 is not a P2 row (P4 close condition, DECISION_LOG 54). The other carried rows (F-14, F-16, F-17, F-19, F-21, IF-2, IF-3, IF-6, F-18, F-9, IF-1; IF-5 is inside row 2) are given a brief after rows 1 and 2 are closed. Order: rows 1 and 2 first. M05 starts after row 1, because it must use the unit tags rather than add them later.
 
 ## 2. Brief: F-20
 

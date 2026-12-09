@@ -20,7 +20,7 @@
 | F-10 | 2026-12-07 | A | Minor (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Delay step-boundary conversion incomplete | resolved 2026-12-07 in the specification: [P1_ENGINEERING_DECISIONS P2](../../implementation/P1_ENGINEERING_DECISIONS.md#p2-channel-delivery-probability), row "Delivery step" (DECISION_LOG 38) |
 | F-11 | 2026-12-07 | A | Low (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Raw-log canonical byte serialization incomplete | resolved 2026-12-07 in the specification: [ERROR_CONFIG_LOGGING §4.1](../../architecture/ERROR_CONFIG_LOGGING.md#41-record-format), item "Raw-log bytes" (DECISION_LOG 46). Header placeholders: IF-6 |
 | F-12 | 2026-12-07 | A | Low (design Part 3, `docs/qa/MS1_STAGE_A_FROZEN_DESIGN_v2.md`) | Resolved by the frozen design for T-05, T-09, T-11, T-26 and T-27, at the specification-oracle level; the API limitations of F-16 remain separate | resolved (oracle level) |
-| F-13 | 2026-12-07 | B | **Critical** | Complete POSG mapping cannot be evidenced through the public surface; reward and discount correspondence not independently observable (SYSTEM_FORMALIZATION §3–5) | open |
+| F-13 | 2026-12-07 | B | **Critical** | Complete POSG mapping cannot be evidenced through the public surface; reward and discount correspondence not independently observable (SYSTEM_FORMALIZATION §3–5) | open; scope P4 (P4 close condition, not P2; DECISION_LOG 54) |
 | F-14 | 2026-12-07 | B | Major | The G-5 provenance oracle cannot establish that every calibration output came only from its permitted partition (P4; ERROR_CONFIG_LOGGING §3; ENVIRONMENT_PLAN §5.3) | open |
 | F-15 | 2026-12-07 | B | **Critical** | The live BLAS/OpenMP pool report and pre-numerical-library refusal cannot be independently evidenced (ERROR_CONFIG_LOGGING §4.4; ENVIRONMENT_PLAN §5.1–5.3; D6) | open |
 | F-16 | 2026-12-07 | B | Major | Both per-robot SPRT thresholds and both team-level Wald–Ville bounds are not exposed as observable outputs (MULTI_AGENT_VERIFICATION §2–4; NOTATION §14) | open |
@@ -49,7 +49,7 @@ MS1 was recorded on 2026-12-07 with the findings below open ([P1_ACCEPTANCE, MS1
 
 | ID | Severity | Finding | What remains |
 |---|---|---|---|
-| F-13 | **Critical** | POSG mapping not evidenced through the public surface | Expose reward and discount correspondence |
+| F-13 | **Critical** | POSG mapping not evidenced through the public surface | Expose reward and discount correspondence, in P4 when M06 and M09 exist (DECISION_LOG 54) |
 | F-15 | **Critical** | Live BLAS/OpenMP pool state and pre-numerical-library refusal not independently evidenced | Evidence of the live pool state (see also IF-5) |
 | F-20 | **Critical** | No dimensional quantity or unit-tag interface | Build the interface so the frozen test can run |
 | F-14 | Major | G-5 provenance oracle cannot establish calibration partitions | Observable provenance of calibration outputs (see also IF-2) |

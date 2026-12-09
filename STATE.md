@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | idle | - (cannot start until D-8 clears) |
 | ROLE4 Simulation / infra owner | idle | - |
 | ROLE5 Independent reviewer | idle | - |
-| ROLE6 Findings owner | idle | F-20 brief issued, next to run |
+| ROLE6 Findings owner | idle | F-20, brief in implementation/P2_BRIEFS.md ยง2, handed over |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -26,7 +26,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 ## Last completed handoff
 
-From: the project owner   To: ROLE1_ORCHESTRATOR   Artifact: DECISION_LOG 51, 52   Date: 2026-12-09
+From: the project owner   To: ROLE1_ORCHESTRATOR   Artifact: DECISION_LOG 54 (F-13 to P4)   Date: 2026-12-09
 
 ## Next action
 
@@ -37,7 +37,7 @@ ROLE6_FINDINGS_OWNER: close F-20 from the brief in implementation/P2_BRIEFS.md ย
 | What | Owner | Since | Unblocks when |
 |---|---|---|---|
 | D-8, freeze IMapProvider with the SLAM lane | ROLE1, agreed with ROLE3 | 2026-12-07 | the interface version is agreed and recorded. Needed before the P2 and P3 lanes split; P3 has zero slack |
-| F-13 cannot close in P2: reward (M06) and discount (M09) are built in P4 | project owner | 2026-12-09 | the owner rules (DECISION_LOG 53) |
+| F-13 cannot close in P2: reward (M06) and discount (M09) are built in P4 | project owner | 2026-12-09 | closed 2026-12-09: rescoped to the P4 close conditions (DECISION_LOG 54) |
 
 ## Open decisions for the owner
 
@@ -45,7 +45,6 @@ ROLE6_FINDINGS_OWNER: close F-20 from the brief in implementation/P2_BRIEFS.md ย
 |---|---|---|
 | T1-3, reward ordering | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
-| F-13 under the "no open Critical" rule: close it in P2 with an explicit reward and discount slot that T-04 can observe, or move it to the P4 exit | P2 close | 2026-12-09 |
 
 ## Pointer
 

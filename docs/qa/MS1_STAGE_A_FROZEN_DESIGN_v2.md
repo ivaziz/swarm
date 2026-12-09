@@ -142,3 +142,10 @@ Part 6 — Limits
 6. G-5 remains partly open because the calibration fitting details and bin conventions are incomplete.
 7. Acceptance items requiring CI, the reference container, or measured statistical outcomes remain unverified.
 8. Prior summarized project context was available and is disclosed in Part 1; this review is not a claim of zero prior contextual exposure.
+
+## Amendment 1 (2026-12-09): T-04 scope
+
+*Added by the project owner's decision ([DECISION_LOG](../../DECISION_LOG.md) entry 54). The table above stays verbatim; this section amends how T-04 is applied.*
+
+T-04 is verified in two parts. In P2: every POSG element except reward and discount (robot set, state, actions, transition, observations, graph process). In P4, once M06 (reward) and M09 (discount) exist: reward and discount, with the oracle, tolerance and negative control of T-04 unchanged. F-13 is a P4 close condition. No placeholder reward or discount is accepted as evidence in P2.
+
