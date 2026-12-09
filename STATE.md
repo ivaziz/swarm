@@ -1,18 +1,18 @@
 # STATE
 
 Updated: 2026-12-10 10:00 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 0ced686
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 8baf4f8
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | done | M22 at a767baa, held (DECISION_LOG 75); aligns to revised §1; R5-1..R5-4 queued |
-| ROLE3 SLAM / navigation owner | done | D-8 revision (9a27de4); next: M02 and its doc follow-ups (DECISION_LOG 77) |
+| ROLE2 Swarm module owner | idle | M22 at a767baa, held (DECISION_LOG 75); aligns to revised §1; R5-1..R5-4 queued |
+| ROLE3 SLAM / navigation owner | working | D-8 second revision: R5-31..R5-37, CL-17 (DECISION_LOG 79) |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
-| ROLE5 Independent reviewer | working | D-8 re-review incl. CL-17 (DECISION_LOG 77); next: ISimulator 1.1, M22 |
-| ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); IF-9..IF-11 added (65fa1e2); queued R5-9, R5-5, IF-7 |
+| ROLE5 Independent reviewer | working | ISimulator 1.1 review at 0ced686 (DECISION_LOG 79 d); next: D-8 third pass, M22 |
+| ROLE6 Findings owner | working | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); next: R5-31..R5-37 to the register; queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,15 +21,17 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| gate | D-8 re-review (row 1) | ROLE5 | on return |
+| gate | D-8 second revision (row 1) | ROLE3 | on return; ROLE2 checks CL-17, then ROLE5 |
+| review | ISimulator 1.1 (row 1a) | ROLE5 | on return |
+| findings | register R5-31..R5-37 | ROLE6 | on return |
 
 ## Last completed handoff
 
-From: ROLE4_SIMULATION_INFRA_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: ISimulator 1.1 R5-27 changes, commit 0ced686   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: D-8 re-review, commit 8baf4f8 (FAIL)   Date: 2026-12-10
 
 ## Next action
 
-ROLE5_INDEPENDENT_REVIEWER: re-review the D-8 revision at 9a27de4, including CL-17 (DECISION_LOG 77).
+ROLE3_SLAM_NAVIGATION_OWNER: hand back the second D-8 revision (R5-31 to R5-37, CL-17; DECISION_LOG 79).
 
 ## Blocked
 
