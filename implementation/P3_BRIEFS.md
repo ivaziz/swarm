@@ -19,7 +19,7 @@ The stated M-MAPC (a) level is fixed from the P1 B1 runs before the P3 gate, and
 | 4 | M04 State estimation and anchoring | 3.4 | ROLE3 | Done when `derive_position` agrees with the current graph (CS-3), and when the CS-3 rows and the anchored-position test under loop closures pass. Serves "anchored positions move consistently" | waits for row 1 |
 | 5 | M23 Motion | 3.6 | ROLE3 | Done when grid A* with a risk cost returns valid paths, and `accessibility` matches the planner. The path-validity tests must pass | waits for row 1 |
 | 6 | M22 Allocation (CBBA) | 3.7 | ROLE2 Swarm module owner | Done when CBBA with L_b = 1, analytic bids and the RL-4 common bid shift passes the property test "random bids, connected graphs ⇒ no duplicate winners", the RL-4 rows, and regression A18 #42. The CL-17 tests must also pass (DECISION_LOG 85; [CL17_M22_CHECK](../docs/handoffs/CL17_M22_CHECK.md) §2): unit cases u1 to u12; and the integration counts (1), (2), (4), (5) on test doubles, with pass when count (2) = 0 and count (5) = 0 in every converged round. Count (3) waits for M02, M03, the M25 labels and d_f. Serves "CBBA reaches conflict-free allocations in connected tests" | PASS 2026-12-10 at `ea6c16f` (DECISION_LOG 91; CI run 48558856971, 101) |
-| 7 | Baselines B2 and B3 | 3.8 | ROLE4 Simulation / infra owner | Done when B2 and B3 run end to end through the same `run_episode` path as B1, on the pinned seed list, with digests stable across two runs | waits for rows 2–6 entry conditions met: R5-64 (DECISION_LOG 96), M02-2 (98); owed at row 7: R5-63 M-MAPC with and without the plan, count of CS-1 cap exits; |
+| 7 | Baselines B2 and B3 | 3.8 | ROLE4 Simulation / infra owner (7a, brief §9); ROLE3 (7b, L_free and L_occ calibration) | Done when B2 and B3 run end to end through the same `run_episode` path as B1, on the pinned seed list, with digests stable across two runs | waits for rows 2–6 entry conditions met: R5-64 (DECISION_LOG 96), M02-2 (98); owed at row 7: R5-63 M-MAPC with and without the plan, count of CS-1 cap exits; |
 | 8 | Engineering runs and the M-MAPC (a) level | 3.9, 3.10 | ROLE4, reviewed by ROLE5 | Done when B1–B3 are evaluated in engineering runs from a committed command and a stored log. The M-MAPC (a) level must be recorded in the SCN-01 fixture, and every P3 gate of TESTING_STRATEGY §7 must be green. Serves the completion condition | waits for row 7 |
 
 ROLE5 reviews rows 2–8 independently before each closes, the same way as in P2. All five CI jobs and the t18-container job must be green on every merge.
@@ -221,5 +221,49 @@ Files you may write: code/src/swarmsim/cslam.py; code/tests/unit/test_cslam*.py;
       implementation/SOFTWARE_INTERFACES.md (§1); docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md
 Hand back: code + tests + a change note; the test commands with their real output; the B1 content digest unchanged
 Blocked by: nothing (DECISION_LOG 103)
+```
+
+## 9. Brief: B2 and B3 through `run_episode` (row 7)
+
+Row 7 runs in two lanes in sequence, because the M03 threshold calibration needs runs from the wired stack. Lane 7a is below. Lane 7b is ROLE3's calibration of L_free and L_occ against ε_free = 0.01 and ε_occ = 0.05, by the SOFTWARE_INTERFACES §1.4 method. It is briefed when 7a hands back.
+
+```
+Row: 7a   Phase: P3   Owner: ROLE4 Simulation / infra owner
+Read: experiments/BASELINE_COMPARISONS (B2, B3); CL17_M22_CHECK rules 5 and 8; SOFTWARE_INTERFACES §1 and §10;
+      DECISION_LOG 104 (c), 106, 107 (a) and (b); code/src/swarmsim/run.py, baselines/, cslam.py, motion.py,
+      robot.py, allocation.py
+Definition of done:
+      - B2 (coordinated frontier exploration, [Burgard2005]) and B3 (CBBA with hand-designed bids, M22,
+        no learning, no trust, no EC) run end to end through run_episode as controller factories, the
+        same path as B1. Robot side: M04 pose, M02 + M03 map (IMapProvider 1.2), M23 paths; B3 adds M22.
+        No ground truth on the robot side (R5-20 read audit green).
+      - Configuration entries declared, each with its source class and DECISION_LOG entry:
+        - class R (107 (a)): ε_free, ε_occ, D_round, the count (3) tolerance and the schedule (k_r);
+        - the map entries of 104 (c) (L_free, L_occ, L_min, L_max and the rest), with their current
+          class and method.
+        No new number.
+      - Round step order at k_{r+1} (107 (b)):
+        1. deliver and merge the round-r messages;
+        2. run the convergence check and log;
+        3. call set_tasks.
+        One test pins this order with spacing = D_round.
+      - Logged per run:
+        - CS-1 cap exits (a count);
+        - map-channel bytes per step (R5-99);
+        - M-MAPC with and without the deployment plan (R5-63). One pair of runs is enough here.
+      - Pinned seed list. The content digests of B2 and B3 are identical across two runs. The B1 digest
+        is unchanged.
+      - Full suite green, with the container no-skip rule respected; doccheck 10 of 10.
+Not in this row:
+      - the M-MAPC (a) level and the count (3) evaluation (row 8);
+      - the d_f calibration (ROLE2);
+      - any change to cslam.py, motion.py or allocation.py. Report it as a finding to the owning seat.
+Files you may write: code/src/swarmsim/run.py; code/src/swarmsim/baselines/ (new files for B2 and B3);
+      code/src/swarmsim/config.py; code/configs/engineering_v0.toml; code/tests/ (new files);
+      architecture/ERROR_CONFIG_LOGGING.md (§3 and §4 entries); a change note in docs/handoffs/
+Hand back: the commits; the test commands with their real output; the two digests per baseline; the
+      logged counts; a list of every departure
+Never: git commit --amend, rebase or reset
+Blocked by: nothing (DECISION_LOG 107)
 ```
 

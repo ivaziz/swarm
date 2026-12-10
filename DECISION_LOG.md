@@ -489,5 +489,64 @@ No P3 module row is left open. Row 7, the B2/B3 baselines and the engineering ru
 - the count of CS-1 cap exits;
 - R5-99, the map-channel load;
 - the M-MAPC (a) level | Independent re-check PASS; CI evidence | [M03 review](docs/qa/P3_M03_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 7 | [M03 review](docs/qa/P3_M03_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5, 7 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md) §5; [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3 to 5 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+| 107 | 2026-12-10 | APPROVED | **Class R values set by the owner, with their justification. Two corrections to entry 99.**
+
+**(a) Class R values.** The owner accepted the orchestrator's proposed set. These are requirements (class R) that state what a run must achieve; no calibration chooses them. For each value, the first line is the reason and the second line states what changes at each end of the range considered.
+
+- **ε_free = 0.01** (range 0.001 to 0.05). This bounds the share of cells classed free that are occupied in ground truth (SOFTWARE_INTERFACES §1.4).
+  - *Why.* A cell wrongly classed free enters M23 as traversable, so it is a path through an obstacle. That error costs more than the converse, so it gets the tighter bound. With zero observed errors, the one-sided 95 % Clopper–Pearson bound reaches 0.01 at n = 299 labelled cells, so a pilot can show it.
+  - *Ends.* At 0.001, L_free falls until few cells count as free, the uncertain class and the unknown edge grow, frontiers shrink, and showing the bound needs n = 2995 error-free cells. At 0.05, one free cell in twenty may be occupied, so M23 plans through walls often enough to distort path risk and M-MAPC.
+- **ε_occ = 0.05** (range 0.01 to 0.10). This bounds the share of cells classed occupied that are free.
+  - *Why.* A cell wrongly classed occupied only blocks a path or hides a frontier. Its cost is a detour or lost coverage, never a collision. A looser bound keeps the uncertain class small (the second criterion of §1.4).
+  - *Ends.* At 0.01, L_occ rises, so more cells are uncertain and fewer passages are certainly blocked or free, and frontier extraction slows. At 0.10, one occupied cell in ten is free, so narrow passages close spuriously and M23 reachability and coverage drop.
+- **D_round = 20 steps** (range 12 to 40), counted in exchanges from k_r (CL-17 rule 8).
+  - *Why.* On the CL-17 test doubles (60 seeds × 3 rounds, both gates), every round converged within 11 exchanges. The orchestrator re-ran this on 2026-12-10: 180 of 180 rounds converged, maximum 11. A deadline of 20 leaves a 9-exchange margin for real fused maps and for messages delayed past one step.
+  - *Ends.* At 12, a single delayed message pushes a round into count (1), so count (1) measures the deadline rather than H-CL17 (i). At 40, the deadline never binds. Rule 8 also forces a round spacing of at least 40, which doubles the age of the frozen frontier sets and the mid-round idle waits of M-TAE (b).
+- **Count (3) tolerance = 0.05**, judged by the one-sided 95 % Clopper–Pearson upper bound (range 0.01 to 0.10).
+  - *The statistic.* This entry defines it: the share of converged rounds in which count (3) ≥ 1, that is, at least one pair of robots holds awards on truly matched frontier clusters. H-CL17 (iii) is supported if the upper bound is at most 0.05. The bound is computed by `swarmsim.experiments.clopper_pearson(k, n, level=0.10)`, upper value, which is the one-sided 95 % bound.
+  - *Why.* A truly matched pair is a duplicate pursuit of one physical frontier, the cost that CL-17 exists to remove. One round in twenty is the largest rate at which duplicate pursuit stays a minor share of M-TAE (a). With zero events, the bound reaches 0.05 at n = 59 converged rounds, which row 7 runs can supply.
+  - *Ends.* At 0.01, a supporting result needs at least 299 converged rounds with zero events, more than the P3 engineering runs supply. At 0.10, n = 29 rounds suffice, but one duplicate round in ten would pass, which is too weak to separate the centroid gate from no matching at all.
+- **(k_r): k_0 = 0 and k_{r+1} = k_r + 20 steps** (range of spacing 20 to 60).
+  - *Why.* 20 is the smallest spacing that rule 8 allows with D_round = 20 (k_{r+1} − k_r ≥ D_round). It keeps the frozen frontier sets and bids at most 20 steps old, and it bounds the wait of a task created mid-round at 20 steps.
+  - *Ends.* At 20, rounds that do not converge get no slack before the next round. Point (b) shows this loses nothing. At 60, the frozen sets can be 60 steps out of date, so robots hold awards on frontiers that have already been explored, and the idle waits in M-TAE (b) triple. This is the trade-off that rule 5 asks the orchestrator to record.
+
+**(b) Can a stale entry survive a round when the spacing equals D_round?** The owner asked this before row 7. The answer is no, and the k_r value stays at 20.
+- Staleness is decided by the round tag, not by time. Every message and every frontier entry carries its round (r_o = r, rule 5).
+  - `Cbba.on_cbba_message` drops a whole message whose round differs from the receiver's (allocation.py line 205). It also drops a single relayed entry whose r differs (line 210).
+  - `set_tasks` clears every table at k_r.
+  - An entry from round r that is delivered late, in round r + 1, is therefore rejected however late it arrives. The spacing does not enter.
+  - Unit test u6 (`test_u6_rounds_are_not_mixed`) pins all three paths: an old-round message, a newer-round message, and a newer-round entry relayed inside a current-round message.
+- Empirical check. The orchestrator re-ran the CL-17 integration harness with D_round = 20 at spacings 20, 21 and 40 (60 seeds × 5 rounds each). All three gave the same result: 300 of 300 rounds converged, count (2) = 0, count (5) = 0, and at most 11 exchanges.
+- Setting the k_r spacing below D_round is not available. Rule 8 forbids it, because a round would end before its own deadline and count (1) would be undefined. Doing it would reopen CL-17 rule 8.
+- The only staleness that depends on the spacing is by design: the frozen frontier set of rule 5 can be at most one spacing (20 steps) older than the map. Count (4) and M-TAE (b) measure its cost.
+- **Requirement for row 7 (the `run_episode` wiring).** When spacing equals D_round, exchange D_round of round r falls on step k_{r+1}. At that step, the caller must:
+  1. deliver and merge the round-r messages;
+  2. run the convergence check and log;
+  3. only then call `set_tasks` for round r + 1.
+
+  The CL-17 integration harness uses this order. Any other order gives round r only 19 exchanges.
+
+**(c) Correction to 99 (b): T1-3 option A is orchestrator-recommended and provisional, not owner-approved.** The owner states that they have not read the options. Option A (conf ≻ rej ≻ cov ≻ E ≻ t, shares 0.4567, 0.2567, 0.1567, 0.0900, 0.0400; V3 contested pair rej / cov) is the orchestrator's recommendation, adopted provisionally. Where A is recorded today:
+- DECISION_LOG 99 (b), as an owner decision. This entry corrects it; 99 is not edited.
+- [OPEN_RESEARCH_QUESTIONS](project_management/OPEN_RESEARCH_QUESTIONS.md), row T1-3. The row now reads "provisional, orchestrator-recommended".
+- PHASE-STATUS round log, row 17, which is history.
+- [HYBRID_REWARD_MODEL §9.1](mathematical_model/HYBRID_REWARD_MODEL.md) and CL-12 (entry 19) have carried the same ordering as [PROPOSED] since 2026-11-22. They are unchanged.
+
+Where A is implemented: nowhere. No file in `code/` contains the ordering or the shares. A search for 0.4567, 0.2567 and "conf ≻ rej" finds nothing. Consequence for P4: as PHASE_READINESS P4 already states, P4 may configure A as a class R input flagged as unconfirmed. P4 results that depend on the weights are not final until the owner confirms or replaces A.
+
+**(d) The closure rule for M03 and CL-18, stated explicitly.**
+- *The old criterion was not met.* Finding R5-45 (d_nar = 0 simplifies an approved formula) asked for a clarification "for supervisor approval", following CLAUDE.md rule 5 and the heading of DESIGN_DECISIONS §3. No supervisor reviewed CL-18 or M03. That criterion was never met, and it was voided by the owner in 99 (c).
+- *The rule that replaced it, for every row and every clarification:*
+  1. the owning seat opens the finding or clarification (ROLE3 for M03, M04, M23 and D-8);
+  2. ROLE5 reviews the fix independently;
+  3. the orchestrator records the decision in this log;
+  4. a row closes only on a green CI run of the recorded commit.
+- *How M03 and CL-18 closed under it:*
+  - ROLE5 raised R5-45 in the D-8 review. ROLE3, the owner of M03, opened CL-18 as its fix (`2d91225`, amended at `cd6ca08`).
+  - ROLE5 reviewed CL-18: FAIL on R5-86, then PASS (102). The orchestrator recorded it (103).
+  - M03 closed on the ROLE5 re-check PASS at `632909e`, the orchestrator's clean-export suite run (`645 passed, 1 skipped`) and CI run 48609169044 (106).
+- DESIGN_DECISIONS §3 now carries a note under its heading. The note says that the clarifications there carry no individual supervisor approval and that, from 99 (c) on, they are settled under this rule.
+
+**Row 7 is unblocked.** Its entry list (106) gains the configuration entries for these five values and the step order of (b) | Owner answer to item 4 and two corrections | [CL17_M22_CHECK](docs/handoffs/CL17_M22_CHECK.md) rules 5 and 8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

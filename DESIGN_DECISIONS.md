@@ -95,6 +95,8 @@ Each row: decision → minimal-viable realisation (what will be built first) →
 
 These do **not** replace any decision; they constrain how decisions are realised. Each is justified in the referenced file and listed in [OPEN_RESEARCH_QUESTIONS](project_management/OPEN_RESEARCH_QUESTIONS.md) Tier 1.
 
+*Note (2026-12-10, DECISION_LOG 99 (c), 107 (d)):* no clarification in this table carries an individual supervisor approval, and the supervisor reviews nothing on this project. From entry 99 on, each is settled seat to seat: the owning seat opens it, ROLE5 reviews it, the orchestrator records it, and a row closes only on green CI. The heading above is kept as history.
+
 | ID | Affects | Clarification | Reason | Status |
 |---|---|---|---|---|
 | CL-1 | D19–D23 | Safety- and emergency-critical message types use only the frozen core vocabulary 𝒱^core_safe; emergent/private symbols apply to non-critical content only | A mis-interpreted emergency message is a safety failure; emergent meanings are by definition not yet verified | [SUPERVISOR] |

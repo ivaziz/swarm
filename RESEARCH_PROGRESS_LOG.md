@@ -101,6 +101,7 @@
 | 2026-12-10 | P3 M03 returned; rows 4, 5 closed | CI run 48599220287 green: M04 and M23 closed. M03 delivered at `20263f3`; export re-run 640 passed, 1 skipped; config entries deferred to row 7 (DECISION_LOG 104). |
 | 2026-12-10 | P3 M03 fix round | M03 review PASS (`d0eafba`); ROLE3 fix round `750a302`: §1.3 record shape, v-snapshot of the link record, one fusion per input (bid round 290 ms to 6 ms), R5-92/93 tests. Export re-run 645 passed, 1 skipped; CI on `fb33e6e` green (DECISION_LOG 105). |
 | 2026-12-10 | P3 modules complete | M03 re-check PASS (`632909e`), CI green on `c6ec784`; row 3 closed; R5-100 retagged. Only row 7 remains, blocked on class R values (DECISION_LOG 106). |
+| 2026-12-10 | Class R values; row 7 | Owner set the five class R values; the orchestrator recorded each with its reason and range ends, answered the spacing-equals-deadline question by code, test and re-run, corrected T1-3 A to provisional, and stated the seat-to-seat closure rule (DECISION_LOG 107). Row 7a brief written (P3_BRIEFS §9) and sent to ROLE4. |
 
 ## Verification Method for References
 

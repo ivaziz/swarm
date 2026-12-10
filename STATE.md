@@ -1,16 +1,16 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 2d91225
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent d8bc81a
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
+| ROLE1 Orchestrator | working | row 7 dispatch; class R recorded (DECISION_LOG 107) |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
 | ROLE3 SLAM / navigation owner | idle | M03 PASS (DECISION_LOG 106); next: row 7 wiring when unblocked |
-| ROLE4 Simulation / infra owner | done | CI green run 48558856971 (DECISION_LOG 101); R4-1; R5-13 |
+| ROLE4 Simulation / infra owner | working | row 7a, B2/B3 through run_episode (P3_BRIEFS §9) |
 | ROLE5 Independent reviewer | done | M03 re-check PASS at 632909e (106) |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -21,7 +21,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| - | none in flight | - | - |
+| 7a | B2, B3, run_episode wiring | ROLE4 | on hand-back |
 
 ## Last completed handoff
 
@@ -29,24 +29,21 @@ From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M23 29732
 
 ## Next action
 
-PROJECT_OWNER: set the class R values (ε_free, ε_occ, D_round, count (3) tolerance, k_r); row 7 starts on that answer (DECISION_LOG 99 (e), 106).
+ROLE4: row 7a (P3_BRIEFS §9). Then ROLE3: row 7b, L_free and L_occ calibration against ε_free = 0.01, ε_occ = 0.05 (DECISION_LOG 107).
 
 ## Blocked
 
 | What | Owner | Since | Unblocks when |
 |---|---|---|---|
-| M03 brief | ROLE1 | 2026-12-10 | the R5-45 CL on d_nar is drafted; ε_free, ε_occ from the owner for calibration |
 | CI reads: `gh` fails TLS in the sandbox | project owner | 2026-12-09 | every CI result needs an owner paste until the sandbox can reach api.github.com |
 
 ## Open decisions for the owner
 
 | Decision | Blocks | Raised |
 |---|---|---|
-| CL-16, CL-17 (supervisor confirms) | nothing yet | 2026-12-10 |
-| T1-3, reward ordering, plus the V3 contested pair: options in reports/T1_3_OWNER_OPTIONS.md | P4 | open since Phase 0 |
+| T1-3: option A is provisional, orchestrator-recommended, not read by the owner (DECISION_LOG 107 (c)); options in reports/T1_3_OWNER_OPTIONS.md | P4 results (A may be configured, flagged unconfirmed) | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
 | IF-8 severity (closed; register says not rated) | nothing | 2026-12-09 |
-| Class R requirements with no value: ε_free, ε_occ (M03 calibration); D_round, count (3) tolerance, round schedule k_r (M22 evaluation) | M03, M22 evaluation | 2026-12-10 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
 ## Pointer
