@@ -582,5 +582,53 @@ Where A is implemented: nowhere. No file in `code/` contains the ordering or the
 - R5-105 (β = 1 is a new ENG-0 value, not a repeat);
 - R5-106 (λ_path = 0 is hard-coded, so the P3 B3 is narrower than BASELINE_COMPARISONS B3);
 - R5-109 to R5-114 (Low) | Independent review PASS; CI evidence | [Row 7a review](docs/qa/P3_ROW7A_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) §9, §10 |
+| 109 | 2026-12-11 | CLARIFICATION | **CL-17 rule 8 amended: convergence becomes agreement of the live replicas, judged on the M25 side. R5-103 and R5-104 are settled. The figure in 108 (a) is corrected.**
+
+**How it was settled (seat to seat, 99 (c), 107 (d)).**
+- ROLE2, the owner of CL-17, drafted the amendment ("Rule 8 amendment (draft)" in [CL17_M22_CHECK](docs/handoffs/CL17_M22_CHECK.md), `1814730`).
+- ROLE5 reviewed it: PASS, with R5-115 to R5-121 (`e175b62`).
+- ROLE2 fixed those findings at `69b0db4`. ROLE5 re-checked them: PASS, R5-115 to R5-121 closed, R5-122 to R5-124 opened (`3d1143d`).
+- ROLE2 fixed R5-122 to R5-124 at `e90db7a`. The fixes are the wording that ROLE5 specified. The orchestrator read the diff and found that it matches.
+- One difference: the text says "some bidder", where ROLE5 wrote "some live bidder". It changes no figure. A bidder that dies is a failure event, so its round is flagged and excluded.
+- The section at `e90db7a` is the recorded text. Its "(draft)" title is kept as history.
+
+**What is recorded [PROPOSED].**
+- **The criterion.**
+  - Round r converges at the first exchange x ≤ D_round after whose merges all live replicas are identical, entry by entry.
+  - M25 judges it, offline or with a read-only monitor. No robot detects or announces convergence, so there is no master.
+  - That exchange is the logging point for counts (2) to (5).
+- **Agreement is absorbing within an unflagged round.** This is measured, not claimed as a guarantee:
+  - no table changed after agreement on B3 ENG-0, seeds 1 to 3;
+  - none changed in 36,000 rounds on the lossy CL-17 harness.
+- **A round is flagged** if any of these occurs anywhere in the round:
+  - a failure;
+  - a "failed" or "recovered" DECIDE;
+  - a heartbeat that lifts an active rule 7 filter.
+
+  Flagged rounds are reported separately. They are excluded from:
+  - count (1);
+  - counts (2) to (5);
+  - the count (3) denominator of 107 (a).
+- **Count (1) is split** into:
+  - (1a), non-converged rounds whose delivery graph is writer-connected. This is an upper bound on non-convergence that the channel does not explain.
+  - (1b), the rest.
+- **Counts (2) and (5)** now check only the implementation.
+- **Equivalence with the old criterion.** On the lossless test doubles of 107 (a), the new convergence exchange is exactly one earlier than the old one: 12,000 of 12,000 rounds.
+
+**ROLE4 implements section G next:**
+- a per-exchange table digest in `cbba_round`;
+- round tags on the transmission and delivery records;
+- `b3.RoundMonitor` on the new criterion;
+- the listed tests, including the R5-103 stale-table case.
+
+**Correction to 108 (a) (R5-119).** "6, 11 and 15 of 29" should read 6, 11 and 14. The 15 counted the cut-off round 30.
+
+**Still open, with the owner (item 4).**
+- (a) D_round re-decided on the ENG-0 figures of the [review](docs/qa/CL17_RULE8_AMENDMENT_REVIEW_2026-12-11.md) §3. The orchestrator proposed 30, with k_r every 30 steps.
+- (b) Whether H-CL17 (i) is judged on the writer-connected rounds only.
+
+D_round stays 20 in the configuration until the owner answers.
+
+**NOTATION.** The TASK_ALLOCATION row gains: live set, convergence exchange, writer-connected, flagged round | Independent review PASS (two rounds); orchestrator diff check | [CL17_M22_CHECK](docs/handoffs/CL17_M22_CHECK.md) "Rule 8 amendment"; [review](docs/qa/CL17_RULE8_AMENDMENT_REVIEW_2026-12-11.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

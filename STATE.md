@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-11 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9398c75
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent e90db7a
 
 ## Seats
 
@@ -22,7 +22,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | 7b | B2/B3 diagnosis, then L_free/L_occ calibration (P3_BRIEFS §10) | ROLE3 | on hand-back |
-| R5-103/104 | CL-17 rule 8 convergence criterion draft | ROLE2 | on hand-back |
+| G | CL-17 rule 8 amendment, section G (RoundMonitor, round tags, digests) | ROLE4 | on hand-back |
 
 ## Last completed handoff
 
@@ -30,7 +30,7 @@ From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M23 29732
 
 ## Next action
 
-ROLE3 row 7b and ROLE2 rule 8 draft in flight; then ROLE5 reviews; then the owner re-decides D_round on measured figures (DECISION_LOG 108 (a)).
+PROJECT_OWNER: D_round (proposal 30, k_r every 30) and the H-CL17 (i) basis (writer-connected rounds), DECISION_LOG 109. ROLE3 row 7b and ROLE4 section G in flight.
 
 ## Blocked
 
