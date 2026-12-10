@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | idle | M02-2 PASS (DECISION_LOG 98); queued: R5-77..R5-79 (Low), R5-45 CL, M03/M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
 | ROLE5 Independent reviewer | done | M02-2 round PASS at 37c22d9 (DECISION_LOG 98) |
-| ROLE6 Findings owner | idle | next: register R5-72..R5-79, M02-2; close R5-64, R5-68..R5-76 (96, 98) |
+| ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
