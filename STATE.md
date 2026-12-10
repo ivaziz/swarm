@@ -8,10 +8,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | done | CL-17 final text (f04d319, DECISION_LOG 84); M22 changes after the record; R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | working | CL-17 rule 7 rewrite (R5-51..R5-55) before the record; then M22 changes; R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | working | M02 (P3_BRIEFS §5); then R5-45 CL, M03, M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
-| ROLE5 Independent reviewer | working | CL-17 final text review (DECISION_LOG 84); next: M02, M22 |
+| ROLE5 Independent reviewer | done | CL-17 review PASS (2f48742); next: M02, M22 |
 | ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-42..R5-50 added (d1eee5a); next: close the D-8 rows fixed under DECISION_LOG 83; queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -22,11 +22,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | A | M02 (row 2) | ROLE3 | on return |
-| C | CL-17 final text review | ROLE5 | on return; then the orchestrator records CL-17 |
+| C | CL-17 rule 7 rewrite | ROLE2 | on return; then the orchestrator records CL-17 |
 
 ## Last completed handoff
 
-From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: CL-17 final text, commit f04d319   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: CL-17 review, commit 2f48742 (PASS)   Date: 2026-12-10
 
 ## Next action
 

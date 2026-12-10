@@ -81,6 +81,7 @@
 | 2026-12-10 | P3 D-8 third review | ROLE2 checked CL-17 against M22 (`770f652`). ROLE5 gave PASS on the D-8 interface (`e6c4ceb`) and raised R5-42 to R5-50, none of them Major. The freeze waits for the R5-44 covariance fix, and CL-17 waits for R5-42 and R5-43 (DECISION_LOG 82). |
 | 2026-12-10 | P3 D-8 closed | ROLE3 fixed the R5-44 covariance formula (`7f5dbe5`). The orchestrator checked it against numerical Jacobians, froze IMapProvider 1.0 and recorded ISimulator 1.1 (DECISION_LOG 83). It wrote the M02 brief and sent the final CL-17 text to ROLE2. |
 | 2026-12-10 | P3 CL-17 text | ROLE2 wrote the final CL-17 text (`f04d319`): single-writer entries, synchronised rounds, rules for stale originators, scoped guarantees and the unit cases u1 to u11. It goes to ROLE5 for review before it is recorded (DECISION_LOG 84). |
+| 2026-12-10 | P3 CL-17 review | ROLE5 reviewed the final CL-17 text and gave PASS (`2f48742`). A message-passing simulation of 20 000 runs per setting showed no phantom blockers under the single-writer merge, against 7 084 to 10 920 under the max-bid merge. R5-51 to R5-55 are Minor or Low. ROLE2 rewrites rule 7 before the record. |
 
 ## Verification Method for References
 
