@@ -9,7 +9,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | working | IMapProvider 1.2 version bump (DECISION_LOG 95); round cd36402 done |
+| ROLE3 SLAM / navigation owner | idle | IMapProvider 1.2 at f97b133 (DECISION_LOG 95); next: R5-45 CL, M03/M23 briefs |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
 | ROLE5 Independent reviewer | working | review of cd36402: sparse solve, converged flag, plan audit (DECISION_LOG 95) |
 | ROLE6 Findings owner | done | register 8d0ddff; R5-63 kept open for the row 7 M-MAPC measurement (accepted); queued R5-9, R5-5, IF-7 |
@@ -22,7 +22,6 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | A | M02 cd36402 review (rows 2, 7 entry) | ROLE5 | on return |
-| A2 | IMapProvider 1.2 bump | ROLE3 | on return |
 
 ## Last completed handoff
 
