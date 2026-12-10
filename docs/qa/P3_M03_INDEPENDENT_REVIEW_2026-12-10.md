@@ -164,3 +164,112 @@ An earlier run of the same probe gave 12.9 ms and 21.5 ms per step and 57.9, 58.
 ### 5.5 Scope of `20263f3`
 
 `git show --stat 20263f3`: `code/src/swarmsim/cslam.py`, `code/tests/unit/test_m03.py` and `docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md`. All three are in the brief's file list. There is no signature change: the new public names (`Submap`, `submap_payloads`, `get_submaps`, `get_fused_map`, `get_frontiers`, `accessibility`) are additive, and the M02 operations are unchanged.
+
+## 6. Re-check of the fix round
+
+(The brief asked for this as §5. §5 already holds the commands of the first review, so the re-check is §6.)
+
+**Scope.** ROLE3's fix round `750a302` (change note §12, DECISION_LOG 105 (a) and (b)), held at `c6ec784`. Only R5-92 to R5-96 are re-checked. R5-97 to R5-99 are deferred by DECISION_LOG 105 and stay open.
+
+**Overall verdict: PASS.** No Critical or Major finding. The code of all five findings is fixed. One Minor finding is new, against the claim tag of the §1.1 sentence (R5-100). Two Low findings are new: the read-only memo and the completeness of its key are not pinned by a test (R5-101), and the R5-95 test passes only through a memo hit (R5-102).
+
+### 6.1 Status of R5-92 to R5-96
+
+| ID | Status | Evidence (§6.3) |
+|---|---|---|
+| R5-92 | **closed** | Mutant N2 (R(+θ) in `_fuse`) is killed by `test_cs2_rotated_peer_ray_lands_on_the_world_cells_it_crossed`. The test names the world cells (column 6, misses on rows 3 to 5, hit on row 6, nothing else touched). It does not use `_fuse` as its own oracle |
+| R5-93 | **closed** | Mutant N1 (floor, upper index) is killed by `test_cs2_start_on_a_cell_corner_reads_the_lower_index` (start x = 1.0, hit at world column 4) |
+| R5-94 | **closed** | `Frontier` has `centroid`. `Access` has the flat §1.3 fields (`reachable`, `length`, `risk`, three components, `v`), and they match §1.3 rows `get_frontiers` and `accessibility`. `test_analytic_bids_run_on_m03_records` runs M22's `analytic_bids` on real M03 records. No caller or text needs the planner path: in `code/src` and `code/tests`, nothing reads `.result` or `Frontier.x`/`.y`. M23 plans its own path with `motion.plan` (R5-19), and no Markdown file says that `accessibility` returns a path |
+| R5-95 | **closed in code; the tag of the sentence is R5-100** | The snapshot `m["link_l"]` is taken under `if m["v"] != v0`, after the link record has counted this step. v moves only in `update`, so the snapshot follows every v change and only those. Mutant S1 (snapshot at every update) and S2 (snapshot only at the first update) are killed. With the memo off, the R5-95 test still passes at HEAD. The §1.1 sentence describes the code correctly, and the v rule text (§1.1, "Map version v") is unchanged, as 105 (b) requires. The [APPROVED] tag is not justified (R5-100) |
+| R5-96 | **closed**, with R5-101 and R5-102 (Low) | Key complete: no stale hit at HEAD on five constructed pairs, and each mutant that drops one key input (K1 to K5) gives a stale hit on its own pair. Reads pure: m is byte-identical (pickle) after all four reads. M05 write audit and R5-20 read audit pass. The 16-entry bound holds with 3 robots: 60 decisions over 20 steps cost exactly 60 fusions. Costs of change note §12.3 are reproduced. The memo arrays are read-only only at the flag level (R5-101) |
+
+### 6.2 Notes on the items
+
+1. **Key completeness (R5-96).** `_fuse`, the classes and the risk layer read the following: the `cfg` entries (cell size, side, rows, cols, L_0, L_min, L_max, l_occ, l_free); for each j in sub ∩ est, `est[j]["mean"][0]`, `sub[j]["L"]` and `sub[j]["n"]`; and `m["link_l"]`. All of them are in the key. The stream has no ambiguity. The `repr` of `cfg` contains no bytes 0x00 or 0x01. `link_l` has rows · cols bytes, and each robot block has 8 + 24 + 16 side² bytes. All these lengths are fixed by `cfg`, which is itself in the key. A float/int difference in a `cfg` entry, or θ against θ + 2π, changes the key without changing the result. That costs a miss, never a stale hit. The robot id j in the key is redundant: mutant K6 (j dropped) is equivalent, because with ω ≡ 1 the fusion does not depend on which id carries a block. My attempts at HEAD found no stale hit. The only way I found to poison the memo goes through its arrays (R5-101).
+2. **Purity.** A read is a function of m and of the memo. The memo holds f(key), and the key is computed from m at every call. So a read is still a pure function of m, as long as nobody writes into a memo array (R5-101). The memo is shared by every robot in the process. Robot i can receive arrays computed from j's m only when every input is byte-equal, and then the result is the same. No information passes between robots, and no master is involved.
+3. **Audits.** The memo is outside ξ, so the M05 write audit does not see it, and it should not: the memo changes no output. The R5-20 static and plan audits pass unchanged (the R5-20 audit file is part of the 107-test run in §6.3).
+4. **Bound.** One entry is 48 384 bytes on 48 × 48, so 16 entries take 0.77 MB. Eviction is FIFO, not LRU. With 3 robots, each decision adds at most one entry per robot, so an entry outlives its own decision by about five steps. The measured 60 fusions for 60 distinct m show that no entry is evicted inside a bid round. No module in `code/src` uses threads.
+5. **Cost.** At `e1ae91c` I measure 56.8, 56.6 and 57.3 ms per read and 287 ms per 4-frontier round. After the fix, the first read costs 57.4 to 58.7 ms and a repeat 0.74 to 1.52 ms. One round costs 65.0 ms on first use and 7.5 ms on repeat, against change note §12.3: 57.4/57.7/58.5/290 before, and 58.3/57.9/58.7/63.3 first, 0.71/0.87/1.50/6.0 repeat. My round copies m five times, at about 0.25 ms per copy (§5.4). The 84.1 ms for `accessibility` in §5.4 does not recur at `e1ae91c`. The first read at a new v still costs one full fusion, so the row 7 timing item for ROLE4 under R5-96 stands.
+
+### 6.3 Commands and output
+
+```
+$ cd code && .venv/bin/python -m pytest -q -x
+645 passed, 1 skipped in 111.00s (0:01:51)
+
+$ .venv/bin/python -m pytest -q -p no:cacheprovider <the R5-20 read audit, test_audit_defects, test_core_invariants,
+    test_m03, test_allocation_cl17, the CL-17 counts integration test>
+107 passed in 11.18s
+```
+
+Mutants on a scratch copy (`git archive HEAD code`). Each mutant runs against the M03 unit tests, the R5-20 read audit and the cslam unit tests, with `-x`. Unmutated: `47 passed in 7.38s`.
+
+```
+N1 floor (upper index) in _fuse: KILLED | FAILED tests/unit/test_m03.py::test_cs2_start_on_a_cell_corner_reads_the_lower_index | 1 failed, 15 passed in 1.91s
+N2 R(+theta) in _fuse: KILLED | FAILED tests/unit/test_m03.py::test_cs2_rotated_peer_ray_lands_on_the_world_cells_it_crossed | 1 failed, 14 passed in 1.79s
+K1 key drops link_l: SURVIVED | 47 passed in 7.06s
+K2 key drops est mean: SURVIVED | 47 passed in 6.97s
+K3 key drops submap n: SURVIVED | 47 passed in 7.04s
+K4 key drops submap L: SURVIVED | 47 passed in 7.07s
+K5 key drops cfg: SURVIVED | 47 passed in 7.01s
+K6 key drops robot id j: SURVIVED | 47 passed in 7.04s
+S1 snapshot at every update: KILLED | FAILED tests/unit/test_m03.py::test_link_record_enters_accessibility_only_at_a_v_change | 1 failed, 11 passed in 1.78s
+S2 snapshot only at the first update: KILLED | FAILED tests/unit/test_m03.py::test_risk_layer_u_r_l - assert not np.True_ | 1 failed, 9 passed in 1.72s
+S3 reads use the live link record: SURVIVED | 47 passed in 6.99s
+W1 memo writable and get_fused_map without copy: KILLED | FAILED tests/unit/test_m03.py::test_reads_reuse_one_fusion_per_input_and_stay_pure | 1 failed, 13 passed in 1.74s
+W2 memo arrays left writable: SURVIVED | 47 passed in 6.98s
+```
+
+Stale-hit probe. Robot 0's m after 40 steps (48 × 48, `Scenario("train", 0)`, three robots) is paired with a copy that differs in one input. The probe reads m, then reads the copy through the memo, and compares the result with an uncached rebuild of the copy. At HEAD:
+
+```
+pair differing in link_l: true outputs differ True; read of m2 after m through the memo stale: False
+pair differing in est mean of robot 1: true outputs differ True; read of m2 after m through the memo stale: False
+pair differing in submap n of robot 1: true outputs differ True; read of m2 after m through the memo stale: False
+pair differing in submap L of robot 1: true outputs differ True; read of m2 after m through the memo stale: False
+pair differing in cfg l_occ: true outputs differ True; read of m2 after m through the memo stale: False
+m unchanged by the reads: True
+write into memo array: assignment destination is read-only
+after flags.writeable = True: write allowed; occupied cells now read by accessibility: 2304 of 2304 | reachable: False
+after memo clear: occupied 17 | reachable: True
+```
+
+The same probe on each key mutant gives `stale: True` on exactly its own pair and `False` on the four others: K1 on link_l, K2 on est mean, K3 on submap n, K4 on submap L, K5 on cfg l_occ. K6 gives `False` on all five pairs (equivalent).
+
+The R5-95 test is also run with the memo replaced by a dict that stores nothing:
+
+```
+== HEAD
+memo on: test_link_record_enters_accessibility_only_at_a_v_change passed
+memo off: test_link_record_enters_accessibility_only_at_a_v_change passed
+== mutant S3
+memo on: test_link_record_enters_accessibility_only_at_a_v_change passed
+memo off: test_link_record_enters_accessibility_only_at_a_v_change FAILED (AssertionError)
+```
+
+Cost (`e1ae91c` and HEAD, same set-up; "first" clears the memo before each call, best of 5; "repeat" is the mean of 20):
+
+```
+== e1ae91c
+grid (48, 48), v = 40, submaps [0, 1, 2]
+get_fused_map: first 56.76 ms, repeat 56.70 ms
+get_frontiers: first 56.62 ms, repeat 56.84 ms
+accessibility: first 57.30 ms, repeat 57.50 ms
+bid round, 4 frontiers: first 287.43 ms, repeat 288.34 ms
+== HEAD
+grid (48, 48), v = 40, submaps [0, 1, 2]
+get_fused_map: first 57.39 ms, repeat 0.74 ms
+get_frontiers: first 57.68 ms, repeat 0.87 ms
+accessibility: first 58.74 ms, repeat 1.52 ms
+bid round, 4 frontiers: first 64.99 ms, repeat 7.52 ms
+3 robots, 20 further steps, one bid round each per step: fusions 60 (distinct m: 60), memo size 16
+memo entry bytes: 48384
+```
+
+### 6.4 New findings
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-100 | 2026-12-10 | P3 M03 fix-round re-check | Minor | The sentence added to SOFTWARE_INTERFACES §1.1 l(c) by `750a302` carries [APPROVED]. README defines that tag as a project decision approved by the team in DESIGN_DECISIONS. The only other [APPROVED] in SOFTWARE_INTERFACES rests on D15. Orchestrator decisions in the same file are tagged [PROPOSED]: the plan-use rule (DECISION_LOG 92 (a)) and CL-18. DECISION_LOG 105 (b) is an orchestrator decision of the same kind, not a D-n decision and not a supervisor approval | ROLE1 (or ROLE3 under a brief): change the tag on that one sentence to [PROPOSED], and change "[APPROVED]" in change note §12.1 (R5-95 bullet) to match | open |
+| R5-101 | 2026-12-10 | P3 M03 fix-round re-check | Low | The memo is read-only only at the flag level, and no test pins the completeness of its key. Each memo array owns its data, so any holder of `_layers(m)` or `_fused(m)` can set `flags.writeable = True` and write into it. The probe shows that this makes every cell occupied and `accessibility` unreachable, for every robot in the process whose inputs match the key, until the entry is evicted. Mutants K1 to K5 (one key input dropped) and W2 (flag never set) survive the suite, and each K mutant gives a real stale hit on the probe pair for its input | ROLE3: store each array once and hand out read-only views (numpy refuses `writeable = True` on a view of a read-only base), or document that `_fused`/`_layers` results must not be modified. Add one test that reads m, then a copy that differs in one input (link_l, est mean, submap L, submap n, a cfg entry), and compares with a memo-cleared rebuild. That test kills K1 to K5 | open |
+| R5-102 | 2026-12-10 | P3 M03 fix-round re-check | Low | The R5-95 test passes through a memo hit. Mutant S3 computes l(c) inside `_fused` from the live link record. It survives because the second `accessibility` call at v = 1 hits the entry that was made before the record moved. With the memo off, the same test fails on S3. So the claim in change note §12.2, that a live-record mutant fails the R5-95 test, holds only for a mutant placed outside the memo. A live read combined with a memo eviction would make `accessibility` differ at a fixed v without any test noticing | ROLE3: in the R5-95 test, clear `cslam._MEMO` before the second and third `accessibility` calls, or assert on `cslam._layers(...)[4]` after a clear. That test kills S3 | open |
