@@ -191,3 +191,35 @@ Hand back: the gap table, code + tests and the R5-45 text; the test commands wit
 Blocked by: nothing (DECISION_LOG 99)
 ```
 
+## 8. Brief: M03 Global mapping (row 3)
+
+```
+Module: M03   Phase: P3   Owner: ROLE3 SLAM / navigation owner
+Read: SOFTWARE_INTERFACES §1.1 (observation counts R5-21, CS-2 evaluation R5-22, cell classes R5-16,
+      risk layer R5-23 with CL-18), §1.2 (ω^map ≡ 1 until P5), §1.3 rows get_fused_map, get_frontiers and
+      accessibility, §1.4 (L_free, L_occ, ε_free, ε_occ); COLLABORATIVE_SLAM CS-2; CL-17 (frontier centroids);
+      DECISION_LOG 103
+Acceptance criterion: "M-MAPC (a) above a stated level on nominal runs" (IMPLEMENTATION_ROADMAP Phase 3).
+      The level is fixed at row 7 and is not part of this row
+Definition of done: in cslam.py, the operations below are built behind the frozen IMapProvider 1.2 signatures,
+      with no signature change.
+      - Per-robot submaps hold raw inverse-sensor contributions and the counts n_j.
+      - CS-2 fusion with ω^map ≡ 1 and the per-submap clamp, nearest-cell resampling (lower index on a
+        boundary) and no double counting.
+      - get_fused_map.
+      - The four cell classes, with L_free and L_occ read from the configuration as class P values with a
+        calibration method. Do not calibrate them here. Their bounds ε_free and ε_occ are class R and wait
+        for the owner (DECISION_LOG 99 (e)).
+      - get_frontiers, with ids deterministic from content and centroids in F_W.
+      - The risk layer u, r and l. r ≡ 0 under CL-18.
+      - accessibility, wired to swarmsim.motion.plan with the same λ_path.
+      Tests: the CS-2 rows of TEST_PLAN; the no-double-count property; frontier-id determinism under
+      permutation; accessibility equal to motion.plan on the fused grid; the R5-20 read audit green.
+      Every quantity F-20 tagged; no number invented; full suite green; doccheck 10 of 10.
+Files you may write: code/src/swarmsim/cslam.py; code/tests/unit/test_cslam*.py; code/tests/unit/test_m03*.py (new);
+      code/configs/engineering_v0.toml (new keys only: ENG-0, class P, with a method);
+      implementation/SOFTWARE_INTERFACES.md (§1); docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md
+Hand back: code + tests + a change note; the test commands with their real output; the B1 content digest unchanged
+Blocked by: nothing (DECISION_LOG 103)
+```
+
