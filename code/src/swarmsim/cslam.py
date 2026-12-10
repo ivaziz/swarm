@@ -443,7 +443,7 @@ class CSlamMap:
 
     def update(self, xi, action, obs, deliveries, earlier):
         m = fresh(xi["m"])  # deep copy: the steps below write into nested objects, and ξ_{i,t} must stay unchanged (R5-61)
-        first = m["k"] is None
+        v0, first = m["v"], m["k"] is None
         if first:
             if obs.k not in (0, 1):
                 raise ValueError(f"first update must ingest step 0 or 1, got {obs.k}")
@@ -520,6 +520,9 @@ class CSlamMap:
             if None not in cell:
                 m["link_s"][cell] += 1
                 m["link_d"][cell] += any(msg.sender != me for msg in deliveries)
+            if m["v"] != v0:  # l(c) enters the reads only through this snapshot, taken when v changes (DECISION_LOG 105 (b))
+                s, d = m["link_s"], m["link_d"]
+                m["link_l"] = (s > 0) & (d < c["q_comm"] * s)
         return {"m": m, "x": (p.x, p.y, p.theta)}
 
     @staticmethod
@@ -815,15 +818,20 @@ class FusedMap:
 @dataclass(frozen=True)
 class Frontier:
     id: str
-    x: Quantity  # centroid in F_W, METRES
-    y: Quantity
+    centroid: tuple[Quantity, Quantity]  # (x, y) in F_W, METRES
     size: Quantity  # COUNT
     v: Quantity
 
 
 @dataclass(frozen=True)
 class Access:
-    result: motion.PlanResult
+    """The §1.3 `accessibility` record (DECISION_LOG 105 (a)); length and the risks are None when not reachable."""
+    reachable: bool
+    length: Quantity | None        # d(P), METRES
+    risk: Quantity | None          # risk(P), METRES
+    risk_unknown: Quantity | None  # Σ ℓ u(c_m), METRES
+    risk_narrow: Quantity | None   # Σ ℓ r(c_m), METRES
+    risk_comm: Quantity | None     # Σ ℓ l(c_m), METRES
     v: Quantity
 
 
@@ -866,23 +874,45 @@ def _fuse(m, omega=None):
     return np.clip(c["l_0"] + acc, c["l_min"], c["l_max"]), cnt
 
 
+_MEMO: dict[bytes, tuple] = {}  # outside m (R5-96); the key is a digest of every input, so a hit is never stale
+_MEMO_MAX = 16
+
+
+def _fused(m):
+    """L_W, n_W, the cell classes of §1.1 (R5-16) and the risk layer u, r, l (R5-23), computed once per distinct input
+    (fusion inputs and the l(c) snapshot) and returned read-only. Still a pure function of m."""
+    c = m["cfg"]
+    h = hashlib.sha256(repr(sorted(c.items())).encode() + m["link_l"].tobytes())
+    for j in sorted(set(m["sub"]) & set(m["est"])):
+        h.update(j.to_bytes(8, "big") + np.asarray(m["est"][j]["mean"][0], float).tobytes())
+        h.update(m["sub"][j]["L"].tobytes() + m["sub"][j]["n"].tobytes())
+    key = h.digest()
+    out = _MEMO.get(key)
+    if out is None:
+        L, n = _fuse(m)
+        seen = n > 0
+        occ, free = seen & (L >= c["l_occ"]), seen & (L <= c["l_free"])
+        u = ~(occ | free)  # unobserved or uncertain
+        r = np.zeros_like(u)  # CL-18: d_nar = 0 in P3 to P10, so r ≡ 0
+        out = (L, n, occ, free, u, r, m["link_l"].copy())
+        for a in out:
+            a.flags.writeable = False
+        if len(_MEMO) >= _MEMO_MAX:
+            _MEMO.pop(next(iter(_MEMO)))
+        _MEMO[key] = out
+    return out
+
+
 def get_fused_map(m) -> FusedMap:
     """L_W by CS-2 with ω^map ≡ 1 (§1.2) and the fused count n_W (§1.3)."""
-    L, n = _fuse(m)
-    return FusedMap(Quantity(L, NATS), Quantity(n, COUNT), Quantity(m["v"], COUNT))
+    _cfg(m)
+    L, n = _fused(m)[:2]
+    return FusedMap(Quantity(L.copy(), NATS), Quantity(n.copy(), COUNT), Quantity(m["v"], COUNT))
 
 
 def _layers(m):
-    """Cell classes of §1.1 (R5-16) and the risk layer u, r, l (R5-23) on L_W."""
-    c = m["cfg"]
-    L, n = _fuse(m)
-    seen = n > 0
-    occ, free = seen & (L >= c["l_occ"]), seen & (L <= c["l_free"])
-    u = ~(occ | free)  # unobserved or uncertain
-    r = np.zeros_like(u)  # CL-18: d_nar = 0 in P3 to P10, so r ≡ 0
-    s, d = m["link_s"], m["link_d"]
-    l_ = (s > 0) & (d < c["q_comm"] * s)
-    return occ, free, u, r, l_
+    """Cell classes occupied, free, and the risk layer u, r, l on L_W (read-only arrays)."""
+    return _fused(m)[2:]
 
 
 def get_frontiers(m) -> tuple[Frontier, ...]:
@@ -902,8 +932,8 @@ def get_frontiers(m) -> tuple[Frontier, ...]:
         if len(cells) < c["min_frontier"]:
             continue
         fid = hashlib.sha256(cells.astype(">u4").tobytes()).hexdigest()
-        out.append(Frontier(fid, Quantity(float(((cells[:, 1] + 0.5) * ell).mean()), METRES),
-                            Quantity(float(((cells[:, 0] + 0.5) * ell).mean()), METRES), Quantity(len(cells), COUNT), v))
+        out.append(Frontier(fid, (Quantity(float(((cells[:, 1] + 0.5) * ell).mean()), METRES),
+                                  Quantity(float(((cells[:, 0] + 0.5) * ell).mean()), METRES)), Quantity(len(cells), COUNT), v))
     return tuple(sorted(out, key=lambda f: f.id))
 
 
@@ -911,4 +941,5 @@ def accessibility(m, a, b, lambda_path: Quantity) -> Access:
     """motion.plan on L_W at version v with the same λ_path (§1.3, R5-19)."""
     c = _cfg(m)
     occ, _, u, r, l_ = _layers(m)
-    return Access(plan_path(occ, u, r, l_,Quantity(c["cell_size"], METRES), lambda_path, a, b), Quantity(m["v"], COUNT))
+    p = plan_path(occ, u, r, l_, Quantity(c["cell_size"], METRES), lambda_path, a, b)
+    return Access(p.reachable, p.length, p.risk, p.risk_unknown, p.risk_narrow, p.risk_comm, Quantity(m["v"], COUNT))

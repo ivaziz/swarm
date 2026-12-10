@@ -409,3 +409,37 @@ On the 48 × 48 engineering map the submap side is 137 cells. The three submaps 
 | v rule wording | ROLE1, ROLE5 | §11.3 item 2 |
 | ε_free, ε_occ | project owner | Still needed before L_free and L_occ can be calibrated (DECISION_LOG 99 (e)) |
 | Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT, PHASE-STATUS row 3, STATE.md. The M03 brief does not list them |
+
+## 12. M03 fix round (DECISION_LOG 105; review R5-92 to R5-96)
+
+**From:** ROLE3. **Date:** 2026-12-10. **Basis:** [M03 review](../qa/P3_M03_INDEPENDENT_REVIEW_2026-12-10.md) at `d0eafba`, DECISION_LOG 105 (a) and (b). The signatures of §1.3 are unchanged. Files: `code/src/swarmsim/cslam.py`, `code/tests/unit/test_m03.py`, one sentence in SOFTWARE_INTERFACES §1.1.
+
+### 12.1 Changes
+
+- **R5-94, record shape (105 (a)).** `Frontier` is now (id, `centroid` = (x, y) in F_W, `METRES`; size; v). `Access` is now flat: `reachable`, `length`, `risk`, `risk_unknown`, `risk_narrow`, `risk_comm`, v. The planner path is no longer returned, because §1.3 does not list it. No adapter. `allocation.analytic_bids` runs on the real M03 records.
+- **R5-95, link-record snapshot (105 (b)).** `update` stores l(c) as `m["link_l"]`, computed from the link record at the end of each update that changes v. The reads use only this snapshot. The v rule text of §1.1 is unchanged; §1.1 l(c) gains one sentence that states the snapshot [APPROVED].
+- **R5-96, one fusion per input.** L_W, n_W, the cell classes and the risk layer are computed by `_fused(m)` and memoised outside m, in a module-level table of at most 16 entries. The key is the SHA-256 of every input: the M03 entries, the l(c) snapshot, and for each fused robot its id, the mean of T^{Wj} and its submap L and n. Equal inputs give equal outputs, so a hit can never be stale, and a fresh copy of m (as from `xi.snapshot()`) hits the same entry. The reads stay pure functions of m, and m gains only one boolean array. The memoised arrays are read-only; `get_fused_map` returns copies. `_fuse` with explicit weights ω is not memoised.
+
+### 12.2 Tests and mutants
+
+Five tests added to `test_m03.py` (19 tests in all): the link record at a fixed v leaves `accessibility` unchanged and the next v change takes it up (R5-95); `analytic_bids` on M03 records (R5-94); one fusion across `get_fused_map`, `get_frontiers` and `accessibility` on copies of one m, with results equal to an uncached rebuild (R5-96); a peer at heading π/2 whose ray lands on world column 6, misses on rows 3 to 5 and the hit on row 6, no other cell touched (R5-92); a start on a cell corner whose hit reads at world column 4 (R5-93). On a scratch copy, ROLE5's mutant N1 (floor, upper index) fails the R5-93 test, N2 (R(+θ)) fails the R5-92 test, and a mutant that reads the live link record instead of the snapshot fails the R5-95 test.
+
+### 12.3 Cost
+
+Same set-up as review §3 (48 × 48, seed 3, `Scenario("train", 0)`, three robots, 40 steps, macOS arm64). Before is `e1ae91c`; "first" is a read with no memoised entry.
+
+| Quantity | Before | After, first | After, repeat |
+|---|---|---|---|
+| `get_fused_map` | 57.4 ms | 58.3 ms | 0.71 ms |
+| `get_frontiers` | 57.7 ms | 57.9 ms | 0.87 ms |
+| `accessibility` | 58.5 ms | 58.7 ms | 1.50 ms |
+| One bid round, 4 frontiers | 290 ms | 63.3 ms | 6.0 ms |
+
+The first read at a new version still costs one fusion, about 58 ms, dominated by the exact `motion._index` per cell. Vectorising that resampling is the remaining option if the row 7 timing (review R5-96, ROLE4) needs it.
+
+### 12.4 Follow-ups outside ROLE3's file scope
+
+| Item | Owner | Action |
+|---|---|---|
+| Findings R5-92 to R5-96 | ROLE5, then ROLE6 | Re-check this round; close the findings in the register |
+| Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT, PHASE-STATUS row 3, STATE.md. The fix-round brief does not list them |

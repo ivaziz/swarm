@@ -177,9 +177,10 @@ def test_frontiers_follow_the_written_definition():
     by_id = {spec_id(c): c for c in clusters}
     for f in fr:
         c = by_id[f.id]
-        assert f.size == Quantity(len(c), COUNT) and f.x.unit == METRES and f.v == Quantity(b0.m["v"], COUNT)
-        assert f.x.value == pytest.approx(np.mean([(cc + 0.5) * ELL for _, cc in c]))
-        assert f.y.value == pytest.approx(np.mean([(r + 0.5) * ELL for r, _ in c]))
+        x, y = f.centroid
+        assert f.size == Quantity(len(c), COUNT) and x.unit == y.unit == METRES and f.v == Quantity(b0.m["v"], COUNT)
+        assert x.value == pytest.approx(np.mean([(cc + 0.5) * ELL for _, cc in c]))
+        assert y.value == pytest.approx(np.mean([(r + 0.5) * ELL for r, _ in c]))
 
 
 @settings(max_examples=20, deadline=None)
@@ -240,7 +241,86 @@ def test_accessibility_equals_motion_plan_on_the_fused_grid(ca, cb, lam):
     lp = Quantity(lam, DIMENSIONLESS)
     got = cslam.accessibility(b0.m, a, b, lp)
     assert got.v == f.v
-    assert got.result == motion.plan(occ, u, np.zeros_like(u), l_, Quantity(ELL, METRES), lp, a, b)
+    p = motion.plan(occ, u, np.zeros_like(u), l_, Quantity(ELL, METRES), lp, a, b)
+    assert got == cslam.Access(p.reachable, p.length, p.risk, p.risk_unknown, p.risk_narrow, p.risk_comm, f.v)
+
+
+def test_link_record_enters_accessibility_only_at_a_v_change():
+    """R5-95, DECISION_LOG 105 (b): steps with no scan, keyframe or map delivery leave v fixed while the link record
+    changes; l(c) and `accessibility` stay those of the snapshot taken at the last v change."""
+    b = Bot(0, (1.5, 2.5, 0.0), {**PARAMS, "s_kf": 100})
+    b.step(FAN)  # v = 1; cell (2, 1): 1 step, no peer delivery, so l = 1 in the snapshot
+    a, goal, lp = (Quantity(0.5, METRES), Quantity(2.5, METRES)), (Quantity(1.5, METRES), Quantity(2.5, METRES)), \
+        Quantity(0.5, DIMENSIONLESS)
+    before = cslam.accessibility(b.m, a, goal, lp)
+    assert before.reachable and before.risk_comm == Quantity(ELL, METRES) and before.v == Quantity(1, COUNT)
+    for _ in range(3):  # a peer delivery that is not map content: link record moves, v does not
+        b.step((), [Message(1, 0, BROADCAST, cslam.submap_payloads(b.m)[0], 0.0)])
+    s, d = b.m["link_s"][2, 1], b.m["link_d"][2, 1]
+    assert (s, d) == (4, 3) and not d < MAP["q_comm"] * s  # the live record would now give l = 0
+    assert b.m["v"] == 1 and cslam.accessibility(b.m, a, goal, lp) == before
+    b.step(FAN)  # a scan moves v, and the snapshot follows the record
+    after = cslam.accessibility(b.m, a, goal, lp)
+    assert after.v == Quantity(2, COUNT) and after.risk_comm == Quantity(0.0, METRES)
+
+
+def test_analytic_bids_run_on_m03_records():
+    """R5-94: M22's `analytic_bids` reads M03's `get_frontiers` and `accessibility` records without an adapter."""
+    from types import SimpleNamespace
+
+    from swarmsim.allocation import analytic_bids
+    from swarmsim.units import REWARD
+
+    b0, _ = two_robots()
+    prov = SimpleNamespace(get_pose=lambda frame: cslam.get_pose(b0.m, frame), get_frontiers=lambda: cslam.get_frontiers(b0.m),
+                           accessibility=lambda a, b, lp: cslam.accessibility(b0.m, a, b, lp))
+    w0 = {k: Quantity(v, REWARD) for k, v in (("ig", 1.0), ("travel", -1.0), ("risk", -0.5))}  # test data, as M22's
+    bids = analytic_bids(prov, 0, w0, lambda_path=Quantity(0.5, DIMENSIONLESS), range_max=Quantity(10.0, METRES),
+                         risk_max=Quantity(2.0, METRES), ig_max=Quantity(20, COUNT), w_max=Quantity(2.0, REWARD), d_q=9,
+                         eps_b=Quantity(0.5, REWARD))
+    assert bids and {(k.robot, k.id) for k in bids} <= {(0, f.id) for f in cslam.get_frontiers(b0.m)}
+
+
+def test_reads_reuse_one_fusion_per_input_and_stay_pure():
+    """R5-96: repeated reads of one m fuse once; a copy of m hits the same entry; results equal an uncached rebuild."""
+    b0, _ = two_robots()
+    cslam._MEMO.clear()
+    calls = []
+    orig = cslam._fuse
+    cslam._fuse = lambda m, omega=None: calls.append(1) or orig(m, omega)
+    try:
+        f1, fr = cslam.get_fused_map(b0.m), cslam.get_frontiers(fresh(b0.m))
+        cslam.accessibility(fresh(b0.m), *(f.centroid for f in fr[:2]), Quantity(0.5, DIMENSIONLESS))
+    finally:
+        cslam._fuse = orig
+    assert len(calls) == 1
+    L, n = cslam._fuse(b0.m)
+    assert np.array_equal(f1.L.value, L) and np.array_equal(f1.n.value, n)
+    f1.L.value[:] = 99.0  # the caller's copy, not the memo
+    assert np.array_equal(cslam.get_fused_map(b0.m).L.value, L)
+
+
+# ---------------------------------------------------------------- CS-2 geometry pins (R5-92, R5-93)
+
+def test_cs2_rotated_peer_ray_lands_on_the_world_cells_it_crossed():
+    """R5-92: robot 1 at heading π/2 casts one ray along its own +x, i.e. world +y. In robot 0's L_W the ray must
+    lie on world column 6, misses on rows 3 to 5 and the hit on row 6, and touch no other cell (kills R(+θ))."""
+    b0, b1 = Bot(0, (1.5, 2.5, 0.0)), Bot(1, (6.5, 3.5, math.pi / 2))
+    b0.step()
+    b1.step([(0.0, 3.0, True)])
+    b0.step((), msgs(1, b1.payloads()))
+    f = cslam.get_fused_map(b0.m)
+    L, n = f.L.value, f.n.value
+    assert L[3:8, 6].tolist() == [-0.4, -0.4, -0.4, 0.9, 0.0] and n[3:8, 6].tolist() == [1, 1, 1, 1, 0]
+    assert n.sum() == 4
+
+
+def test_cs2_start_on_a_cell_corner_reads_the_lower_index():
+    """R5-93, §1.1 R5-22 (c): a start at x = 1.0 puts every world cell centre on a submap cell boundary in x. The
+    lower-index rule reads the hit (own x in (2.5, 3.5]) at world column 4, not 3 (kills the floor rule)."""
+    b = Bot(0, (1.0, 2.5, 0.0))
+    b.step([(0.0, 2.6, True)])
+    assert cslam.get_fused_map(b.m).L.value[2, :6].tolist() == [0.0, -0.4, -0.4, -0.4, 0.9, 0.0]
 
 
 # ---------------------------------------------------------------- payload, P0, configuration
