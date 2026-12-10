@@ -417,7 +417,7 @@ On the 48 × 48 engineering map the submap side is 137 cells. The three submaps 
 ### 12.1 Changes
 
 - **R5-94, record shape (105 (a)).** `Frontier` is now (id, `centroid` = (x, y) in F_W, `METRES`; size; v). `Access` is now flat: `reachable`, `length`, `risk`, `risk_unknown`, `risk_narrow`, `risk_comm`, v. The planner path is no longer returned, because §1.3 does not list it. No adapter. `allocation.analytic_bids` runs on the real M03 records.
-- **R5-95, link-record snapshot (105 (b)).** `update` stores l(c) as `m["link_l"]`, computed from the link record at the end of each update that changes v. The reads use only this snapshot. The v rule text of §1.1 is unchanged; §1.1 l(c) gains one sentence that states the snapshot [APPROVED].
+- **R5-95, link-record snapshot (105 (b)).** `update` stores l(c) as `m["link_l"]`, computed from the link record at the end of each update that changes v. The reads use only this snapshot. The v rule text of §1.1 is unchanged; §1.1 l(c) gains one sentence that states the snapshot [PROPOSED].
 - **R5-96, one fusion per input.** L_W, n_W, the cell classes and the risk layer are computed by `_fused(m)` and memoised outside m, in a module-level table of at most 16 entries. The key is the SHA-256 of every input: the M03 entries, the l(c) snapshot, and for each fused robot its id, the mean of T^{Wj} and its submap L and n. Equal inputs give equal outputs, so a hit can never be stale, and a fresh copy of m (as from `xi.snapshot()`) hits the same entry. The reads stay pure functions of m, and m gains only one boolean array. The memoised arrays are read-only; `get_fused_map` returns copies. `_fuse` with explicit weights ω is not memoised.
 
 ### 12.2 Tests and mutants

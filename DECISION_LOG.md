@@ -468,6 +468,26 @@ No adapter is added. The interface text already fixes this shape, so the code co
 
 **ROLE3's next round:** (a), (b), and tests for R5-92 (rotation direction of T^{jW}) and R5-93 (CS-2 lower-index boundary) that kill ROLE5's mutants N2 and N1.
 
-**Deferred.** R5-97 and R5-98 (Low) are not worked this phase. R5-99 (map-channel load) goes to ROLE4 at row 7 | Independent review PASS | [M03 review](docs/qa/P3_M03_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5, 7 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md) §5; [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3 to 5 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+**Deferred.** R5-97 and R5-98 (Low) are not worked this phase. R5-99 (map-channel load) goes to ROLE4 at row 7 | Independent review PASS |
+| 106 | 2026-12-10 | APPROVED | **M03 (row 3) closed. Every P3 module row is now PASS.**
+
+**Evidence.**
+- ROLE5 re-checked the fix round `750a302` at `632909e`: PASS. R5-92 to R5-96 are closed.
+- No stale cache hit could be built at HEAD. Each key-input mutant does produce one, which shows the key is complete.
+- The orchestrator re-ran the suite on a clean export of `750a302`: `645 passed, 1 skipped`.
+- CI run 48609169044 on `c6ec784` passed every job.
+
+**R5-100.** The orchestrator retagged the §1.1 l(c) snapshot sentence and the matching change-note bullet from [APPROVED] to [PROPOSED]. That tag is reserved for D1–D29. 105 (b) is an orchestrator decision of the same kind as CL-18.
+
+**Low, not worked this phase.**
+- R5-101: the memo arrays are read-only only by a flag. A caller that sets `writeable = True` corrupts them.
+- R5-102: the R5-95 test passes through a memo hit.
+
+No P3 module row is left open. Row 7, the B2/B3 baselines and the engineering runs, is the only P3 row not started. It is blocked on the owner's class R values (99 (e)). Its entry list:
+- the map configuration entries (104 (c));
+- the R5-63 M-MAPC measurement with and without the plan;
+- the count of CS-1 cap exits;
+- R5-99, the map-channel load;
+- the M-MAPC (a) level | Independent re-check PASS; CI evidence | [M03 review](docs/qa/P3_M03_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 7 | [M03 review](docs/qa/P3_M03_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5, 7 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md) §5; [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3 to 5 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

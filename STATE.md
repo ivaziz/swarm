@@ -9,9 +9,9 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | done | M03 fix round at 750a302 (export: 645 passed, 1 skipped) |
+| ROLE3 SLAM / navigation owner | idle | M03 PASS (DECISION_LOG 106); next: row 7 wiring when unblocked |
 | ROLE4 Simulation / infra owner | done | CI green run 48558856971 (DECISION_LOG 101); R4-1; R5-13 |
-| ROLE5 Independent reviewer | working | re-check of the M03 fix round 750a302 |
+| ROLE5 Independent reviewer | done | M03 re-check PASS at 632909e (106) |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -21,7 +21,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | M03 fix-round re-check (row 3) | ROLE5 | on return |
+| - | none in flight | - | - |
 
 ## Last completed handoff
 
@@ -29,7 +29,7 @@ From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M23 29732
 
 ## Next action
 
-ROLE5_INDEPENDENT_REVIEWER: hand back the review of M23, M04 and the CL-18 text.
+PROJECT_OWNER: set the class R values (ε_free, ε_occ, D_round, count (3) tolerance, k_r); row 7 starts on that answer (DECISION_LOG 99 (e), 106).
 
 ## Blocked
 
