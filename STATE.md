@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | idle | M02 PASS locally (DECISION_LOG 94); next: R5-64 dense KKT + R5-68..R5-71, then M03/M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
 | ROLE5 Independent reviewer | done | M02 re-review PASS at 2c0fb83 (DECISION_LOG 94) |
-| ROLE6 Findings owner | idle | next: register R5-69..R5-71; close R5-56/59/60 (91), R5-61, R5-62, R5-66 (a)(b)(d) (94) |
+| ROLE6 Findings owner | done | register 8d0ddff; R5-63 kept open for the row 7 M-MAPC measurement (accepted); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
