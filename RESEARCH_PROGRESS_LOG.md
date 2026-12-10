@@ -85,6 +85,7 @@
 | 2026-12-10 | P3 CL-17 recorded | ROLE2 rewrote CL-17 rule 7 (`cc4886e`). The orchestrator recorded CL-17 (DECISION_LOG 85; DESIGN_DECISIONS §3), updated the SOFTWARE_INTERFACES status texts and the M22 definition of done, and sent the M22 changes to ROLE2. |
 | 2026-12-10 | P3 M02 | ROLE3 built the M02 pose-graph estimator (`0e674e8`): CS-1, anchoring and the R5-20 read audit. The orchestrator re-ran its 24 tests, which pass. M02 is blocked on `get_transform` before a peer's graph arrives. The orchestrator decided a deployment-plan input as IMapProvider 1.1, and ROLE3 chose variance proportional to distance for R5-38 (DECISION_LOG 86). |
 | 2026-12-10 | P3 M22 and R5-38 | ROLE2 implemented CL-17 in M22 (`d608e14`; 32 tests; the mutation that restores the max-bid merge is caught). ROLE4 made the odometry variance proportional to distance, with a dt-invariance test (`f4cbada`). On a clean export the orchestrator found that the M02 version test fails without the design documents, as it would in the container (M02-1; DECISION_LOG 87, 88). |
+| 2026-12-10 | P3 M02 unblocked | ROLE3 implemented IMapProvider 1.1 with a deployment_plan input and fixed M02-1 (`1acc387`). The orchestrator re-ran the suite (591 passed, 1 skipped) and decided that the plan comes from a new ISimulator 1.2 output, owned by ROLE4 (DECISION_LOG 89). |
 
 ## Verification Method for References
 

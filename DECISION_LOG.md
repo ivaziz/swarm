@@ -184,6 +184,19 @@ The orchestrator re-ran the full suite: `588 passed, 1 skipped`.
 Process notes:
 - ROLE4 also changed STATE.md against its brief. The change is kept, because it only touches ROLE4's own rows, and it is noted.
 - The `lc_kernel` declaration in `simulator.SLAM_ENTRIES` is a marked shortcut until M02 is wired into `run_episode`.
-- ROLE4's §9 wording goes to ROLE3, who applies it with the 1.1 edit, so that only one writer touches SOFTWARE_INTERFACES | Re-run evidence | [SOFTWARE_INTERFACES](implementation/SOFTWARE_INTERFACES.md) §9 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+- ROLE4's §9 wording goes to ROLE3, who applies it with the 1.1 edit, so that only one writer touches SOFTWARE_INTERFACES | Re-run evidence | [SOFTWARE_INTERFACES](implementation/SOFTWARE_INTERFACES.md) §9 |
+| 89 | 2026-12-10 | DESIGN | **M02 unblocked. IMapProvider 1.1 is implemented by ROLE3 at `1acc387`, and the plan source is decided.** The orchestrator re-ran the full suite in the repository and got `591 passed, 1 skipped`. ROLE3's code-only export gives `589 passed, 3 skipped`, so M02-1 is fixed. The new skip is the guarded version test.
+
+What 1.1 does:
+- The `deployment_plan` input gives `get_transform` a prior-only result for every robot in the plan from k = 0.
+- When the plan is absent, m and every output are unchanged from 1.0. A test covers this.
+- Σ_{Wj}^0 reuses the existing `pose_sigma_*` entries.
+- The R5-38 §9 wording is applied.
+
+**Plan source, decided by the orchestrator.** The depot cells are computed per generated map, so no configuration entry can hold them. Deriving them on the robot side would read map ground truth (E2). ISimulator therefore gains an additive output, `deployment_plan()`, next to `geometry()`. It returns the depot cell centres with heading 0, in robot-id order. These are the values `reset` already uses, and they are the known deployment area of COLLABORATIVE_SLAM §3. This change is ISimulator 1.2, a MINOR version owned by ROLE4. `run_episode` passes the plan when M02 is wired in (row 7).
+
+The exact-plan limitation of entry 86 stands.
+
+M02 goes to ROLE5 for review after ISimulator 1.2. The interrupted M22 review is resumed from the uncommitted draft that ROLE5 left | Re-run evidence; the plan source follows the approved prior and E2 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

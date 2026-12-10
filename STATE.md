@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent f4cbada
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 1acc387
 
 ## Seats
 
@@ -9,9 +9,9 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 with CL-17 (d608e14, DECISION_LOG 87); R5-1..R5-4 queued |
-| ROLE3 SLAM / navigation owner | working | IMapProvider 1.1 deployment_plan, §9 wording, M02-1 skip guard (DECISION_LOG 86–88) |
-| ROLE4 Simulation / infra owner | done | R5-38 at f4cbada (DECISION_LOG 88); R4-1 (Low); R5-13 owner |
-| ROLE5 Independent reviewer | working | M22 review at d608e14 (DECISION_LOG 87); next: M02 after 1.1 |
+| ROLE3 SLAM / navigation owner | done | M02 + IMapProvider 1.1 at 1acc387 (DECISION_LOG 89); next: R5-45 CL, M03, M23 briefs |
+| ROLE4 Simulation / infra owner | working | ISimulator 1.2 deployment_plan() (DECISION_LOG 89); R4-1; R5-13 owner |
+| ROLE5 Independent reviewer | working | finish M22 review (draft in tree); next: M02 after ISimulator 1.2 |
 | ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-42..R5-50 added (d1eee5a); next: close the D-8 rows fixed under DECISION_LOG 83; queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -21,16 +21,16 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | M02: IMapProvider 1.1, §9 wording, M02-1 (row 2) | ROLE3 | on return; then ROLE5 reviews M02 |
+| A | ISimulator 1.2 deployment_plan() (row 1a) | ROLE4 | on return; then ROLE5 reviews M02 |
 | C | M22 review (row 6) | ROLE5 | on return |
 
 ## Last completed handoff
 
-From: ROLE4_SIMULATION_INFRA_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: R5-38, commit f4cbada   Date: 2026-12-10
+From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M02 IMapProvider 1.1, commit 1acc387   Date: 2026-12-10
 
 ## Next action
 
-ROLE3_SLAM_NAVIGATION_OWNER: hand back IMapProvider 1.1 with the deployment_plan input and the M02-1 skip guard (DECISION_LOG 86, 87).
+ROLE5_INDEPENDENT_REVIEWER: commit the M22 review (docs/qa/P3_M22_INDEPENDENT_REVIEW_2026-12-10.md) with its verdict.
 
 ## Blocked
 
