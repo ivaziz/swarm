@@ -104,6 +104,7 @@
 | 2026-12-10 | Class R values; row 7 | Owner set the five class R values; the orchestrator recorded each with its reason and range ends, answered the spacing-equals-deadline question by code, test and re-run, corrected T1-3 A to provisional, and stated the seat-to-seat closure rule (DECISION_LOG 107). Row 7a brief written (P3_BRIEFS §9) and sent to ROLE4. |
 | 2026-12-11 | Row 7a closed | B2 and B3 run through `run_episode` (ROLE4 `c2593ad`), review PASS (ROLE5 `9398c75`), CI green. Rule 8 convergence is rare on the ENG-0 channel and B2/B3 coverage is low; the criterion goes to ROLE2 and the diagnosis plus calibration to ROLE3 (DECISION_LOG 108). |
 | 2026-12-11 | CL-17 rule 8 amendment | Convergence redefined as agreement of the live replicas, judged on the M25 side; count (1) split by writer-connectivity; measured on B3 ENG-0 and the lossy CL-17 harness; D_round figures prepared for the owner (DECISION_LOG 109). |
+| 2026-12-11 | R5-128, R5-129, R5-125 (ROLE3) | CS-1 applies a non-diagonal free covariance block in covariance form, so a factor singular in a non-axis direction is an equality constraint with no rank test (SOFTWARE_INTERFACES §1.1). The `xy0` arm of the row 7b factor table is run: heading drift alone gives metre-scale errors and M-COV 0.19 to 0.53. A margin condition for §1.4 is drafted for review (row 7b change note §7) [PROPOSED]. |
 
 ## Verification Method for References
 

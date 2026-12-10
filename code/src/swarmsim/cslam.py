@@ -16,8 +16,11 @@ odometry factor per keyframe interval, and the inter-robot closures (closure rul
 closure sum of CS-1 is empty in 1.0 (rule 6).
 
 [PROPOSED] Solver: Gauss–Newton on the world poses with equality constraints (KKT system) for factor components
-whose variance is exactly zero (the exact-zero-diagonal test, R5-48), stopped when the largest step component is at
-most √ε_mach · max(1, max |y|), a numerical setting derived from float64 precision, not a model value. The robust
+whose variance is exactly zero (the exact-zero-diagonal test, R5-48). The other components enter in information
+form when their covariance block is diagonal, and otherwise in covariance form, rows J δy − S μ = −r with one
+multiplier per component (R5-128): S is never inverted, so a block that is singular in a non-axis direction (q_xy = 0,
+q_θ > 0) is an equality constraint in exactly that direction, with no rank test and no tolerance. Stopped when the
+largest step component is at most √ε_mach · max(1, max |y|), a numerical setting derived from float64 precision, not a model value. The robust
 kernel ϱ of CS-1 is the truncated quadratic on the normalised closure residual, applied to inter-robot closures only:
 a closure whose squared Mahalanobis residual exceeds c_ϱ² gets zero weight, and the active set is iterated to a fixed
 point (or the first repeated set, or L + 1 passes for L closures, which mark the solve not converged; Gauss–Newton
@@ -267,13 +270,23 @@ def _kkt(y, factors):
         if ja is not None:
             cols, jac = np.concatenate([np.arange(3 * f[0], 3 * f[0] + 3), cols]), np.hstack([ja, jb])
         free = ~zero
-        if free.any():
-            om = np.linalg.inv(s[np.ix_(free, free)])
-            jf = jac[free]
+        sf, jf = s[np.ix_(free, free)], jac[free]
+        if free.any() and np.count_nonzero(sf - np.diag(np.diag(sf))) == 0:  # diagonal, > 0: information form
+            om = np.diag(1.0 / np.diag(sf))
             ri.append(np.repeat(cols, cols.size))
             ci.append(np.tile(cols, cols.size))
             vals.append((jf.T @ om @ jf).ravel())
             np.add.at(g, cols, jf.T @ om @ r[free])
+        elif free.any():  # covariance form (R5-128): rows J dx − S μ = −r, never inverts S, so null(S) is a constraint
+            c = n + len(rhs) + np.arange(sf.shape[0])
+            for row, cr, ck in zip(jf, r[free], c):
+                ri += [np.full(cols.size, ck), cols]
+                ci += [cols, np.full(cols.size, ck)]
+                vals += [row, row]
+                rhs.append(cr)
+            ri.append(np.repeat(c, c.size))
+            ci.append(np.tile(c, c.size))
+            vals.append(-sf.ravel())
         for row, cr in zip(jac[zero], r[zero]):  # one constraint row of A, and its mirror in Aᵀ
             c = n + len(rhs)
             ri += [np.full(cols.size, c), cols]
