@@ -8,8 +8,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | done | CL-17 check (770f652): implementable with changes; M22 held; R5-1..R5-4 queued |
-| ROLE3 SLAM / navigation owner | working | R5-44 covariance fix and A14 (DECISION_LOG 82); then CL-17 R5-42/43, R5-45, R5-38 |
+| ROLE2 Swarm module owner | working | CL-17 final text, R5-42/43 (DECISION_LOG 83); M22 held; R5-1..R5-4 queued |
+| ROLE3 SLAM / navigation owner | working | M02 (P3_BRIEFS §5); then R5-45 CL, M03, M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | done | D-8 third review PASS (e6c4ceb, DECISION_LOG 82); next: M22 |
 | ROLE6 Findings owner | working | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); next: R5-42..R5-50; queued R5-9, R5-5, IF-7 |
@@ -21,23 +21,23 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| gate | R5-44 fix before the freeze (row 1) | ROLE3 | on return; then the orchestrator records IMapProvider 1.0 and ISimulator 1.1 |
+| A | M02 (row 2) | ROLE3 | on return |
+| C | CL-17 final text | ROLE2 | on return; ROLE3 checks, ROLE5 reviews |
 | findings | register R5-42..R5-50 | ROLE6 | on return |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: D-8 third review, commit e6c4ceb (PASS)   Date: 2026-12-10
+From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: R5-44 fix, commit 7f5dbe5   Date: 2026-12-10
 
 ## Next action
 
-ROLE3_SLAM_NAVIGATION_OWNER: fix the R5-44 get_pose covariance and row A14 so the orchestrator can record IMapProvider 1.0 (DECISION_LOG 82).
+ROLE3_SLAM_NAVIGATION_OWNER: hand back M02 (implementation/P3_BRIEFS.md §5).
 
 ## Blocked
 
 | What | Owner | Since | Unblocks when |
 |---|---|---|---|
-| D-8, freeze IMapProvider | ROLE3 | 2026-12-07 | reopened 2026-12-10 (DECISION_LOG 73): ROLE5 gives PASS on the revision |
-| M02 brief | ROLE1 | 2026-12-10 | D-8 passes and ISimulator 1.1 is recorded (DECISION_LOG 73, 74) |
+| M03 brief | ROLE1 | 2026-12-10 | the R5-45 CL on d_nar is drafted; ε_free, ε_occ from the owner for calibration |
 | CI reads: `gh` fails TLS in the sandbox | project owner | 2026-12-09 | every CI result needs an owner paste until the sandbox can reach api.github.com |
 
 ## Open decisions for the owner

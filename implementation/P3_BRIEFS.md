@@ -12,9 +12,9 @@ The stated M-MAPC (a) level is fixed from the P1 B1 runs before the P3 gate, and
 
 | # | Module or row | Tasks (PHASE_READINESS P3) | Owner role | Definition of done | Status |
 |---|---|---|---|---|---|
-| 1 | D-8: IMapProvider 1.0 freeze (gate) | 3.1 | ROLE3 SLAM / navigation owner | Done when SOFTWARE_INTERFACES §1 states IMapProvider 1.0 with each operation's inputs, outputs, units (F-20 tags), pre-conditions and post-conditions, and §10 records the version. The change note must list every difference from the M05 `StubMap` and from ISimulator 1.0. doccheck must be 10 of 10. The orchestrator records the version in DECISION_LOG. Serves the P3 risk line "freeze `IMapProvider` early" | reopened 2026-12-10 (DECISION_LOG 73): ROLE5 FAIL, R5-16 to R5-20; ROLE3 revising |
-| 1a | ISimulator 1.1: measurement generator (CL-16) | 3.2, simulator side | ROLE4 Simulation / infra owner | Done when `Observation` carries two new fields: per-step odometry increments with drift, and inter-robot loop closures gated on range and on link state. Each must be drawn from its own named stream, and each robot must receive only its own measurements. `ISIMULATOR_VERSION` must be "1.1" and SOFTWARE_INTERFACES §9 and §10 must say so. A test must show that the B1 seed-1 digest is unchanged from 1.0 (the CL-16 hypothesis). If the digest changes, that is a finding to report, not to hide. The full suite must be green and doccheck 10 of 10. Serves "anchored positions move consistently under simulated loop closures" (DECISION_LOG 72) | dispatched 2026-12-10 |
-| 2 | M02 C-SLAM emulator | 3.2 | ROLE3 | Done when drift and inter-robot loop closures conform to CS-1 and are reached only through IMapProvider 1.0. The CS-1 test rows must pass, plus the SCN-11 mapping part. Serves "anchored positions move consistently under simulated loop closures" | waits for rows 1 and 1a. Its definition of done adds the R5-20 read audit (DECISION_LOG 73) |
+| 1 | D-8: IMapProvider 1.0 freeze (gate) | 3.1 | ROLE3 SLAM / navigation owner | Done when SOFTWARE_INTERFACES §1 states IMapProvider 1.0 with each operation's inputs, outputs, units (F-20 tags), pre-conditions and post-conditions, and §10 records the version. The change note must list every difference from the M05 `StubMap` and from ISimulator 1.0. doccheck must be 10 of 10. The orchestrator records the version in DECISION_LOG. Serves the P3 risk line "freeze `IMapProvider` early" | closed 2026-12-10: IMapProvider 1.0 frozen at `7f5dbe5` (DECISION_LOG 83) |
+| 1a | ISimulator 1.1: measurement generator (CL-16) | 3.2, simulator side | ROLE4 Simulation / infra owner | Done when `Observation` carries two new fields: per-step odometry increments with drift, and inter-robot loop closures gated on range and on link state. Each must be drawn from its own named stream, and each robot must receive only its own measurements. `ISIMULATOR_VERSION` must be "1.1" and SOFTWARE_INTERFACES §9 and §10 must say so. A test must show that the B1 seed-1 digest is unchanged from 1.0 (the CL-16 hypothesis). If the digest changes, that is a finding to report, not to hide. The full suite must be green and doccheck 10 of 10. Serves "anchored positions move consistently under simulated loop closures" (DECISION_LOG 72) | closed 2026-12-10: ISimulator 1.1 recorded (DECISION_LOG 83); R5-38 to R5-41 open |
+| 2 | M02 C-SLAM emulator | 3.2 | ROLE3 | Done when drift and inter-robot loop closures conform to CS-1 and are reached only through IMapProvider 1.0. The CS-1 test rows must pass, plus the SCN-11 mapping part. Serves "anchored positions move consistently under simulated loop closures" | dispatched 2026-12-10 (brief §5) |
 | 3 | M03 Global mapping | 3.3, 3.5 | ROLE3 | Done when CS-2 fusion applies the per-submap clamp with ω^{map} = 1 until P5, with no double counting, and frontier ids are deterministic from content. The CS-2 rows must pass. Serves "M-MAPC (a) above a stated level" | waits for row 1 |
 | 4 | M04 State estimation and anchoring | 3.4 | ROLE3 | Done when `derive_position` agrees with the current graph (CS-3), and when the CS-3 rows and the anchored-position test under loop closures pass. Serves "anchored positions move consistently" | waits for row 1 |
 | 5 | M23 Motion | 3.6 | ROLE3 | Done when grid A* with a risk cost returns valid paths, and `accessibility` matches the planner. The path-validity tests must pass | waits for row 1 |
@@ -101,3 +101,34 @@ Hand back: code + the key tests above + a change note
 Blocked by: nothing; IMapProvider 1.0 is recorded (DECISION_LOG 71). Use a test double of IMapProvider,
       not M02, which is not built yet
 ```
+
+## 5. Brief: M02 C-SLAM emulator, estimator side (row 2)
+
+```
+Module: M02   Phase: P3   Owner: ROLE3 SLAM / navigation owner
+Read: implementation/SOFTWARE_INTERFACES.md §1 (IMapProvider 1.0, frozen, DECISION_LOG 83) and §9 (ISimulator 1.1);
+      mathematical_model/COLLABORATIVE_SLAM.md (CS-1, §9); DESIGN_DECISIONS CL-16; docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md;
+      code/src/swarmsim/core/ (M05 operator form, write audit, II-1 hash); code/src/swarmsim/units.py
+Acceptance criterion: "Anchored positions move consistently under simulated loop closures."
+      (IMPLEMENTATION_ROADMAP Phase 3)
+Definition of done: the robot-side map operator of §1 (init and update in the M05 operator form, m built
+      only from M05 value types) with the pose graph: one keyframe node per s_kf steps, one odometry factor
+      per keyframe interval composed from Observation.odometry (§1.1), closure factors per rules 1–6, the
+      per-robot CS-1 solve (D15 minimal variant); get_pose, get_transform, graph_updates and is_healthy as
+      specified; IMAPPROVIDER_VERSION = "1.0" with a test pinning it to §10; the R5-20 read audit: a test
+      that fails if any robot-side module other than the map operator reads Observation.estimate position
+      or heading after k = 0 (DECISION_LOG 73 (c)); the CS-1 test rows and the SCN-11 mapping part; a test
+      that anchored positions move consistently after a closure; the R5-38 choice (per-step σ calibrated at
+      the configured dt, or σ = k√d), stated in the change note, implemented by ROLE4 if code changes;
+      every quantity F-20 tagged; no number invented; full suite green; doccheck 10 of 10.
+      Documentation follow-ups in the same hand-back: NOTATION symbols (change note §7.3, §8.3),
+      ROS2_INTERFACE_CONTRACTS §7.1 and §7.2 (E66 (a), R5-47), MODULE_SPECIFICATIONS M03 ω (R5-22),
+      COLLABORATIVE_SLAM §9: the intra-robot closure sum is empty in 1.0 (R5-36)
+Files you may write: code/src/swarmsim/cslam.py (new); new test files under code/tests/unit/ and
+      code/tests/regression/; mathematical_model/NOTATION.md (new symbols only);
+      implementation/ROS2_INTERFACE_CONTRACTS.md (§7.1, §7.2); architecture/MODULE_SPECIFICATIONS.md (row M03);
+      mathematical_model/COLLABORATIVE_SLAM.md (§9, one sentence); docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md
+Hand back: code + tests + a change note; the test commands with their real output
+Blocked by: nothing (DECISION_LOG 83). M03 and M23 briefs follow; M03 waits for the R5-45 CL on d_nar
+```
+

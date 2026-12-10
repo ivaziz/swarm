@@ -111,6 +111,24 @@ ISimulator 1.1 is recorded together with IMapProvider 1.0 once D-8 passes, becau
 - ISimulator 1.1 needs no change.
 
 **Order changed, a schedule choice:** ROLE2's check of CL-17 against M22 and ROLE5's third review run in parallel, not one after the other as entry 79 (b) set. ROLE2's points enter ROLE5's verdict as findings. **Opened for the owner:** ε_free and ε_occ are requirements (source class R). No value is set until the owner or the supervisor gives one; L_free and L_occ cannot be calibrated before then | Independent review before any record (73) | [D-8 change note](docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §8 |
-| 82 | 2026-12-10 | DESIGN | **Third D-8 review: PASS** (ROLE5 at `e6c4ceb`; reviewed files unchanged since `b255c07`). No Critical or Major finding remains. R5-17, R5-23, R5-26, R5-28 and R5-31 to R5-37 are fixed. The owner keeps R5-28 (b) and R5-37 (d). ROLE2's CL-17 check (`770f652`) is folded in as R5-42. New findings: R5-42 to R5-46 (Minor) and R5-47 to R5-50 (Low). (a) **Freeze held for one fix.** R5-44 is an error in the `get_pose` covariance: the offset covariance is added without rotating it into the world frame. Recording a frozen interface with a known formula error would make the fix a version change. ROLE3 therefore fixes R5-44, and the stale row A14 (R5-50), first. The orchestrator then checks that change and records IMapProvider 1.0 together with ISimulator 1.1. (b) **CL-17 is not recorded** until ROLE3 and ROLE2 fold in R5-42 and R5-43. (c) R5-45 (a CL for d_nar = 0) is drafted by ROLE3 before the M03 brief. R5-46 replaces the invented one-SD tolerance on s_kf with the STATISTICAL_ANALYSIS §3 non-inferiority test, with its margin as a class R requirement | Independent review PASS; a known formula error is fixed before the freeze | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md) | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+| 82 | 2026-12-10 | DESIGN | **Third D-8 review: PASS** (ROLE5 at `e6c4ceb`; reviewed files unchanged since `b255c07`). No Critical or Major finding remains. R5-17, R5-23, R5-26, R5-28 and R5-31 to R5-37 are fixed. The owner keeps R5-28 (b) and R5-37 (d). ROLE2's CL-17 check (`770f652`) is folded in as R5-42. New findings: R5-42 to R5-46 (Minor) and R5-47 to R5-50 (Low). (a) **Freeze held for one fix.** R5-44 is an error in the `get_pose` covariance: the offset covariance is added without rotating it into the world frame. Recording a frozen interface with a known formula error would make the fix a version change. ROLE3 therefore fixes R5-44, and the stale row A14 (R5-50), first. The orchestrator then checks that change and records IMapProvider 1.0 together with ISimulator 1.1. (b) **CL-17 is not recorded** until ROLE3 and ROLE2 fold in R5-42 and R5-43. (c) R5-45 (a CL for d_nar = 0) is drafted by ROLE3 before the M03 brief. R5-46 replaces the invented one-SD tolerance on s_kf with the STATISTICAL_ANALYSIS §3 non-inferiority test, with its margin as a class R requirement | Independent review PASS; a known formula error is fixed before the freeze | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md) |
+| 83 | 2026-12-10 | APPROVED | **D-8 closed: IMapProvider 1.0 frozen at `7f5dbe5`, and ISimulator 1.1 recorded.**
+
+ROLE3 fixed R5-44 in `7f5dbe5`. The `get_pose` covariance is now J_a Σ_a J_aᵀ + J_δ Σ_δ,k J_δᵀ, with J_δ = blockdiag(R(θ_a), 1). The orchestrator checked it numerically:
+- central-difference Jacobians of the SE(2) composition match both J_a and J_δ;
+- rotating the review's example block by 1 rad gives [[0.0426, 0.0664], [0.0664, 0.3749]], which is the value in the review.
+
+The commit touches only §1.3 and the change note. doccheck gives 10/10.
+
+On that basis, IMapProvider 1.0 (SOFTWARE_INTERFACES §1) is frozen. Later changes follow the §10 rule. ISimulator 1.1 is also recorded, on three grounds: the ROLE5 PASS of entry 80; the suite of entry 78; and ROLE3's statement in entry 81, which ROLE5 confirmed, that the D-8 revisions need no simulator change.
+
+Entry 73 reversed the earlier closure in entry 71. This entry replaces 71 as the record of both versions.
+
+Still open, each with its owner:
+- CL-17, held for R5-42 and R5-43. ROLE2 writes the final text, because it owns M22 and proposed the fixes. ROLE3 checks it against §1.
+- R5-38 to R5-50, all Minor or Low.
+- R5-28 (b) and R5-37 (d), with the project owner.
+
+CI has not run on any P3 commit | Independent review PASS (82) plus the orchestrator's numerical check of the one fix | [SOFTWARE_INTERFACES](implementation/SOFTWARE_INTERFACES.md) §1, §9, §10 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
