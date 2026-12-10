@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from swarmsim.allocation import Cbba, FrontierKey, analytic_bids
+from swarmsim.allocation import Cbba, CbbaMessage, Entry, FrontierKey, analytic_bids
 from swarmsim.baselines.b3 import RoundMonitor, round_counts
 from swarmsim.units import METRES, REWARD, Quantity
 
@@ -233,3 +233,117 @@ def test_c3_zero_shift_when_the_replicas_agree_at_x_0():
     mon.check(cs, 1)
     p = finish_round(mon, cs, 2)
     assert p["converged"] and p["exchanges"] == 1 and p["awards"] == [None] * 3
+
+
+# R5-135: one targeted case per mutant of P3_RULE8_G_REVIEW §2.2 that the tests above let survive (M3 to M10).
+class Replica:
+    """Read-only surface of `Cbba` that `RoundMonitor` uses, with a table the test sets entry by entry."""
+
+    def __init__(self, rows, rnd=1):
+        self.rows, self.round, self.award, self._failed, self.d_f = dict(rows), rnd, None, set(), D_F
+
+    def message(self):
+        return CbbaMessage(0, self.round, tuple(self.rows.values()))
+
+    def current_award(self):
+        return self.award
+
+
+def row(o, fid, s=1, bid=1.0, winner=None):
+    k = FrontierKey(o, fid)
+    return k, Entry(k, Quantity(bid, REWARD), winner, 1, s, (Quantity(float(o), METRES), Quantity(0.0, METRES)))
+
+
+def replicas(n, rows, d_round=3, spacing=3, rnd=1):
+    """n robots holding equal tables `rows`; each robot's frozen set is its own originator's keys in `rows`."""
+    return [stub(i, Replica(rows, rnd), {k.id: e.c for k, e in rows if k.robot == i}, d_round, spacing)
+            for i in range(n)]
+
+
+def drive(cs, ks, step=lambda x, cs: None):
+    """Checks at steps ks (after a k = 0 check that records the alive vector); step(x, cs) runs before check x."""
+    mon, out = RoundMonitor(), []
+    mon.check(cs, 0)
+    for x, k in enumerate(ks, 1):
+        step(x, cs)
+        out += mon.check(cs, k)
+    (rec,) = out
+    return rec["payload"]
+
+
+def test_m3_writer_connected_ignores_robots_with_no_own_frontier():
+    """E: only robots with a non-empty own set must reach every live robot. Robot 2 has none and is heard by nobody,
+    so the graph is writer-connected but not strongly connected."""
+    cs = setup({0: [("a", 0.0, 0.0, 1.0)], 1: [("b", 20.0, 0.0, 1.0)], 2: []})
+    p = drive(cs, range(1, 21), lambda x, cs: deliver(cs, [(0, 1), (1, 0), (0, 2)], [c.cbba.message() for c in cs]))
+    assert cs[2].frozen == {} and p["writer_connected"] is True
+
+
+def test_m4_replicas_equal_on_winners_but_not_on_sequence_number_do_not_agree():
+    """B compares (r_o, s_o, c, winner, bid), not winners only (rejected alternative A3)."""
+    cs = replicas(2, [row(0, "a", s=1)])
+    cs[1].cbba.rows.update([row(0, "a", s=2)])
+    p = drive(cs, range(1, 4))
+    assert p["converged"] is False and p["exchanges"] is None
+
+
+def test_m5_keys_of_a_dead_originator_are_not_compared():
+    """B: frontier keys of non-live originators are outside the comparison key set."""
+    cs = replicas(3, [row(0, "a"), row(2, "c")])
+    cs[2].alive = False
+    cs[1].cbba.rows.update([row(2, "c", s=5)])
+    p = drive(cs, range(1, 4))
+    assert p["converged"] is True and p["exchanges"] == 1 and not p["flagged"]
+
+
+def test_m6_self_check_reports_a_break_of_agreement_on_an_unflagged_round():
+    """C.2: agreement at x = 1, then one replica changes at x = 2 with no failure; the self-check fails."""
+    cs = replicas(2, [row(0, "a")])
+    p = drive(cs, range(1, 4), lambda x, cs: x == 2 and cs[1].cbba.rows.update([row(0, "a", s=2)]))
+    assert p["converged"] and p["exchanges"] == 1 and not p["flagged"] and p["self_check"] is False
+    assert round_counts([p])["self_check_failures"] == 1
+
+
+def test_m7_counts_are_taken_at_the_convergence_exchange():
+    """B logging point: awards at x, not later (M7: only at D_round; M7b: re-taken after x). The round is flagged at
+    x = 2 by a filter on a replica, so the award change after x is no self-check violation and only the logging
+    point can expose it."""
+    cs = replicas(2, [row(0, "a", winner=0), row(1, "b")])
+
+    def step(x, cs):
+        if x == 1:
+            cs[0].cbba.award = FrontierKey(0, "a")
+        if x == 2:
+            cs[0].cbba.award, cs[1].cbba.award = None, FrontierKey(1, "b")
+            cs[1].cbba._failed.add(0)
+
+    p = drive(cs, range(1, 4), step)
+    assert p["converged"] and p["exchanges"] == 1 and p["flagged"]
+    assert p["awards"] == [[0, 0, "a", 0.0, 0.0], None]
+
+
+def test_m8_a_table_of_another_round_adds_no_edge():
+    """E: edges come from round-r deliveries only. In round 2, 0 → 1 carries a round-2 table and 1 → 0 a round-1
+    table, so robot 1 does not reach robot 0."""
+    cs = replicas(2, [row(0, "a"), row(1, "b")], rnd=2)
+
+    def step(x, cs):
+        cs[1].heard, cs[0].heard = {(0, 2)}, {(1, 1)}
+
+    p = drive(cs, range(4, 7), step)
+    assert p["round"] == 2 and p["writer_connected"] is False
+
+
+def test_m9_agreement_first_at_d_round_converges():
+    """B: 1 ≤ x ≤ D_round. D_round = 2, spacing 3; the replicas first agree at x = 2."""
+    cs = replicas(2, [row(0, "a")], d_round=2)
+    cs[1].cbba.rows.update([row(0, "a", s=2)])
+    p = drive(cs, range(1, 4), lambda x, cs: x == 2 and cs[1].cbba.rows.update([row(0, "a")]))
+    assert p["converged"] is True and p["exchanges"] == 2
+
+
+def test_m10_a_death_with_no_decide_flags_the_round():
+    """E "a failure": robot 2 dies at x = 2 and no replica has a filter."""
+    cs = replicas(3, [row(0, "a")])
+    p = drive(cs, range(1, 4), lambda x, cs: x == 2 and setattr(cs[2], "alive", False))
+    assert all(not c.cbba._failed for c in cs) and p["flagged"] is True and p["self_check"] is None
