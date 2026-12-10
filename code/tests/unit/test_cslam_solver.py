@@ -94,14 +94,15 @@ def test_sparse_solve_agrees_with_the_dense_solve_on_cs1_tests_and_oracles(monke
     assert worst["n"] > 20
 
 
-def test_cs1_solve_at_3_x_200_poses_is_sparse():
+def test_cs1_solve_at_3_x_200_poses_is_sparse(capsys):
     """R5-64 regression at 3 × 200 poses (597 closures). The dense solve took 32.2 s on the M-series Mac at b4ef5ed;
     the budget is test data, set well above the sparse time and well below the dense one."""
     _, graphs, init = T.truth_graphs(nodes=tuple(range(0, 400, 2)))
     t = time.perf_counter()
     keys, y, sigma, active, converged = cslam.solve_cs1(graphs, T.S, INF, init)
     dt = time.perf_counter() - t
-    print(f"CS-1 3 x 200 poses ({len(keys)} nodes, {len(active)} closures): one sparse solve {dt:.2f} s")
+    with capsys.disabled():  # uncaptured, so every CI log shows the runner's solve time
+        print(f"\nCS-1 3 x 200 poses ({len(keys)} nodes, {len(active)} closures): one sparse solve {dt:.2f} s")
     assert converged and len(keys) == 600 and len(active) == 597 and sigma.shape == (1800, 1800)
     assert dt < 10.0
 

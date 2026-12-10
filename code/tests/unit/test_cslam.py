@@ -3,8 +3,6 @@
 Synthetic graphs and scripted observations; the ground truth below is test data, never an input of the estimator.
 """
 import math
-import re
-from pathlib import Path
 from types import MappingProxyType
 
 import numpy as np
@@ -19,7 +17,6 @@ from swarmsim.simulator import LoopClosure, Observation, RelativePose, invert
 from swarmsim.units import COUNT, DIMENSIONLESS, METRES, STEP, Quantity, UnitError
 
 pytestmark = pytest.mark.gate("P3")
-INTERFACES = Path(__file__).resolve().parents[3] / "implementation" / "SOFTWARE_INTERFACES.md"
 INF = Quantity(math.inf, DIMENSIONLESS)
 S = np.diag([0.01, 0.01, 0.0025])  # synthetic factor covariance (test data)
 PARAMS = {"s_kf": 2, "pose_sigma_xy": 0.1, "pose_sigma_theta": 0.05, "lc_kernel": math.inf}
@@ -91,12 +88,9 @@ def truth_graphs(n_robots=3, nodes=(0, 2, 4, 6), seed=1):
 
 # ---------------------------------------------------------------- version (§10)
 
-def test_version_constant_matches_section_10_table():
-    if not INTERFACES.exists():
-        pytest.skip("design documents are not in this tree (reference container copies code/ only)")
-    row = re.search(r"^\| IMapProvider \| ([0-9.]+) \|.*`IMAPPROVIDER_VERSION = \"([0-9.]+)\"`", INTERFACES.read_text(),
-                    re.M)
-    assert row and row.group(1) == row.group(2) == cslam.IMAPPROVIDER_VERSION == "1.2"
+def test_version_constant_is_1_2():
+    """Docs-free pin; the §10 table cross-check is code/doc_checks/test_section_10_versions.py (dev job)."""
+    assert cslam.IMAPPROVIDER_VERSION == "1.2"
 
 
 # ---------------------------------------------------------------- CS-1 rows (TEST_PLAN: CF, MR)

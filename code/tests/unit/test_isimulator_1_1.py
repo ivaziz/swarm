@@ -9,7 +9,6 @@ import hashlib
 import json
 import math
 import platform
-import re
 import tomllib
 from dataclasses import replace
 from pathlib import Path
@@ -29,10 +28,10 @@ from swarmsim.units import DIMENSIONLESS, METRES, Quantity
 pytestmark = pytest.mark.gate("P3")
 LEVEL = 0.05
 CONFIG = Path(__file__).resolve().parents[2] / "configs" / "engineering_v0.toml"
-INTERFACES = Path(__file__).resolve().parents[3] / "implementation" / "SOFTWARE_INTERFACES.md"
 # B1, seed 1, family train, index 0, content digest as defined below, computed from the ISimulator 1.0 code and
 # configuration exported from d5e0bb5, on CPython 3.14.0, numpy 2.5.5, macOS arm64 (the locked dev venv). The header
-# carries the environment block, so the key includes the Python version.
+# carries the environment block, so the key includes the Python version. The reference-platform value is printed by
+# the CI main step "B1 seed 1 content digest of the ISimulator 1.0 code", which runs d5e0bb5's code/ in the container.
 B1_SEED1_CONTENT_1_0 = {("Darwin", "arm64", "3.14.0", "2.5.5"):
                         "498cdfe5e9890bcb6bef5ff02ab2c22e13877d72a5daa06737b812120ff912bc"}
 
@@ -76,12 +75,9 @@ def drive(sim, steps, seed=3):
         yield before, list(sim.robots), res
 
 
-def test_version_constant_matches_section_10_table():
-    if not INTERFACES.exists():
-        pytest.skip("design documents are not in this tree (reference container copies code/ only)")
-    row = re.search(r"^\| ISimulator \| ([0-9.]+) \|.*`ISIMULATOR_VERSION = \"([0-9.]+)\"`", INTERFACES.read_text(),
-                    re.M)
-    assert row and row.group(1) == row.group(2) == ISIMULATOR_VERSION == "1.2"
+def test_version_constant_is_1_2():
+    """Docs-free pin; the §10 table cross-check is code/doc_checks/test_section_10_versions.py (dev job)."""
+    assert ISIMULATOR_VERSION == "1.2"
 
 
 def test_new_entries_are_required_and_known():
