@@ -115,7 +115,7 @@ Definition of done: the robot-side map operator of §1 (init and update in the M
       only from M05 value types) with the pose graph: one keyframe node per s_kf steps, one odometry factor
       per keyframe interval composed from Observation.odometry (§1.1), closure factors per rules 1–6, the
       per-robot CS-1 solve (D15 minimal variant); get_pose, get_transform, graph_updates and is_healthy as
-      specified; IMAPPROVIDER_VERSION = "1.0" with a test pinning it to §10; the R5-20 read audit: a test
+      specified; IMAPPROVIDER_VERSION = "1.1" with a test pinning it to §10; the R5-20 read audit: a test
       that fails if any robot-side module other than the map operator reads Observation.estimate position
       or heading after k = 0 (DECISION_LOG 73 (c)); the CS-1 test rows and the SCN-11 mapping part; a test
       that anchored positions move consistently after a closure; the R5-38 choice (per-step σ calibrated at

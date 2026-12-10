@@ -168,6 +168,58 @@ def test_static_read_audit_detects_a_new_reader(tmp_path):
     assert static_reads(tmp_path) == {"newmod.py:f"}
 
 
+# Plan-use rule (DECISION_LOG 92 (a); SOFTWARE_INTERFACES §1.1): robot-side code reads the deployment plan only as
+# plan[j] in get_transform's prior-only branch, never as a robot's own start pose. Same default-deny, syntactic style
+# as above, with the same limit (R5-65): access through getattr, vars or __dict__ strings, or iteration over the whole
+# plan, is not seen. The simulator, which builds the plan, is exempt; a harness that passes the plan to the factory
+# must be added to PLAN_ALLOWED by name.
+PLAN_NAMES = {"plan", "deployment_plan"}
+PLAN_ALLOWED = {"simulator.py", "cslam.py:CSlamMap.__init__", "cslam.py:CSlamMap.from_config", "cslam.py:CSlamMap.update",
+                "cslam.py:get_transform"}
+PLAN_INDEX = ("cslam.py:get_transform", "j")  # the one place a plan entry is read, and its index
+
+
+def plan_uses(src=SRC):
+    """(places that touch a plan, indexed reads of a plan as (place, index source))."""
+    places, reads = set(), set()
+    for path in sorted(src.rglob("*.py")):
+        rel = path.relative_to(src).as_posix()
+        tree = ast.parse(path.read_text())
+        scopes = {}
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+                for child in ast.walk(node):
+                    scopes.setdefault(id(child), []).append(node.name)
+
+        def is_plan(n):
+            return (isinstance(n, ast.Attribute) and n.attr in PLAN_NAMES) or (
+                isinstance(n, ast.Constant) and n.value in PLAN_NAMES)
+
+        for node in ast.walk(tree):
+            where = f"{rel}:{'.'.join(scopes.get(id(node), []))}"
+            if is_plan(node):
+                places.add(where)
+            if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load) and (
+                    is_plan(node.value) or (isinstance(node.value, ast.Subscript) and is_plan(node.value.slice))):
+                reads.add((where, ast.unparse(node.slice)))
+    return places, reads
+
+
+def test_static_plan_audit_only_get_transform_reads_plan_j():
+    places, reads = plan_uses()
+    assert {p for p in places if p.split(":")[0] not in PLAN_ALLOWED and p not in PLAN_ALLOWED} == set()
+    assert reads == {PLAN_INDEX}
+
+
+def test_static_plan_audit_detects_own_start_pose_reads(tmp_path):
+    (tmp_path / "cslam.py").write_text(
+        "def get_transform(m, i, j):\n    return m['plan'][i]\n\n\nclass P:\n    def act(self, xi):\n"
+        "        return self.plan[xi['me']]\n")
+    places, reads = plan_uses(tmp_path)
+    assert places == {"cslam.py:get_transform", "cslam.py:P.act"}
+    assert reads == {("cslam.py:get_transform", "i"), ("cslam.py:P.act", "xi['me']")}
+
+
 def test_m02_on_the_simulator_anchors_follow_closures_and_m_cost(eng_config):
     """Anchors formed through `get_pose` (o_rel = δ_k on node n) and re-derived after every update: a derived position
     changes only if `graph_updates` lists its node, and at least one closure moves an anchor. Reports the size of m."""

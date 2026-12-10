@@ -34,6 +34,7 @@ from typing import Any, ClassVar
 import numpy as np
 
 from . import messages
+from .core.state import fresh
 from .simulator import RelativePose, invert
 from .units import COUNT, DIMENSIONLESS, METRES, STEP, Quantity, UnitError
 
@@ -331,7 +332,7 @@ class CSlamMap:
         return {"m": {"v": 0, "k": None}}  # empty map state, v = 0, no x (§1.1 initialisation)
 
     def update(self, xi, action, obs, deliveries, earlier):
-        m = dict(xi["m"])
+        m = fresh(xi["m"])  # deep copy: the steps below write into nested objects, and ξ_{i,t} must stay unchanged (R5-61)
         first = m["k"] is None
         if first:
             if obs.k not in (0, 1):
@@ -554,7 +555,7 @@ def get_transform(m, i: int, j: int) -> Transform:
         joint = np.block([[oaa, o[3 * a:3 * a + 3, 3 * b:3 * b + 3]],
                           [o[3 * b:3 * b + 3, 3 * a:3 * a + 3], o[3 * b:3 * b + 3, 3 * b:3 * b + 3]]])
         status = "refined" if _refined(m, j) else "prior-only"
-    elif j in m.get("plan", {}):
+    elif j in m.get("plan", {}):  # the only plan read: plan[j], j ≠ i; T^{iW} stays i's solve (DECISION_LOG 92 (a))
         t, ja, jb = between(m["est"][i]["mean"][0], m["plan"][j])
         joint = np.block([[oaa, np.zeros((3, 3))], [np.zeros((3, 3)), m["plan_cov"]]])
         status = "prior-only"
