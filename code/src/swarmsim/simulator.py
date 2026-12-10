@@ -1,4 +1,4 @@
-"""ISimulator facade (SOFTWARE_INTERFACES §9, version 1.1; PHASE_READINESS tasks 1.10 and 3.2).
+"""ISimulator facade (SOFTWARE_INTERFACES §9, version 1.2; PHASE_READINESS tasks 1.10 and 3.2).
 
 ``reset(seed, scenario)`` and ``step(commands, messages)`` return a StepResult with the robots' observations, the
 messages delivered to each robot, and a ground-truth tap. Only M25 may read the tap (metric isolation): robot-side
@@ -11,6 +11,8 @@ ISimulator 1.1 (CL-16, DECISION_LOG 72) adds the measurement generator of the C-
 (COLLABORATIVE_SLAM §9): ``Observation.odometry`` (robot-frame increment from step k − 1 to k, true increment plus
 drift noise, stream ``odometry_drift``) and ``Observation.loop_closures`` (stream ``loop_closure``; keyframe steps
 only, one draw per robot pair, R5-27). Each robot receives only its own measurements. Nothing is added to the ground-truth tap.
+
+ISimulator 1.2 (DECISION_LOG 89) adds ``deployment_plan()``, the depot start poses that ``reset`` uses.
 
 Order inside one step from t to t + dt: (1) fault states at t; (2) transmit the messages sent at t;
 (3) move every robot in id order; (4) t ← (k + 1)·dt; (5) fault states, odometry, graph E_t, loop closures, sense;
@@ -39,7 +41,7 @@ from .robot import Command, RobotState, StateEstimate
 from .streams import StreamFactory
 from .units import DIMENSIONLESS, METRES, Quantity
 
-ISIMULATOR_VERSION = "1.1"
+ISIMULATOR_VERSION = "1.2"
 
 # Measurement-generator parameters (CL-16). Engineering values until calibrated by SOFTWARE_INTERFACES §1.4.
 # The loop-closure range is scenario.range_sensor.r_max (two scans overlap only within sensor range).
@@ -218,6 +220,19 @@ class Simulator:
     def geometry(self) -> MapGeometry:
         return MapGeometry(self.map.shape, self.map.cell_size)
 
+    def _depot_poses(self) -> list[tuple[float, float, float]]:
+        """The one source of the start poses, for ``reset`` and ``deployment_plan`` alike: depot cell centres in
+        robot-id order, heading 0."""
+        return [(*self.map.cell_center(r, c), 0.0) for r, c in self.map.depot]
+
+    def deployment_plan(self) -> dict[int, tuple[Quantity, Quantity, Quantity]]:
+        """ISimulator 1.2 (DECISION_LOG 89): the known deployment area of COLLABORATIVE_SLAM §3, robot id ->
+        (x METRES, y METRES, θ DIMENSIONLESS) in F_W, the input format of ``CSlamMap.from_config(deployment_plan=)``.
+        Not a ground-truth tap: it is the scenario's start plan, fixed at ``reset``. It is exact, where the model
+        calls it approximate (limitation, DECISION_LOG 86 (a))."""
+        return {i: (Quantity(x, METRES), Quantity(y, METRES), Quantity(th, DIMENSIONLESS))
+                for i, (x, y, th) in enumerate(self._depot_poses())}
+
     # ---------------------------------------------------------------- ISimulator
     def reset(self, seed: int, scenario: Scenario) -> StepResult:
         streams = StreamFactory(seed)
@@ -239,9 +254,8 @@ class Simulator:
         self.seq = [0] * self.n
         self.k, self.t = 0, 0.0
         self.robots: list[RobotState] = []
-        for i, (r, c) in enumerate(self.map.depot):
-            x, y = self.map.cell_center(r, c)
-            self.robots.append(RobotState(i, x, y, 0.0, float(self.p_robot["battery_capacity"])))
+        for i, (x, y, th) in enumerate(self._depot_poses()):
+            self.robots.append(RobotState(i, x, y, th, float(self.p_robot["battery_capacity"])))
         self._ready = True
         tap = GroundTruthTap()
         for o in self.objects:

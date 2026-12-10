@@ -81,7 +81,7 @@ def test_version_constant_matches_section_10_table():
         pytest.skip("design documents are not in this tree (reference container copies code/ only)")
     row = re.search(r"^\| ISimulator \| ([0-9.]+) \|.*`ISIMULATOR_VERSION = \"([0-9.]+)\"`", INTERFACES.read_text(),
                     re.M)
-    assert row and row.group(1) == row.group(2) == ISIMULATOR_VERSION == "1.1"
+    assert row and row.group(1) == row.group(2) == ISIMULATOR_VERSION == "1.2"
 
 
 def test_new_entries_are_required_and_known():

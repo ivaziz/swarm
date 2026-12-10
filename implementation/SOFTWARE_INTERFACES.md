@@ -192,6 +192,12 @@ CL-17 (DECISION_LOG 85; rules 1–9 in [CL17_M22_CHECK](../docs/handoffs/CL17_M2
 - The loop-closure outlier rate and the map-channel cost of closures are not modelled in 1.1 (Q-SL1, Q-SL2) [OPEN].
 - **B1 compatibility.** B1 ignores both fields. The B1 seed-1 log content, with the provenance fields `run_id` and `config_hash` removed, is identical to that of ISimulator 1.0 (test `code/tests/unit/test_isimulator_1_1.py`). The full log digest changes, because the run header carries the configuration hash and the source hash, and every record carries `run_id` and `config_hash`.
 
+**ISimulator 1.2 [PROPOSED, DECISION_LOG 89].** An additive change (§10): `deployment_plan() → {robot_id: (x, y, θ)}`, next to `geometry()`. It returns the depot cell centres in robot-id order, with heading 0, as x and y in `METRES` and θ in `DIMENSIONLESS`. This is exactly the input format of `CSlamMap.from_config(config, deployment_plan=...)` (IMapProvider 1.1, §1). `reset` places the robots at these poses, and both read one private source (`Simulator._depot_poses`), so the plan and the start poses cannot diverge (test `code/tests/unit/test_isimulator_1_2.py`). The plan is fixed at `reset` and does not follow the robots.
+
+- The output is the known deployment area of COLLABORATIVE_SLAM §3, the prior mean of T^{Wi} with covariance Σ_{Wi}^0. It is scenario data that every robot receives in the same form. It is not a ground-truth tap: it carries no pose after k = 0 and no map content [PROPOSED].
+- *Limitation (DECISION_LOG 86 (a)).* The robots start exactly at the plan poses, so the plan is exact where the model calls it approximate. The prior is therefore optimistic against its stated Σ_{Wi}^0 [HYPOTHESIS: the effect on M-MAPC is small; ROLE5 checks it against E2]. Start-pose noise would change the B1 digest and is not added.
+- `run_episode` passes the plan to M02 when M02 is wired in (P3 row 7). Until then, B1 does not call it, and the B1 seed-1 log content is unchanged.
+
 ## 10. Versioning of Interfaces
 
 Each interface carries a semantic version. Breaking changes require a decision-log entry and agreement by both sub-teams.
@@ -199,7 +205,7 @@ Each interface carries a semantic version. Breaking changes require a decision-l
 | Interface | Version | Where it is stated | Code constant | Recorded |
 |---|---|---|---|---|
 | IMapProvider | 1.1 | §1 and the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) (1.1: §9.7) | `IMAPPROVIDER_VERSION = "1.1"` in `code/src/swarmsim/cslam.py` | 1.1 (MINOR, optional `deployment_plan` factory input, DECISION_LOG 86). 1.0 frozen at `7f5dbe5` (DECISION_LOG 83), after ROLE5 PASS (82). History: recorded in 71, reopened in 73, revised twice (73, 79) |
-| ISimulator | 1.1 | §9 | `ISIMULATOR_VERSION = "1.1"` in `code/src/swarmsim/simulator.py` | 1.0 in code since P1, recorded in DECISION_LOG 71. 1.1 (additive, CL-16, DECISION_LOG 72) is in code from P3 row 1a. The orchestrator records 1.1 in DECISION_LOG once it accepts the row 1a hand-back |
+| ISimulator | 1.2 | §9 | `ISIMULATOR_VERSION = "1.2"` in `code/src/swarmsim/simulator.py` | 1.2 (MINOR, additive `deployment_plan()` output, DECISION_LOG 89), in code from ROLE4's 1.2 commit. 1.0 in code since P1, recorded in DECISION_LOG 71. 1.1 (additive, CL-16, DECISION_LOG 72) is in code from P3 row 1a. The orchestrator records 1.1 in DECISION_LOG once it accepts the row 1a hand-back |
 
 **Rule for a change [PROPOSED].** A version is MAJOR.MINOR.
 
