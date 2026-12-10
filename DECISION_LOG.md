@@ -392,6 +392,23 @@ The fix has three parts:
 - **(b)** A main-job step runs B1 seed 1 on the 1.0 tree (`d5e0bb5`) inside the reference container and prints its content digest with the platform key. The Linux value is recorded from that log in a follow-up commit. It is not derived locally and not invented. Until then main fails on that one skip.
 - **(c)** ros-floor installs `hypothesis==6.170.29` (the version in the lock). The 3×200 timing line now prints in every CI log.
 
-The orchestrator re-ran the touched tests plus `doc_checks` locally: `35 passed`. M02 and M22 stay "PASS locally" until a green CI run | CI evidence; re-run | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+The orchestrator re-ran the touched tests plus `doc_checks` locally: `35 passed`. M02 and M22 stay "PASS locally" until a green CI run | CI evidence; re-run |
+| 101 | 2026-12-10 | APPROVED | **CI is green on P3. Rows 2 (M02) and 6 (M22) are closed.**
+
+CI run 48558856971 on `cd8297c` passed every job:
+
+| Job | Runner | Tests | 3×200 CS-1 solve |
+|---|---|---|---|
+| reference-platform (main) | ubuntu-26.04 container | `614 passed`, no skip | 0.79 s |
+| t18-container | ubuntu-26.04 | `614 passed`, plus `8 passed` | 0.46 s |
+| dev | macos-15 intel | `612 passed, 2 skipped`, doc_checks `2 passed` | 1.15 s |
+| ros-floor | numpy 1.26.4, scipy 1.11.4 | `349 passed, 8 skipped` | 0.48 s |
+| doc, security | | green | |
+
+- The B1 content digest now matches its recorded 1.0 value on Linux x86_64 too, so the CL-16 claim (B1 unchanged by ISimulator 1.1 and 1.2) holds on the reference platform.
+- The 3×200 solve stays within its 10 s budget on every runner. The slowest is macos-15 intel at 1.15 s.
+- Run 48557059081 (`65e26c3`) is recorded as red. It failed only on the planned skip, and it printed the Linux 1.0 digest that was then recorded at `9bb0b65`.
+
+Rows 2 and 6 move from "PASS locally" to PASS | CI evidence | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

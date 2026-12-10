@@ -95,6 +95,7 @@
 | 2026-12-10 | P3 R5-64 round reviewed | ROLE5 gave PASS (`a5b8c4d`), with R5-72 to R5-76 Low. IMapProvider 1.2 recorded. The orchestrator raised M02-2: the Gauss-Newton loop never exits on a NaN step; it is a row 7 entry condition (DECISION_LOG 96). |
 | 2026-12-10 | P3 M02-2 fix | ROLE3 added a non-finite exit and iteration caps to the CS-1 solve (`01e389f`). Export re-run: 611 passed, 3 skipped; NaN mutant caught. Folded into IMapProvider 1.2 (DECISION_LOG 97). |
 | 2026-12-10 | P3 M02-2 reviewed | ROLE5 PASS at `37c22d9`; 3006 probed solves all converged well inside the cap. SLAM entry conditions for row 7 met; R5-77 to R5-79 Low (DECISION_LOG 98). |
+| 2026-12-10 | P3 CI green | Push authorised; first P3 CI run red, fixed by ROLE4; run 48558856971 green on every job, 3x200 solve 0.46 to 1.15 s on the runners. Rows 2 and 6 closed (DECISION_LOG 99 to 101). |
 
 ## Verification Method for References
 

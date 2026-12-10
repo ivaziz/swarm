@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 37c22d9
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent cd8297c
 
 ## Seats
 
@@ -9,8 +9,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | queued | M23 (P3_BRIEFS 6) and M04 + R5-45 (7), two lanes after CI (DECISION_LOG 99) |
-| ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
+| ROLE3 SLAM / navigation owner | working | lane M23 (P3_BRIEFS 6) and lane M04 + R5-45 (7) |
+| ROLE4 Simulation / infra owner | done | CI green run 48558856971 (DECISION_LOG 101); R4-1; R5-13 |
 | ROLE5 Independent reviewer | done | M02-2 round PASS at 37c22d9 (DECISION_LOG 98) |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -21,7 +21,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| - | none in flight | - | - |
+| B | M23 motion planner (row 5) | ROLE3 | on return; then ROLE5 |
+| A | M04 + R5-45 (row 4) | ROLE3 | on return; then ROLE5 |
 
 ## Last completed handoff
 
@@ -29,7 +30,7 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M02-2 roun
 
 ## Next action
 
-ROLE1_ORCHESTRATOR: read CI run 48555078512 on 0410a36; if green, close rows 2 and 6 and dispatch the M23 and M04 lanes.
+ROLE3_SLAM_NAVIGATION_OWNER: hand back M23 (P3_BRIEFS 6) and M04 with R5-45 (P3_BRIEFS 7). Row 7 waits on the owner class R values.
 
 ## Blocked
 
