@@ -424,6 +424,22 @@ Rows 2 and 6 move from "PASS locally" to PASS | CI evidence |
 - R5-80: the boundary index must not depend on float rounding. It raises `IndexError` on a 1×7 grid with ℓ = 0.3. This does not arise at ENG-0, where ℓ = 1.0.
 - R5-81: add ROLE5's two counterexample grids as `@example`, so mutants M2 and M3 are killed.
 
-R5-82 to R5-85 and R5-87 (Low) stay open with their owners and are not worked this phase, the same treatment the owner gave R5-77 to R5-79 (entry 99 (f)) | Independent review | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+R5-82 to R5-85 and R5-87 (Low) stay open with their owners and are not worked this phase, the same treatment the owner gave R5-77 to R5-79 (entry 99 (f)) | Independent review |
+| 103 | 2026-12-10 | CLARIFICATION | **CL-18 recorded, R5-45 closed and M03 unblocked.** ROLE5's re-check §5 at `f02d02a` gives PASS: R5-86, R5-80 and R5-81 are fixed at `eb0df36`.
+
+**What CL-18 states.**
+- d_nar = 0 in P3 to P10, so r(c) ≡ 0 and risk(P) ∈ [0, 2 d(P)].
+- The P11 restoring rule is measured once from the centre of the nearest occupied cell, with no inflation radius.
+- The text is in SOFTWARE_INTERFACES §1.4, with the row in DESIGN_DECISIONS §3.
+- It is settled seat to seat under entry 99 (c): ROLE3 wrote it, ROLE5 reviewed it, the orchestrator records it.
+
+**Decisions taken at recording.**
+- **(a) Symbol, R5-89.** The margin was written d_m, but d_m is already the meeting-feature dimension. It becomes **d_clr**, the P11 clearance margin. ROLE3 renames all three copies and adds r_fp and d_clr to NOTATION. A pure rename needs no re-review.
+- **(b) Endpoint rule, R5-80.** A cell boundary is decided on the exact binary float values of p and ℓ. This is deterministic and needs no decimal parsing. ROLE5's proposed sentence goes into §1.1 "Endpoints".
+- **(c) R5-91 (Low).** It is fixed in the same small round, because it is a regression from `eb0df36`: before that commit a non-finite endpoint gave reachable = False, and now it raises.
+
+R5-88 and R5-90 (Low) stay open and are not worked this phase.
+
+**Rows 4 and 5 (M04, M23).** Both reviews are PASS. The rows close on a green CI run. Run 48599220287 on `3eca007` is still queued | Independent re-check PASS | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md) §5; [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3 to 5 | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
