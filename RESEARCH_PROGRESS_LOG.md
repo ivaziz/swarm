@@ -86,6 +86,7 @@
 | 2026-12-10 | P3 M02 | ROLE3 built the M02 pose-graph estimator (`0e674e8`): CS-1, anchoring and the R5-20 read audit. The orchestrator re-ran its 24 tests, which pass. M02 is blocked on `get_transform` before a peer's graph arrives. The orchestrator decided a deployment-plan input as IMapProvider 1.1, and ROLE3 chose variance proportional to distance for R5-38 (DECISION_LOG 86). |
 | 2026-12-10 | P3 M22 and R5-38 | ROLE2 implemented CL-17 in M22 (`d608e14`; 32 tests; the mutation that restores the max-bid merge is caught). ROLE4 made the odometry variance proportional to distance, with a dt-invariance test (`f4cbada`). On a clean export the orchestrator found that the M02 version test fails without the design documents, as it would in the container (M02-1; DECISION_LOG 87, 88). |
 | 2026-12-10 | P3 M02 unblocked | ROLE3 implemented IMapProvider 1.1 with a deployment_plan input and fixed M02-1 (`1acc387`). The orchestrator re-ran the suite (591 passed, 1 skipped) and decided that the plan comes from a new ISimulator 1.2 output, owned by ROLE4 (DECISION_LOG 89). |
+| 2026-12-10 | P3 ISimulator 1.2, M22 review | ROLE4 added `deployment_plan()` (`1ea3731`; 35 tests re-run). ROLE5 gave PASS on M22 (`25b8203`), with one surviving mutation, R5-56. The orchestrator checked the history after ROLE5's mistaken amend, which was undone (DECISION_LOG 90). |
 
 ## Verification Method for References
 

@@ -1,18 +1,18 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 1acc387
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ffd52ea
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | done | M22 with CL-17 (d608e14, DECISION_LOG 87); R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | working | M22: R5-56 test, R5-59, R5-60 (DECISION_LOG 90); R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | done | M02 + IMapProvider 1.1 at 1acc387 (DECISION_LOG 89); next: R5-45 CL, M03, M23 briefs |
-| ROLE4 Simulation / infra owner | working | ISimulator 1.2 deployment_plan() (DECISION_LOG 89); R4-1; R5-13 owner |
-| ROLE5 Independent reviewer | working | finish M22 review (draft in tree); next: M02 after ISimulator 1.2 |
-| ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-42..R5-50 added (d1eee5a); next: close the D-8 rows fixed under DECISION_LOG 83; queued R5-9, R5-5, IF-7 |
+| ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
+| ROLE5 Independent reviewer | working | M02 + ISimulator 1.2 review (DECISION_LOG 90) |
+| ROLE6 Findings owner | working | register: R5-56..R5-60, M02-1, R4-1, M22-1/2; close D-8 rows fixed under DECISION_LOG 83 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,16 +21,17 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | ISimulator 1.2 deployment_plan() (row 1a) | ROLE4 | on return; then ROLE5 reviews M02 |
-| C | M22 review (row 6) | ROLE5 | on return |
+| A | M02 + ISimulator 1.2 review (rows 1a, 2) | ROLE5 | on return |
+| C | M22 R5-56 test (row 6) | ROLE2 | on return; row 6 closes |
+| findings | register update | ROLE6 | on return |
 
 ## Last completed handoff
 
-From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M02 IMapProvider 1.1, commit 1acc387   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M22 review, commits 25b8203, ffd52ea (PASS)   Date: 2026-12-10
 
 ## Next action
 
-ROLE5_INDEPENDENT_REVIEWER: commit the M22 review (docs/qa/P3_M22_INDEPENDENT_REVIEW_2026-12-10.md) with its verdict.
+ROLE5_INDEPENDENT_REVIEWER: hand back the review of M02 (IMapProvider 1.1) and ISimulator 1.2.
 
 ## Blocked
 

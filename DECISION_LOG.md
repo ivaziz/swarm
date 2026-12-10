@@ -197,6 +197,13 @@ What 1.1 does:
 
 The exact-plan limitation of entry 86 stands.
 
-M02 goes to ROLE5 for review after ISimulator 1.2. The interrupted M22 review is resumed from the uncommitted draft that ROLE5 left | Re-run evidence; the plan source follows the approved prior and E2 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+M02 goes to ROLE5 for review after ISimulator 1.2. The interrupted M22 review is resumed from the uncommitted draft that ROLE5 left | Re-run evidence; the plan source follows the approved prior and E2 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2 |
+| 90 | 2026-12-10 | DESIGN | **ISimulator 1.2 returned, and M22 review PASS.**
+
+(a) **ISimulator 1.2.** ROLE4 delivered it at `1ea3731`: `deployment_plan()` and the reset poses now come from one private source. The orchestrator re-ran the 1.1, 1.2 and cslam tests and got `35 passed`. ROLE4 reports the full suite at `593 passed, 1 skipped` and the code-only export at `591 passed, 3 skipped`. The B1 content digest is unchanged at `498cdfe5…`. ISimulator 1.2 is recorded only after the ROLE5 review, which is combined with the M02 review.
+
+(b) **M22.** ROLE5 gave PASS at `25b8203`, with a follow-up line at `ffd52ea`. There is no Critical or Major finding. Of 13 mutations, 12 were killed. The surviving one is R5-56 (Minor): nothing tests that the rule 7 filter is lifted at k_{r+1}. Row 6 closes when ROLE2 adds that test and the mutation fails. R5-57 (Minor) is the handling of a failed robot's content claims. The orchestrator decides it before the M24 brief in P5. R5-58 to R5-60 are Low.
+
+(c) **Git process note.** During the review ROLE5 ran `git commit --amend` by mistake on ROLE4's commit, then undid it with `git reset --soft`. The orchestrator checked the result: `1ea3731` is in the history with the sha, tree and message ROLE4 reported (4 files), and no other commit changed. From now on every brief forbids `--amend` and history rewrites | Re-run evidence; independent review PASS | [M22 review](docs/qa/P3_M22_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 6 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
