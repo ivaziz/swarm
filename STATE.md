@@ -12,7 +12,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE3 SLAM / navigation owner | done | M02 + IMapProvider 1.1 at 1acc387 (DECISION_LOG 89); next: R5-45 CL, M03, M23 briefs |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
 | ROLE5 Independent reviewer | working | M02 + ISimulator 1.2 review (DECISION_LOG 90) |
-| ROLE6 Findings owner | working | register: R5-56..R5-60, M02-1, R4-1, M22-1/2; close D-8 rows fixed under DECISION_LOG 83 |
+| ROLE6 Findings owner | done | register 87b2936; next: R5-51..R5-55 (missed, from the CL-17 review); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -23,7 +23,6 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|---|
 | A | M02 + ISimulator 1.2 review (rows 1a, 2) | ROLE5 | on return |
 | C | M22 R5-56 test (row 6) | ROLE2 | on return; row 6 closes |
-| findings | register update | ROLE6 | on return |
 
 ## Last completed handoff
 
