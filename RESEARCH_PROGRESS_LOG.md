@@ -98,6 +98,7 @@
 | 2026-12-10 | P3 CI green | Push authorised; first P3 CI run red, fixed by ROLE4; run 48558856971 green on every job, 3x200 solve 0.46 to 1.15 s on the runners. Rows 2 and 6 closed (DECISION_LOG 99 to 101). |
 | 2026-12-10 | P3 M23 and M04 returned | ROLE3 delivered the M23 grid planner (`29732bd`) and M04: gap table, two CS-3 metamorphic tests and the CL-18 draft for R5-45 (`2d91225`). The orchestrator re-ran both test files; ROLE5 reviews. |
 | 2026-12-10 | P3 CL-18 recorded | M23 and M04 review PASS; CL-18 failed on R5-86 (footprint counted twice), fixed at `eb0df36`, re-check PASS at `f02d02a`. CL-18 recorded, R5-45 closed, M03 unblocked (DECISION_LOG 102, 103). |
+| 2026-12-10 | P3 M03 returned; rows 4, 5 closed | CI run 48599220287 green: M04 and M23 closed. M03 delivered at `20263f3`; export re-run 640 passed, 1 skipped; config entries deferred to row 7 (DECISION_LOG 104). |
 
 ## Verification Method for References
 
