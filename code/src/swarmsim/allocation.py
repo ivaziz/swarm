@@ -145,8 +145,8 @@ def _beats(bid_a, id_a, bid_b, id_b):
 def in_gate(a, b, d_f):
     """Rule 3 gate: ‖a − b‖ ≤ d_f for centroids in F_W (`METRES`). A distance of exactly d_f is inside."""
     dx, dy = a[0] - b[0], a[1] - b[1]  # raises UnitError on a mismatched tag
-    if dx.unit != METRES or d_f.unit != METRES:
-        raise UnitError(f"gate needs METRES, got {dx.unit} and {d_f.unit}")
+    if dx.unit != METRES or dy.unit != METRES or d_f.unit != METRES:
+        raise UnitError(f"gate needs METRES, got {dx.unit}, {dy.unit} and {d_f.unit}")
     return math.hypot(dx.value, dy.value) <= d_f.value
 
 

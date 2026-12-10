@@ -188,9 +188,25 @@ def test_u9a_failed_originator_filter():
     assert i.current_award() is None and i.winners()[K(2, "q")] == 2
 
 
+def test_u9c_filter_lifts_at_next_round():
+    """R5-56: the rule 7 filter also lifts at k_{r+1}. o recovers, but no heartbeat or "recovered" DECIDE reaches
+    i (o is two hops away); once every robot starts round r + 1, o's round r + 1 entry is accepted and blocks i."""
+    i, j, o = robots = _line_ijo()
+    edges = [(0, 1), (1, 2)]
+    converge(robots, edges)
+    i.on_failed(2)
+    j.on_failed(2)
+    converge(robots, edges)
+    assert i.current_award() == K(0, "f") and K(2, "q") not in i.winners()
+    for r, fr in zip(robots, ([frontier("f", 0.0, 0.0)], [frontier("k", 50.0, 0.0)], [frontier("q", 0.5, 0.0)])):
+        r.set_tasks((), fr)  # k_{r+1}, no on_alive
+    converge(robots, edges)
+    assert i.winners()[K(2, "q")] == 2 and i.current_award() is None
+
+
 def test_u9b_commloss_award_stays_until_next_round():
-    """No T_hold hook exists in M22: under CommLoss nothing is dropped (rule 7). The exchanges without o stand
-    for T_hold elapsing at i and at j."""
+    """IAllocator has no T_hold input, so the test cannot inject a T_hold event: silent exchanges (o sends
+    nothing) stand for T_hold elapsing at i and at j. Under CommLoss nothing is dropped before k_{r+1} (rule 7)."""
     i, j, o = robots = _line_ijo()
     converge(robots, [(0, 1), (1, 2)])
     for _ in range(10):  # o silent
@@ -215,6 +231,9 @@ def test_u10_gate_boundary():
 def test_u10_gate_refuses_untagged_centroids():
     with pytest.raises(UnitError):
         in_gate((Quantity(0.0, METRES),) * 2, (Quantity(0.0, REWARD),) * 2, D_F)
+    # R5-59: only the y components are mistagged
+    with pytest.raises(UnitError):
+        in_gate((Quantity(0.0, METRES), R(0)), (Quantity(1.0, METRES), R(0)), D_F)
 
 
 def test_u11_winner_is_originator():

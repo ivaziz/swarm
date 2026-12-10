@@ -85,7 +85,7 @@ def run(seed, d_f, d_round, schedule):
                  for k, (ia, ca) in enumerate(held_f) for ib, cb in held_f[k + 1:])
         c4 = sum(a is None and bool(frozen[i]) for i, a in enumerate(aw))
         held_c = [a for a in aw if a is not None and not isinstance(a, FrontierKey)]
-        c5 = len(held_c) - len(set(held_c))
+        c5 = len({t for t in held_c if held_c.count(t) > 1})  # content tasks held by two or more robots (CL-17)
         conv = converged_at is not None and converged_at <= d_round
         if conv:  # the replica's own metric agrees with the logged awards
             assert all(r.frontier_conflicts().value == c2 for r in robots)
