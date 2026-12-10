@@ -93,6 +93,7 @@
 | 2026-12-10 | P3 M02 closed locally | ROLE5 re-review PASS at `2c0fb83`; R5-69 to R5-71 (Low) raised. Row 2 PASS locally, CI OPEN (DECISION_LOG 94). PHASE-STATUS round 16. |
 | 2026-12-10 | P3 R5-64 sparse solve | ROLE3 replaced the dense KKT solve with a sparse one and added a converged flag (`cd36402`). Export re-run: 605 passed, 3 skipped; one sparse solve at 3x200 poses takes 0.35 s, against 32 s dense. Recorded as IMapProvider 1.2 (DECISION_LOG 95). |
 | 2026-12-10 | P3 R5-64 round reviewed | ROLE5 gave PASS (`a5b8c4d`), with R5-72 to R5-76 Low. IMapProvider 1.2 recorded. The orchestrator raised M02-2: the Gauss-Newton loop never exits on a NaN step; it is a row 7 entry condition (DECISION_LOG 96). |
+| 2026-12-10 | P3 M02-2 fix | ROLE3 added a non-finite exit and iteration caps to the CS-1 solve (`01e389f`). Export re-run: 611 passed, 3 skipped; NaN mutant caught. Folded into IMapProvider 1.2 (DECISION_LOG 97). |
 
 ## Verification Method for References
 

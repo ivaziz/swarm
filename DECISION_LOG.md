@@ -323,6 +323,21 @@ IMapProvider 1.2 (`f97b133`) is recorded.
 - R5-75 (a): the §10 rule bullets must carry the DL 95 exception. ROLE3 writes it as the single writer of SOFTWARE_INTERFACES.
 - R5-75 (b): the `is_healthy` row of ROS2_INTERFACE_CONTRACTS needs `converged`. This is queued for P11.
 
-**Not checked.** The `ros-floor` scipy 1.11.4 job and the timing on the CI runners. The sandbox has no TLS to PyPI or to GitHub, so both wait on the first CI run | Independent review PASS; code read for M02-2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+**Not checked.** The `ros-floor` scipy 1.11.4 job and the timing on the CI runners. The sandbox has no TLS to PyPI or to GitHub, so both wait on the first CI run | Independent review PASS; code read for M02-2 |
+| 97 | 2026-12-10 | DESIGN | **M02-2 fix returned at `01e389f`, with R5-72, R5-73, R5-74, R5-75 (a) and R5-76. It is not recorded yet.**
+
+What the commit changes:
+- A non-finite Gauss–Newton step now exits with converged = false.
+- Gauss–Newton has an iteration cap, n_max = 1 + ⌈log2(s_1/τ_1)⌉. It is [PROPOSED], derived from float64 quantities, and introduces no model constant.
+- The active-set loop is capped at L + 1 passes.
+- The Low findings have tests or wording. No configuration key was added, and the B1 digest is unchanged (ROLE3 run).
+
+The orchestrator's checks on a clean `git archive 01e389f` export:
+- The full suite gave `611 passed, 3 skipped`.
+- With the finiteness exit mutated to `if False:`, the solver tests gave `2 failed, 8 passed`, so the NaN tests catch it.
+
+**Version decision.** The caps can make `converged` false for a solve that ran longer than n_max, which tightens 1.2 again. The orchestrator folds this into 1.2 with no new version. 1.2 was recorded in entry 96 the same day, has not been pushed or consumed, and §1.3 defines `converged` as "reached its stopping criterion". The caps are part of that criterion, and they are now stated in §1.3.
+
+ROLE5 reviews the round. Whether the cap fires on pinned-seed episodes is measured at row 7 | Re-run evidence | [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
