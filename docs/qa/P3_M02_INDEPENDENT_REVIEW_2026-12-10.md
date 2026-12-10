@@ -122,3 +122,112 @@ Static R5-20 scan of the current tree:
 ## 5. Can row 2 close?
 
 No. The smallest unblocking change is R5-61: deep-copy m at the start of `update`, plus a test that `update` leaves its input snapshot unchanged. R5-62 to R5-68 do not block row 2. R5-64 must be fixed before row 7 or any pilot run, and R5-63 (ii) needs the DECISION_LOG wording corrected. ISimulator 1.2 can be recorded.
+
+## 6. Re-review of the fix round (2026-12-10)
+
+**Overall verdict: PASS.** Row 2 (M02) has no open Critical or Major finding. R5-61 is closed. Three new Low findings: R5-69, R5-70 and R5-71.
+
+**Reviewer:** ROLE5 Independent reviewer. **Date:** 2026-12-10. **Commits reviewed:** `f6b5fa8` (ROLE3 fix round, change note §9.8) and `3388282` (orchestrator, DECISION_LOG 93; logs and board only). **Mode:** A (code). Since `9459928`, the code changes are only `cslam.py` (5 lines), `tests/unit/test_cslam_oracles.py` (new) and `tests/regression/test_r5_20_read_audit.py` (+52 lines). All mutations ran on scratch copies of `git archive 3388282 code` in `/tmp/claude-501/r5z`, never on the working tree. The reviewer fixed nothing.
+
+### 6.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| R5-61: deep copy complete | **PASS** | `update` starts with `m = fresh(xi["m"])`. `fresh` copies every mapping, sequence, array, `Quantity` and dataclass and raises on any other type, so no nested object of the snapshot is shared. After this line, `update` reads ξ only through `xi["x"]` (read only, first update). It writes only into the copy, and the leaf path (`e.update`, `m["cross0"]`) writes into `m["est"]` of the copy. New m content comes from fresh objects: `np.array(p.prior)`, `_unpack` (a new array), `self.plan` entries copied with `.copy()`. No path in `update` can still alias the caller's ξ |
+| R5-61: snapshot test covers the paths | **PASS**, plan path by reviewer probe | `test_update_leaves_the_input_snapshot_unchanged` passes the live ξ (not a copy) and compares `xi_hash` before and after each call. Instrumented by the reviewer, it drives 24 `_estimate` calls: 15 re-solves and 9 leaf-only extensions. It does not use a deployment plan. The plan path writes only `m.update(plan=…)` into the copy on the first update. A reviewer probe ran the same live-snapshot check for 5 updates with a plan: unchanged, `True`. The reverted fix (M11r) and four partial copies, each sharing one of `est`, `graphs`, `last_lc` and `tf_v` with the snapshot, all fail this test |
+| R5-62: oracles independent and effective | **PASS**, with R5-71 | The oracles compose SE(2) poses as homogeneous matrices and propagate by central differences. They do not use the estimator's `oplus`, `between` or Jacobians. Test data are anisotropic, and headings are away from multiples of π/2. The joint covariance comes from a separate full `cslam.solve_cs1` call. That is a re-solve, not an independent solver, so the oracles check the read path and the leaf path against the solver. The solver itself is checked by the CS-1 rows of `test_cslam.py` and by probe P1. Mutants M1, M2, M6, M7, M8 and M9 are now killed. M3 and M10 survive, as in §3: neither is a defect |
+| Plan-use rule, §1.1 wording | **PASS**, with R5-70 | §1.1 says that robot-side code reads the plan only as `plan[j]`, j ≠ i, in the prior-only branch of `get_transform`. It never uses the plan as its own start pose. This matches the code and DECISION_LOG 92 (a). The correction (conservative, not optimistic) matches probe P5. The measurement carries an [ESTABLISHED] tag (R5-70) |
+| Plan-use static audit and its stated limit | **PASS**, with R5-69 | `test_static_plan_audit_only_get_transform_reads_plan_j` passes on the tree. It kills M6 (`plan[i]` in `get_transform`) on its own, and so does the oracle. The stated limit is not accurate (R5-69). A `getattr(…, "plan")` string is in fact flagged, because the constant `"plan"` counts as a place. The limit does not name the forms that the reviewer's probe found unflagged: a local alias (`p = m['plan']; p[i]`), `m.get('plan')[i]`, `m['plan'].get(i)` and a bare name or parameter called `plan`. Iteration, which the limit does name, is also not flagged. Inside `get_transform` and `CSlamMap.update`, which are allowed places, `m['plan'].get(i)` is an M6-shaped read that the static audit does not flag. The oracle test catches it dynamically for `get_transform` only |
+| R5-66 (a): Σ_rel rotated | **PASS** | §1.3 `derive_position` now says R(θ) Σ_rel R(θ)ᵀ with θ the node's world heading. The code uses `j2[:2, :2]` of `oplus(y, o)`, which is R(θ_y) at the node's world pose. Mutant M2 is killed |
+| R5-66 (b): refined status counts kernel-active closures | **PASS**, with R5-71 | §1.3 `get_transform` says this, with the attached-but-truncated case. `_refined` walks `m["active"]` only, and mutant M7 is killed. The phrase "keeps the closure at i's current solution" is not exact when `solve_cs1` leaves its active-set loop through `new in seen` (R5-71) |
+| R5-66 (d): P3_BRIEFS version text | **PASS** | P3_BRIEFS row 2 now reads `IMAPPROVIDER_VERSION = "1.1"` |
+| Regressions | **PASS** | Repository at `3388282`: `602 passed, 1 skipped`, which is 594 + 8 new. Code-only export: `600 passed, 3 skipped`, which is 592 + 8; the three skips are the same as in §4. The five M02 and 1.2 files: `37 passed`. Only `cslam.py` changed in `src/`, and it changed only in the `fresh` import, the copy line and one comment. doccheck 10 of 10 PASS |
+
+**Row 2 (M02):** PASS. Every item of the §5 definition of done now passes. R5-64 is still a row 7 entry condition (DECISION_LOG 92 (d)).
+
+### 6.2 Status of the earlier findings
+
+| ID | Status | Basis |
+|---|---|---|
+| R5-61 | closed | Deep copy is in place, and the live-snapshot test kills M11r and four partial copies (§6.1). The ROLE2 M05 hardening (the write audit cannot see in-place changes) remains with ROLE2, as DECISION_LOG 92 (e) queued it. It is not part of R5-61's closure on M02 |
+| R5-62 | closed | M1, M2, M6, M7, M8 and M9 are killed by the new oracles. Limits on independence are in §6.1 |
+| R5-66 (a) | closed | §1.3 wording matches the code |
+| R5-66 (b) | closed | §1.3 wording matches the code; the residual case is R5-71 |
+| R5-66 (d) | closed | P3_BRIEFS reads 1.1 |
+| R5-66 (c), (e) | open | ROLE4, not in this round |
+| R5-63 | open | Part (i) is now a rule in §1.1 plus a syntactic audit (R5-69 limits it). DECISION_LOG 92 (a) corrects the direction. The M-MAPC measurement with and without the plan is still due at row 7 |
+| R5-64, R5-65, R5-67, R5-68 | open | Not in this round |
+
+### 6.3 New findings
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-69 | 2026-12-10 | P3 M02 re-review | Low | The plan audit states its limit as "getattr, vars or `__dict__` strings, or iteration over the whole plan". But a `getattr` string is flagged (the constant `"plan"` counts as a place), and the following are not flagged although the limit does not name them: a local alias (`p = m['plan']; p[i]`), `m.get('plan')[i]`, `m['plan'].get(i)`, and a bare name or parameter `plan`. Inside the allowed places `get_transform` and `CSlamMap.update`, these forms read `plan[i]` without the audit seeing it | ROLE3: either restate the limit in the test comment and in change note §9.8 to name these forms, or widen the scan so that it flags them. For example, flag `.get` on a plan and every `Name` bound from a plan, and treat `Name` nodes called `plan` or `deployment_plan` as plan nodes | open |
+| R5-70 | 2026-12-10 | P3 M02 re-review | Low | §1.1 tags the NEES result (1.46 against 3, probe P5) [ESTABLISHED]. CLAUDE.md reserves [ESTABLISHED] for a claim with a citation to established work. P5 is one internal reviewer probe on `engineering_v0`, `Scenario("train", 0)`, 300 seeds. The structural part of the claim holds: the plan is exact while the simulator puts robots exactly on the depot centres, so T^{Wj} carries no error against Σ_{Wj}^0. The number is scoped to that probe | ROLE3: retag as [HYPOTHESIS] or [PROPOSED] with the probe's scope, or state the structural argument and keep the number as an example. Wording only | open |
+| R5-71 | 2026-12-10 | P3 M02 re-review | Low | `solve_cs1` stops its active-set loop with `if new == active or new in seen` and returns `active`, the set it solved with. On the cycle exit, `new` ≠ `active`, so the returned set is not "the closures the kernel keeps at i's current solution", which is the §1.3 definition that R5-66 (b) added. Both refined status and CS-1 then depend on which state of the cycle was last. No test drives the cycle | ROLE3 with R5-68: record the cycle exit with the non-converged flag, and state in §1.3 which set counts on that exit | open |
+
+### 6.4 Mutations, re-run on `git archive 3388282 code`
+
+Each mutant changed one line of `cslam.py`. Each was run against the five M02 and 1.2 test files (37 tests in the repository; 36 plus 1 skip in the export).
+
+| Mutant | Result | Killed by |
+|---|---|---|
+| M1 get_pose own: drop the cross terms | killed | `test_get_pose_covariances_match_numeric_propagation` |
+| M2 derive_position: Σ_rel not rotated | killed | `test_derive_position_rotates_sigma_rel_into_world` |
+| M3 add 1e-12 to every factor diagonal | survived | not a defect (§3) |
+| M6 plan branch: T^{iW} from `plan[i]` | killed | `test_plan_branch_takes_t_iw_from_the_solve_not_from_the_plan`, static plan audit |
+| M7 refined status from all attached closures | killed | `test_refined_status_counts_only_kernel_active_closures` |
+| M8 `cross0` not propagated on leaves | killed | `test_leaf_extension_equals_full_resolve_including_cross0`, get_pose oracle |
+| M9 Σ_δ added without rotation | killed | get_pose oracle |
+| M10 first copy of a closure wins | survived | rounding-level effect (§3) |
+| M11r shallow copy restored | killed | `test_update_leaves_the_input_snapshot_unchanged` |
+| P-est, P-graphs, P-lastlc, P-tfv: deep copy except one nested object shared | killed (each) | `test_update_leaves_the_input_snapshot_unchanged` |
+
+### 6.5 Commands and output
+
+```
+$ cd code && PYTHONPATH=src .venv/bin/python -m pytest -q -p no:cacheprovider          # repository, 3388282
+602 passed, 1 skipped in 121.87s (0:02:01)
+
+$ rm -rf /tmp/claude-501/r5z && mkdir -p /tmp/claude-501/r5z/export && git archive 3388282 code | tar -x -C /tmp/claude-501/r5z/export
+$ cd /tmp/claude-501/r5z/export/code && PYTHONPATH=/tmp/claude-501/r5z/export/code/src .venv-python -m pytest -q -p no:cacheprovider -rs
+SKIPPED [1] tests/unit/test_blas_pools.py:187: no live BLAS/OpenMP pool above one thread on this platform: []
+SKIPPED [1] tests/unit/test_cslam.py:96: design documents are not in this tree (reference container copies code/ only)
+SKIPPED [1] tests/unit/test_isimulator_1_1.py:81: design documents are not in this tree (reference container copies code/ only)
+600 passed, 3 skipped in 122.21s (0:02:02)
+
+$ cd code && PYTHONPATH=src .venv/bin/python -m pytest tests/unit/test_cslam.py tests/unit/test_cslam_anchoring.py \
+    tests/unit/test_cslam_oracles.py tests/regression/test_r5_20_read_audit.py tests/unit/test_isimulator_1_2.py -q -p no:cacheprovider
+37 passed in 5.41s
+
+$ .venv-python /tmp/claude-501/r5z/scripts/mut.py
+M1: 1 failed, 35 passed, 1 skipped in 7.14s
+M2: 1 failed, 35 passed, 1 skipped in 8.07s
+M3: 36 passed, 1 skipped in 6.13s
+M6: 2 failed, 34 passed, 1 skipped in 4.60s
+M7: 1 failed, 35 passed, 1 skipped in 5.25s
+M8: 2 failed, 34 passed, 1 skipped in 4.32s
+M9: 1 failed, 35 passed, 1 skipped in 4.16s
+M10: 36 passed, 1 skipped in 4.04s
+M11r: 1 failed, 35 passed, 1 skipped in 4.80s
+P-est: 1 failed, 35 passed, 1 skipped in 4.08s
+P-graphs: 1 failed, 35 passed, 1 skipped in 4.23s
+P-lastlc: 1 failed, 35 passed, 1 skipped in 4.00s
+P-tfv: 1 failed, 35 passed, 1 skipped in 4.35s
+
+$ cd /tmp/claude-501/r5z/export/code && PYTHONPATH=src:. .venv-python /tmp/claude-501/r5z/scripts/probe.py
+snapshot test: _estimate calls 24 re-solves 15 leaf-only calls 9
+plan path, live snapshot unchanged over 5 updates: True | plan in m: True
+static plan audit, getattr string: places=['cslam.py:P.act'] reads=[] -> flagged
+static plan audit, local alias: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+static plan audit, .get method: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+static plan audit, bare parameter: places=[] reads=[] -> NOT flagged
+static plan audit, attr .get: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+static plan audit, iteration: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+```
+
+`.venv-python` stands for `/Users/aziz/Desktop/swarm/code/.venv/bin/python`, as in §4. The mutation and probe scripts are kept in `/tmp/claude-501/r5z/scripts` and are not committed.
+
+### 6.6 Can row 2 close?
+
+Yes, from the reviewer's side. R5-61 is closed and no Critical or Major finding is open. R5-69 to R5-71 are Low and do not block row 2. R5-64 remains a row 7 entry condition.
