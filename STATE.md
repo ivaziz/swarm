@@ -8,10 +8,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | working | CL-17 final text, R5-42/43 (DECISION_LOG 83); M22 held; R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | done | CL-17 final text (f04d319, DECISION_LOG 84); M22 changes after the record; R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | working | M02 (P3_BRIEFS §5); then R5-45 CL, M03, M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
-| ROLE5 Independent reviewer | done | D-8 third review PASS (e6c4ceb, DECISION_LOG 82); next: M22 |
+| ROLE5 Independent reviewer | working | CL-17 final text review (DECISION_LOG 84); next: M02, M22 |
 | ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-42..R5-50 added (d1eee5a); next: close the D-8 rows fixed under DECISION_LOG 83; queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -22,11 +22,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | A | M02 (row 2) | ROLE3 | on return |
-| C | CL-17 final text | ROLE2 | on return; ROLE3 checks, ROLE5 reviews |
+| C | CL-17 final text review | ROLE5 | on return; then the orchestrator records CL-17 |
 
 ## Last completed handoff
 
-From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: R5-44 fix, commit 7f5dbe5   Date: 2026-12-10
+From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: CL-17 final text, commit f04d319   Date: 2026-12-10
 
 ## Next action
 
@@ -47,7 +47,7 @@ ROLE3_SLAM_NAVIGATION_OWNER: hand back M02 (implementation/P3_BRIEFS.md §5).
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
 | IF-8 severity (closed; register says not rated) | nothing | 2026-12-09 |
 | CL-16, simulator-side SLAM measurement generator (supervisor confirms) | nothing yet | 2026-12-10 |
-| ε_free, ε_occ: false-free / false-occupied bounds (class R) for the L_free, L_occ calibration | M03 calibration | 2026-12-10 |
+| Class R requirements with no value: ε_free, ε_occ (M03 calibration); D_round, count (3) tolerance, round schedule k_r (M22 evaluation) | M03, M22 evaluation | 2026-12-10 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
 ## Pointer

@@ -129,6 +129,15 @@ Still open, each with its owner:
 - R5-38 to R5-50, all Minor or Low.
 - R5-28 (b) and R5-37 (d), with the project owner.
 
-CI has not run on any P3 commit | Independent review PASS (82) plus the orchestrator's numerical check of the one fix | [SOFTWARE_INTERFACES](implementation/SOFTWARE_INTERFACES.md) §1, §9, §10 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+CI has not run on any P3 commit | Independent review PASS (82) plus the orchestrator's numerical check of the one fix | [SOFTWARE_INTERFACES](implementation/SOFTWARE_INTERFACES.md) §1, §9, §10 |
+| 84 | 2026-12-10 | DESIGN | **Final CL-17 text returned by ROLE2 at `f04d319`; it is not recorded yet.** The text is in [CL17_M22_CHECK §2](docs/handoffs/CL17_M22_CHECK.md). The orchestrator checked that the commit touches only that file and that doccheck gives 10/10. Main choices in the text:
+- Each originator is the single writer of its frontier entries. Entries merge by (r_o, s_o), so a released award is withdrawn.
+- Rounds follow a common step schedule from the run configuration, which needs no master. Clock synchronisation on hardware is [OPEN] for P11.
+- A failed or partitioned originator's entries are dropped on DECIDE or after T_hold.
+- The [Choi2009] claim covers only content tasks at convergence. H-CL17 stays a hypothesis.
+- The pass criterion is count (2) = 0. Count (3) is evidence until a tolerance is pre-registered.
+- The unit cases are u1 to u11.
+
+(a) **Order changed again, as a schedule choice.** Entry 83 planned a ROLE3 check against §1. ROLE3 is building M02 instead, so ROLE5 checks the text against the frozen §1 as part of its review. CL-17 is recorded only after that review gives PASS. (b) **New requirements (class R), no value set:** the round deadline D_round, the tolerance on count (3), and the round schedule (k_r). They join ε_free and ε_occ on the owner's list. They are needed before the M22 integration evaluation, not before the M22 code changes | Independent review before any record (73) | [CL17_M22_CHECK](docs/handoffs/CL17_M22_CHECK.md) | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
