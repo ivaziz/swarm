@@ -372,3 +372,40 @@ The text stands in SOFTWARE_INTERFACES §1.4, below the calibration table, and t
 | NOTATION r_fp, d_clr | ROLE3 (done, DECISION_LOG 103) | Both symbols of the CL-18 restoring rule are defined in NOTATION.md §14. The clearance margin is d_clr, not d_m, because d_m is already the meeting-feature dimension of ADAPTIVE_MEETING_PROTOCOL (d_infl is no longer used, R5-86) |
 | M04 status record to M16 | ROLE1 | Brief it with M16 (P5): the single-writer register, its heartbeat payload and the ev_2 reader |
 | Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT, PHASE-STATUS row 4, STATE.md. The M04 brief does not list them |
+
+## 11. M03 global mapping (P3 row 3, P3_BRIEFS §8)
+
+**From:** ROLE3. **Date:** 2026-12-10. **Basis:** IMapProvider 1.2, CL-18 (DECISION_LOG 103). The signatures of SOFTWARE_INTERFACES §1.3 are unchanged. Code: `code/src/swarmsim/cslam.py`. Tests: `code/tests/unit/test_m03.py`.
+
+### 11.1 What is built
+
+- **Map entries.** The operator factory takes the M03 entries all together or not at all: `shape` and `cell_size` (MapGeometry), ΔL_hit > 0 > ΔL_miss, L_0, L_min, L_max, L_free, L_occ with L_min ≤ L_free < L_0 < L_occ ≤ L_max, q_comm ∈ [0, 1] and the minimum frontier size. The code holds no value for any of them; §1.4 gives each a calibration method. Without the entries the operator is the M02 estimator alone, and the M03 reads raise an error.
+- **Submaps** [PROPOSED]. Robot i's own submap holds only its own raw inverse-sensor contributions and the counts n_i. It is a square grid in F_i, axis-aligned with F_i, with side 2·⌈√(rows² + cols²)⌉ + 1 cells and the origin of F_i at the centre of its middle cell. Every world cell then lies inside it whatever the start heading. Each ray of a scan adds ΔL_hit to its end cell if it hit, ΔL_miss to every other cell it passes (sampled as in B1, `sensors.RAY_STEP_CELLS`), and 1 to the count of every cell it touched, once per ray (R5-21). The pose is the own-frame `get_pose` of the step. The submap is then clamped to [L_min, L_max] (CS-2). No scan is integrated while `range_ok` is false.
+- **Replication.** New map-channel payload `Submap`: origin, version (the origin's count of scan updates) and the observed cells only. Any robot may relay it. A receiver keeps the highest version per origin and replaces the stored copy, so copies never add (no double counting). A payload with a cell index outside the grid is ignored. `submap_payloads(m)` builds the payloads, as `graph_payloads(m)` does for the graphs.
+- **CS-2.** `_fuse` maps the centre of every F_W cell by the mean of T^{jW} (from y(j, 0) of i's solve) into j's grid. It reads the containing cell with `motion._index`, so a centre on a boundary goes to the lower index, decided on exact values. A centre outside j's grid adds L_0 and count 0. Each L_j^sub is clamped to [L_min, L_max] again as it enters, without changing the stored copy, so a peer copy that is out of range cannot push L_W further than a clamped one (A19 #13). Robots are summed in id order. `get_fused_map` uses ω^map ≡ 1. `_fuse` also takes one scalar ω_j per robot, which the TEST_PLAN rows use; the per-cell ω^map(c) of TR-5 comes in P5 (§1.2).
+- **Reads.** `get_fused_map`, `get_submaps` (each grid with its cell size and the origin of its lower-left corner in F_j), `get_frontiers` and `accessibility`. The cell classes and the risk layer follow §1.1. r ≡ 0 under CL-18. l(c) comes from the link record in m: the steps i spent in the cell of its world position x, and those with a delivery from a peer on any channel. A frontier id is the SHA-256 of the cluster's cells, sorted by (row, column), each written as two 32-bit unsigned big-endian integers. `accessibility` calls `swarmsim.motion.plan` on L_W at version v with the caller's λ_path and returns its result with v.
+
+### 11.2 Tests and mutants
+
+`test_m03.py`, 14 tests: the inverse-sensor oracle for one ray; the CS-2 rows of TEST_PLAN (all ω = 0 gives L_0; ω_j = 0 removes submap j; own submap clamped in its update; a saturated peer copy limited by its clamp, A19 #13); no double count under repeated, out-of-order and relayed copies (Hypothesis), with n_W equal to the sum of the two distinct submaps; frontiers against an independent flood-fill implementation of the written definition and the spec digest; frontier ids under permuted delivery order and relays (Hypothesis); the minimum frontier size; the risk layer u, r, l; `accessibility` equal to `motion.plan` on the fused grid (Hypothesis); payload checks; P0 and entry checks; a 30-step three-robot run on the simulator. Five mutants on a scratch copy are all killed: the peer clamp removed from `_fuse`, the own clamp removed from the update, a new copy that adds the old counts, frontier ids from little-endian cells, and frontier ids from (column, row).
+
+### 11.3 Departures and wording points (for ROLE1 and ROLE5)
+
+1. **Configuration entries not added.** `engineering_v0.toml` gets no M03 entry. `run_episode` validates the configuration against `run.KNOWN_ENTRIES`, which does not include `cslam` entries, so a new entry fails check 1 ("unknown entry") and every B1 run fails. Declaring the entries needs `simulator.py` or `run.py`, as was done for `scenario.slam.lc_kernel`, and both are outside the M03 file scope. Until then the entries are factory parameters, and the tests give test data. Proposed: declare them when M02 and M03 are wired into `run_episode` (row 7), with ENG-0 entries and the §1.4 methods.
+2. **v and the link record.** §1.1 increments v when a submap, the pose graph or a transform changes. The link record is none of these, so v does not move for it. On a step with no scan (range sensor down) and no other change, l(c), and with it `accessibility`, can change while v stays the same. On every other step the scan already increments v. Proposed: add "or the link record" to the v rule in §1.1.
+3. **Submap origin at a cell centre** [PROPOSED]. With the origin of F_i on a cell corner, a robot that starts on a world cell centre with heading 0 maps every world cell centre onto a submap cell boundary. The lower-index rule then shifts the whole fused map by one cell. On the simulator run of §11.4, started from the exact start poses, 6 of the 8 cells in the occupied class were free in truth after one step. With the origin at a cell centre the same run gives 0 of 4. The boundary rule is unchanged.
+4. **Submaps are rigid** [PROPOSED; D15 minimal variant]. A contribution enters at the own-frame pose of its step. A later CS-1 correction of i's own chain does not move earlier contributions. Only T^{Wj} moves the submap as a whole. This limits M-MAPC (a) after large own-drift corrections. The extension, a submap per keyframe re-anchored by `graph_updates`, needs no interface change.
+5. **Ray sampling.** The B1 sampling step of a quarter cell can miss a cell that a ray only grazes. This affects the counts and the log-odds only, not any rule of §1.1.
+
+### 11.4 Cost
+
+On the 48 × 48 engineering map the submap side is 137 cells. The three submaps take 0.90 MB of m, which M05 copies about 11 times per step (§1.1, value types of m). The observed-cells payload of robot 0 after 30 steps is 1 453 bytes. One `get_fused_map` takes about 58 ms, mostly in the exact `motion._index` per cell. `get_frontiers` and `accessibility` each fuse once. Simulator run, 30 steps, robot 0: 91 observed cells, 17 in the occupied class (3 free in truth), 74 in the free class (1 occupied in truth), 4 frontiers. These figures are a sanity check on one seed, not M-MAPC (a). Row 7 fixes that level.
+
+### 11.5 Follow-ups outside ROLE3's file scope
+
+| Item | Owner | Action |
+|---|---|---|
+| M03 configuration entries | ROLE1, then ROLE4 | §11.3 item 1: declare the entries in `simulator.py` or `run.py` when row 7 wires M02 and M03 into `run_episode` |
+| v rule wording | ROLE1, ROLE5 | §11.3 item 2 |
+| ε_free, ε_occ | project owner | Still needed before L_free and L_occ can be calibrated (DECISION_LOG 99 (e)) |
+| Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT, PHASE-STATUS row 3, STATE.md. The M03 brief does not list them |

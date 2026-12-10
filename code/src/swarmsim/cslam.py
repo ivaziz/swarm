@@ -1,5 +1,6 @@
 """M02 C-SLAM emulator, estimator side (IMapProvider 1.1, SOFTWARE_INTERFACES §1; COLLABORATIVE_SLAM CS-1 and §9;
 D15 minimal variant; CL-16; P3_BRIEFS §5). 1.1 adds the optional factory input ``deployment_plan`` (DECISION_LOG 86).
+M03 (P3_BRIEFS §8): submaps, CS-2 fusion, cell classes, frontiers, the risk layer and ``accessibility``, at the end.
 
 The measurement generator runs in the simulator (ISimulator 1.1). This module is the robot-side part: the map
 operator 𝕌^map in the M05 operator form, and the read operations of IMapProvider 1.0 that row 2 delivers, as pure
@@ -28,19 +29,22 @@ framework's outlier rejection in P11.
 """
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
 import numpy as np
-from scipy import sparse
+from scipy import ndimage, sparse
 from scipy.sparse.linalg import splu
 
-from . import messages
+from . import messages, motion
 from .core.state import fresh
+from .motion import plan as plan_path  # renamed: the static plan audit (R5-63) treats any `.plan` as the deployment plan
+from .sensors import RAY_STEP_CELLS
 from .simulator import RelativePose, invert
-from .units import COUNT, DIMENSIONLESS, METRES, STEP, Quantity, UnitError
+from .units import COUNT, DIMENSIONLESS, METRES, NATS, STEP, Quantity, UnitError
 
 IMAPPROVIDER_VERSION = "1.2"
 
@@ -163,6 +167,45 @@ class PoseGraph:
 messages.SCHEMAS.setdefault(PoseGraph.MTYPE, PoseGraph)
 
 
+@dataclass(frozen=True)
+class Submap:
+    """Map-channel payload (M03): robot ``origin``'s own submap L_origin^sub and counts n_origin, observed cells only
+    (flat row-major indices of the submap grid in F_origin; every other cell is L_0 with count 0). ``version`` counts
+    origin's scan updates. Any robot may relay a copy; a receiver keeps the highest version per origin and never
+    adds two copies, so no ray is counted twice (§1.1 R5-21)."""
+    origin: int
+    version: int
+    cells: tuple[int, ...]
+    logodds: tuple[float, ...]
+    counts: tuple[int, ...]
+
+    MTYPE: ClassVar[str] = "SUBMAP"
+    CHANNEL: ClassVar[str] = "map"
+
+    def __post_init__(self) -> None:
+        def nat(x, lo=0):
+            return isinstance(x, int) and not isinstance(x, bool) and x >= lo
+
+        if not (nat(self.origin) and nat(self.version) and all(nat(c) for c in self.cells)
+                and all(b > a for a, b in zip(self.cells, self.cells[1:]))
+                and len(self.logodds) == len(self.counts) == len(self.cells)
+                and all(isinstance(x, float) and math.isfinite(x) for x in self.logodds)
+                and all(nat(c, 1) for c in self.counts)):
+            raise messages.MessageError("Submap needs int origin and version, increasing cells, finite log-odds and "
+                                        "counts >= 1 of equal length")
+
+    def to_wire(self) -> dict[str, Any]:
+        return {"origin": self.origin, "version": self.version, "cells": list(self.cells),
+                "logodds": list(self.logodds), "counts": list(self.counts)}
+
+    @classmethod
+    def from_wire(cls, d: dict[str, Any]) -> "Submap":
+        return cls(d["origin"], d["version"], tuple(d["cells"]), tuple(d["logodds"]), tuple(d["counts"]))
+
+
+messages.SCHEMAS.setdefault(Submap.MTYPE, Submap)  # shortcut as for PoseGraph above
+
+
 def _pack(mean, cov) -> tuple[float, ...]:
     return tuple(float(v) for v in np.concatenate([mean, np.ravel(cov)]))
 
@@ -179,6 +222,16 @@ def graph_payloads(m: Mapping[str, Any]) -> tuple[PoseGraph, ...]:
         out.append(PoseGraph(j, tuple(float(v) for v in g["prior"]), tuple(int(k) for k in g["nodes"]),
                              tuple(_pack(d, s) for d, s in zip(g["odom"], g["odom_cov"])),
                              tuple((a, b, k, _pack(*g["lc"][a, b, k])) for a, b, k in sorted(g["lc"]))))
+    return tuple(out)
+
+
+def submap_payloads(m: Mapping[str, Any]) -> tuple[Submap, ...]:
+    """One payload per submap i holds (own and relayed), for π^C to send on the map channel (M03)."""
+    out = []
+    for j, s in sorted(m.get("sub", {}).items()):
+        cells = np.flatnonzero(s["n"])
+        out.append(Submap(j, int(s["v"]), tuple(int(c) for c in cells), tuple(float(x) for x in s["L"].flat[cells]),
+                          tuple(int(c) for c in s["n"].flat[cells])))
     return tuple(out)
 
 
@@ -333,7 +386,20 @@ class CSlamMap:
     """𝕌^map for one robot. ``params``: s_kf (steps), pose_sigma_xy, pose_sigma_theta (Σ_{Wi}^0, §1.4) and
     lc_kernel (c_ϱ). Optional (1.1): deployment_plan, robot id -> (x, y in METRES, θ DIMENSIONLESS) in F_W, the
     approximate start pose of every robot; its covariance is Σ_{Wi}^0. The same params give the same operator for
-    every robot (II-1)."""
+    every robot (II-1).
+
+    M03 map entries (P3_BRIEFS §8), all or none; without them the operator is the M02 pose-graph estimator alone:
+    ``shape`` (rows, cols) and ``cell_size`` ℓ of MapGeometry; ``dl_hit`` > 0 > ``dl_miss`` (ΔL_hit, ΔL_miss);
+    ``l_0``, ``l_min``, ``l_max``, ``l_free``, ``l_occ`` (nats, L_min ≤ L_free < L_0 < L_occ ≤ L_max); ``q_comm`` in
+    [0, 1]; ``min_frontier`` (cells, int ≥ 1). None has a value in this module (§1.4 gives each a calibration
+    method). The own submap is a square grid in F_i, axis-aligned with F_i, of side 2·⌈√(rows² + cols²)⌉ + 1 cells,
+    with the origin of F_i at the centre of its middle cell: every world cell lies within ⌈√(rows² + cols²)⌉ cells of
+    the start pose, so it covers the area whatever the start heading, and a start on a cell centre with heading 0
+    maps world cell centres onto submap cell centres, not onto the boundaries where nearest-cell resampling is
+    ambiguous."""
+
+    MAP_KEYS = ("shape", "cell_size", "dl_hit", "dl_miss", "l_0", "l_min", "l_max", "l_free", "l_occ", "q_comm",
+                "min_frontier")
 
     def __init__(self, params: Mapping[str, Any]) -> None:
         self.s_kf = int(params["s_kf"])
@@ -355,6 +421,16 @@ class CSlamMap:
                     raise ValueError(f"deployment_plan pose of robot {j} is not finite")
                 q[2] = wrap(q[2])
                 self.plan[j] = q
+        self.cfg = None
+        if any(k in params for k in self.MAP_KEYS):
+            c = {k: float(params[k]) for k in self.MAP_KEYS[1:-1]}
+            rows, cols = (int(v) for v in params["shape"])
+            c.update(rows=rows, cols=cols, min_frontier=int(params["min_frontier"]), side=2 * math.ceil(math.hypot(rows, cols)) + 1)
+            if not (rows >= 1 and cols >= 1 and c["cell_size"] > 0 and c["dl_hit"] > 0 > c["dl_miss"]
+                    and c["l_min"] <= c["l_free"] < c["l_0"] < c["l_occ"] <= c["l_max"] and 0 <= c["q_comm"] <= 1
+                    and c["min_frontier"] >= 1 and all(map(math.isfinite, c.values()))):
+                raise ValueError(f"invalid M03 map entries: {c}")
+            self.cfg = c
 
     @classmethod
     def from_config(cls, config, deployment_plan=None) -> "CSlamMap":
@@ -378,6 +454,11 @@ class CSlamMap:
                      est={})
             if self.plan is not None:  # 1.1: kept in m so the read operations stay pure functions of m
                 m.update(plan={j: q.copy() for j, q in self.plan.items()}, plan_cov=self.prior_cov.copy())
+            if self.cfg is not None:  # M03 state; the entries are kept in m so the read operations stay pure
+                c, grid = self.cfg, (self.cfg["rows"], self.cfg["cols"])
+                m.update(cfg=dict(c), link_s=np.zeros(grid, np.int64), link_d=np.zeros(grid, np.int64),
+                         sub={me: {"L": np.full((c["side"],) * 2, c["l_0"]), "n": np.zeros((c["side"],) * 2, np.int64),
+                                   "v": 0}})
         elif obs.k != m["k"] + 1:
             raise ValueError(f"steps must be ingested in order: got {obs.k} after {m['k']}")
         me, k, graphs = m["me"], obs.k, m["graphs"]
@@ -403,6 +484,15 @@ class CSlamMap:
             changed = True
         for msg in deliveries:
             p = msg.payload
+            if isinstance(p, Submap) and "sub" in m and p.origin != me:
+                old, side = m["sub"].get(p.origin), m["cfg"]["side"]
+                if (old is None or p.version > old["v"]) and (not p.cells or p.cells[-1] < side * side):
+                    s = {"L": np.full((side, side), m["cfg"]["l_0"]), "n": np.zeros((side, side), np.int64),
+                         "v": p.version}
+                    s["L"].flat[list(p.cells)], s["n"].flat[list(p.cells)] = p.logodds, p.counts
+                    m["sub"][p.origin] = s  # the latest copy replaces the old one, never adds to it (R5-21)
+                    changed = True
+                continue
             if not isinstance(p, PoseGraph) or p.origin == me:
                 continue  # only map-channel pose graphs of peers enter (§1.1 write path)
             old = graphs.get(p.origin)
@@ -416,12 +506,53 @@ class CSlamMap:
             elif set(lc) - set(old["lc"]):
                 old["lc"] = {**lc, **old["lc"]}
                 changed = True
-        if changed:
+        scan = "sub" in m and bool(obs.estimate.range_ok) and obs.scan_ranges.size > 0
+        if changed or scan:
             m["v"] += 1
             self._estimate(m)
         m["k"], m["range_ok"] = k, bool(obs.estimate.range_ok)
+        if scan:
+            self._integrate(m, obs)
         p = get_pose(m, "W")
+        if "sub" in m:  # link record of the risk layer: the cell of x at this step (§1.1 l(c))
+            c = m["cfg"]
+            cell = (motion._index(p.y.value, c["cell_size"], c["rows"]), motion._index(p.x.value, c["cell_size"], c["cols"]))
+            if None not in cell:
+                m["link_s"][cell] += 1
+                m["link_d"][cell] += any(msg.sender != me for msg in deliveries)
         return {"m": m, "x": (p.x, p.y, p.theta)}
+
+    @staticmethod
+    def _integrate(m, obs) -> None:
+        """Inverse-sensor update of the own submap at the own-frame pose of this step (§1.1 R5-21): each ray adds
+        ΔL_hit to its end cell if it hit, ΔL_miss to every other cell it passes (sampled as in B1, sensors.RAY_STEP_CELLS),
+        and 1 to the count of each cell it touched, once per ray. The submap is then clamped to [L_min, L_max] (CS-2)."""
+        c, s = m["cfg"], m["sub"][m["me"]]
+        p = get_pose(m, "own")
+        x, y, th = p.x.value, p.y.value, p.theta.value
+        ell, side = c["cell_size"], c["side"]
+        o, step = -0.5 * side * ell, RAY_STEP_CELLS * ell
+        rng, hits = np.asarray(obs.scan_ranges, float), np.asarray(obs.scan_hits, bool)
+        ang = th + np.asarray(obs.scan_angles, float)
+        ts = np.arange(0.0, float(rng.max()) + step, step)
+        inside = ts[None, :] < (rng[:, None] - step)  # samples stop short of the end cell, as in B1
+
+        def keys(t, ok):  # ray index · side² + flat cell, for samples inside the submap
+            col = np.floor((x + np.cos(ang)[:, None] * t - o) / ell)
+            row = np.floor((y + np.sin(ang)[:, None] * t - o) / ell)
+            ok = ok & (row >= 0) & (row < side) & (col >= 0) & (col < side)
+            ray = np.broadcast_to(np.arange(ang.size)[:, None], ok.shape)
+            return np.unique(ray[ok] * side * side + (row[ok] * side + col[ok]).astype(np.int64))
+
+        hit = keys((rng + 0.5 * step)[:, None], hits[:, None])
+        miss = np.setdiff1d(keys(ts[None, :], inside), hit)
+        add, cnt = np.zeros(side * side), np.zeros(side * side, np.int64)
+        for kk, dl in ((hit, c["dl_hit"]), (miss, c["dl_miss"])):
+            np.add.at(add, kk % (side * side), dl)
+            np.add.at(cnt, kk % (side * side), 1)
+        s["L"] = np.clip(s["L"] + add.reshape(side, side), c["l_min"], c["l_max"])
+        s["n"] = s["n"] + cnt.reshape(side, side)
+        s["v"] += 1
 
     def _estimate(self, m) -> None:
         """Re-solve CS-1 when a robot or an attached closure is new; otherwise new nodes are leaves of their chain
@@ -660,3 +791,124 @@ def is_healthy(m, k: Quantity) -> Health:
     conv = m["converged"]
     return Health(bool(last == kk and m["range_ok"] and cov_ok and conv), last, m["range_ok"], cov_ok, since,
                   Quantity(m["v"], COUNT), conv)
+
+
+# ---------------------------------------------------------------- M03: submaps, CS-2 fusion, cell classes, frontiers, risk
+
+@dataclass(frozen=True)
+class SubmapView:
+    robot: int
+    L: Quantity          # L_j^sub, NATS, grid in F_j
+    n: Quantity          # n_j, COUNT
+    cell_size: Quantity  # METRES
+    origin: tuple[Quantity, Quantity]  # lower-left corner of the grid in F_j, METRES
+    version: Quantity    # COUNT
+
+
+@dataclass(frozen=True)
+class FusedMap:
+    L: Quantity  # L_W, NATS, (rows, cols) in F_W
+    n: Quantity  # n_W, COUNT
+    v: Quantity
+
+
+@dataclass(frozen=True)
+class Frontier:
+    id: str
+    x: Quantity  # centroid in F_W, METRES
+    y: Quantity
+    size: Quantity  # COUNT
+    v: Quantity
+
+
+@dataclass(frozen=True)
+class Access:
+    result: motion.PlanResult
+    v: Quantity
+
+
+def _cfg(m):
+    _p0(m)
+    if "cfg" not in m:
+        raise RuntimeError("no M03 map entries were given to the operator factory")
+    return m["cfg"]
+
+
+def get_submaps(m) -> tuple[SubmapView, ...]:
+    """The submaps i holds, own and latest delivered copies, each in its own frame (§1.3)."""
+    c = _cfg(m)
+    o = Quantity(-0.5 * c["side"] * c["cell_size"], METRES)
+    return tuple(SubmapView(j, Quantity(s["L"].copy(), NATS), Quantity(s["n"].copy(), COUNT), Quantity(c["cell_size"], METRES),
+                            (o, o), Quantity(int(s["v"]), COUNT)) for j, s in sorted(m["sub"].items()))
+
+
+def _fuse(m, omega=None):
+    """CS-2 with per-robot weights ω_j (default 1, §1.2) over every robot whose submap and T^{Wj} i holds: the centre of
+    each cell of F_W is mapped by the mean of T^{jW} into j's grid, the cell containing it is read (lower index on a
+    boundary, the motion._index rule), a centre outside j's grid adds L_0 and count 0 (§1.1 R5-22). Each L_j^sub is
+    clamped to [L_min, L_max] before it enters, then the sum is clamped."""
+    c = _cfg(m)
+    ell, side, o = c["cell_size"], c["side"], -0.5 * c["side"] * c["cell_size"]
+    rows, cols = np.indices((c["rows"], c["cols"]))
+    px, py = (cols + 0.5) * ell, (rows + 0.5) * ell
+    acc, cnt = np.zeros(px.shape), np.zeros(px.shape, np.int64)
+    idx = np.frompyfunc(lambda p: motion._index(p, ell, side), 1, 1)
+    for j in sorted(set(m["sub"]) & set(m["est"])):
+        t = m["est"][j]["mean"][0]  # T^{Wj} = y(j, 0)
+        ct, st = math.cos(t[2]), math.sin(t[2])
+        dx, dy = px - t[0], py - t[1]
+        ci, ri = idx(ct * dx + st * dy - o), idx(-st * dx + ct * dy - o)
+        ok = (ci != None) & (ri != None)  # noqa: E711 (object arrays)
+        r_, c_ = ri[ok].astype(np.int64), ci[ok].astype(np.int64)
+        w = 1.0 if omega is None else float(omega[j])
+        acc[ok] += w * (np.clip(m["sub"][j]["L"][r_, c_], c["l_min"], c["l_max"]) - c["l_0"])
+        cnt[ok] += m["sub"][j]["n"][r_, c_]
+    return np.clip(c["l_0"] + acc, c["l_min"], c["l_max"]), cnt
+
+
+def get_fused_map(m) -> FusedMap:
+    """L_W by CS-2 with ω^map ≡ 1 (§1.2) and the fused count n_W (§1.3)."""
+    L, n = _fuse(m)
+    return FusedMap(Quantity(L, NATS), Quantity(n, COUNT), Quantity(m["v"], COUNT))
+
+
+def _layers(m):
+    """Cell classes of §1.1 (R5-16) and the risk layer u, r, l (R5-23) on L_W."""
+    c = m["cfg"]
+    L, n = _fuse(m)
+    seen = n > 0
+    occ, free = seen & (L >= c["l_occ"]), seen & (L <= c["l_free"])
+    u = ~(occ | free)  # unobserved or uncertain
+    r = np.zeros_like(u)  # CL-18: d_nar = 0 in P3 to P10, so r ≡ 0
+    s, d = m["link_s"], m["link_d"]
+    l_ = (s > 0) & (d < c["q_comm"] * s)
+    return occ, free, u, r, l_
+
+
+def get_frontiers(m) -> tuple[Frontier, ...]:
+    """Free cells with an edge neighbour that is unobserved or uncertain, grouped 8-connected; id = SHA-256 of the
+    cluster's (row, column) pairs in sorted order as 32-bit unsigned big-endian; sorted by id (§1.3, R5-17, R5-34)."""
+    c = _cfg(m)
+    _, free, u, _, _ = _layers(m)
+    nb = np.zeros_like(u)
+    nb[1:] |= u[:-1]
+    nb[:-1] |= u[1:]
+    nb[:, 1:] |= u[:, :-1]
+    nb[:, :-1] |= u[:, 1:]
+    labels, k = ndimage.label(free & nb, structure=np.ones((3, 3)))
+    v, ell, out = Quantity(m["v"], COUNT), c["cell_size"], []
+    for lab in range(1, k + 1):
+        cells = np.argwhere(labels == lab)  # row-major, so already sorted by (row, column)
+        if len(cells) < c["min_frontier"]:
+            continue
+        fid = hashlib.sha256(cells.astype(">u4").tobytes()).hexdigest()
+        out.append(Frontier(fid, Quantity(float(((cells[:, 1] + 0.5) * ell).mean()), METRES),
+                            Quantity(float(((cells[:, 0] + 0.5) * ell).mean()), METRES), Quantity(len(cells), COUNT), v))
+    return tuple(sorted(out, key=lambda f: f.id))
+
+
+def accessibility(m, a, b, lambda_path: Quantity) -> Access:
+    """motion.plan on L_W at version v with the same λ_path (§1.3, R5-19)."""
+    c = _cfg(m)
+    occ, _, u, r, l_ = _layers(m)
+    return Access(plan_path(occ, u, r, l_,Quantity(c["cell_size"], METRES), lambda_path, a, b), Quantity(m["v"], COUNT))
