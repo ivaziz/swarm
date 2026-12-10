@@ -312,9 +312,9 @@ class Simulator:
             if alive:
                 deliveries[ev.robot].append(ev.payload)
             m = ev.payload
-            tap.add(m.sender, "delivery", {"msg_type": m.mtype, "sender": m.sender, "receiver": ev.robot,
-                                           "seq": m.seq, "t_arrival": ev.time,
-                                           "outcome": "delivered" if alive else "receiver_dead"})
+            tap.add(m.sender, "delivery", _round_tag(m, {"msg_type": m.mtype, "sender": m.sender, "receiver": ev.robot,
+                                                         "seq": m.seq, "t_arrival": ev.time,
+                                                         "outcome": "delivered" if alive else "receiver_dead"}))
         tap.add(-1, "graph", {"edges": sorted(edges)})
         return StepResult(self.t, self.k, obs, deliveries, tap)
 
@@ -425,6 +425,13 @@ class Simulator:
     @staticmethod
     def _tr_record(tr: Transmission) -> dict[str, Any]:
         m = tr.msg
-        return {"msg_type": m.mtype, "sender": m.sender, "receiver": tr.receiver, "seq": m.seq, "size": m.size,
-                "t_send": m.t_send, "channel_ok": tr.channel_ok, "reason": tr.reason,
-                "t_arrival": tr.t_arrival, "q": tr.q}
+        return _round_tag(m, {"msg_type": m.mtype, "sender": m.sender, "receiver": tr.receiver, "seq": m.seq,
+                              "size": m.size, "t_send": m.t_send, "channel_ok": tr.channel_ok, "reason": tr.reason,
+                              "t_arrival": tr.t_arrival, "q": tr.q})
+
+
+def _round_tag(m: Message, record: dict[str, Any]) -> dict[str, Any]:
+    """Add the payload's CBBA round tag, if it has one, so M25 can build each round's delivery graph (CL-17 rule 8
+    amendment G, R5-118). Other payloads log as before."""
+    tag = getattr(m.payload, "round_tag", None)
+    return record if tag is None else {**record, "round": tag}

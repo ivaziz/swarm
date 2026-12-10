@@ -2,7 +2,8 @@
 
 - B2 and B3 content digests are identical across two runs of one seed, and each run on the pinned seed list
   logs its counts: CS-1 cap exits (M02-2), map-channel bytes per step (R5-99), M-MAPC (a), and for B3 the CL-17
-  rounds (converged, count (2)).
+  rounds under rule 8 as amended (DECISION_LOG 109): converged, (1a), (1b), flagged, count (2), the truncated last
+  round (R5-110), and the round tag on CBBA transmission and delivery records (R5-118).
 - R5-63: M-MAPC (a) with and without the deployment plan, one pair of runs.
 - DECISION_LOG 107 (b): at k_{r+1} with spacing = D_round, the round-r messages are merged, then the round check runs,
   then `set_tasks` starts round r + 1.
@@ -15,11 +16,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from swarmsim.allocation import Cbba
+from swarmsim.allocation import Cbba, FrontierKey
 from swarmsim.baselines import b2, b3
 from swarmsim.config import Config
 from swarmsim.run import BASELINES, run_episode
 from swarmsim.simulator import Scenario, Simulator
+from swarmsim.units import METRES, REWARD, Quantity
 
 from ..conftest import ENGINEERING_CONFIG
 from ..unit.test_isimulator_1_1 import content_digest
@@ -79,10 +81,47 @@ def test_counts_logged_on_the_pinned_seeds(runs, name):
         assert p["mapc_a"] is not None and 0.0 <= p["mapc_a"] <= 1.0
         assert {x["module"] for x in r.monitor.records("step")} == {name.upper()}
         if name == "b3":
+            c = b3.round_counts(rounds)
+            print(f"  rule 8 as amended (DECISION_LOG 109): {c}; convergence exchanges "
+                  f"{[x['exchanges'] for x in rounds if not x['truncated']]}")
             assert rounds and all(x["exchanges"] is None or 1 <= x["exchanges"] <= 20 for x in rounds)
             assert [x["round"] for x in rounds] == list(range(1, len(rounds) + 1))  # one record per round
+            assert [x["truncated"] for x in rounds] == [False] * (len(rounds) - 1) + [True]  # R5-110
+            assert c["self_check_failures"] == 0 and c["count2"] == 0
+            assert c["converged"] + c["count1a"] + c["count1b"] + c["flagged"] == c["rounds"] == len(rounds) - 1
         else:
             assert rounds == []
+
+
+def test_round_tag_on_cbba_transmission_and_delivery_records(runs):
+    """R5-118: every CBBA transmission and delivery record carries the payload's round tag, and no other record does.
+    The round-r delivery graph rebuilt from the log: where every robot reaches every robot in it, the cbba_round record
+    says writer-connected (the log does not say which robots froze a non-empty frontier set, so only this direction is
+    checked)."""
+    _, out = runs
+    for name in ("b2", "b3"):
+        mon = out[name, 1].monitor
+        for rtype in ("transmission", "delivery"):
+            recs = [x["payload"] for x in mon.records(rtype, ground_truth=True)]
+            assert all(("round" in p) == (p["msg_type"] == "CBBA") for p in recs)
+            assert any("round" in p for p in recs) == (name == "b3")
+    mon = out["b3", 1].monitor
+    k0, sp, d = 0, 20, 20
+    edges: dict = {}
+    for x in mon.records("delivery", ground_truth=True):
+        p, k = x["payload"], x["k"]
+        if p["msg_type"] == "CBBA" and p["outcome"] == "delivered" and k > k0:
+            r = (k - 1 - k0) // sp + 1
+            if p["round"] == r and k - (k0 + (r - 1) * sp) <= d:
+                edges.setdefault(r, set()).add((p["sender"], p["receiver"]))
+    everyone = [SimpleNamespace(robot_id=i, frozen=True) for i in range(3)]  # no failure in this run
+    checked = 0
+    for x in mon.records("cbba_round"):
+        p = x["payload"]
+        if not p["truncated"] and b3.writer_connected(everyone, edges.get(p["round"], set())):
+            assert p["writer_connected"], p["round"]
+            checked += 1
+    assert checked
 
 
 def test_r5_63_mapc_with_and_without_the_deployment_plan(runs):
@@ -150,20 +189,35 @@ def test_step_order_at_k_r_plus_1_with_spacing_equal_to_d_round():
 
 
 def test_round_check_logs_an_unconverged_round_at_exchange_d_round():
-    """A round whose replicas still change is logged not converged at exchange D_round, i.e. at k_{r+1} = 20."""
+    """A round whose live replicas never agree is logged not converged, with its awards taken at exchange D_round,
+    after its last exchange k_{r+1} = 20. A round whose replicas agree at x = 1 converges there. A round cut off by the
+    episode end is logged by `finish` as truncated (R5-110)."""
+    d_f = Quantity(1.0, METRES)
+
     def ctrl(i):
-        return SimpleNamespace(robot_id=i, alive=True, changed=True, heard=set(), k0=0, spacing=20, d_round=20,
-                               cbba=SimpleNamespace(round=1, current_award=lambda: None, d_f=None), frozen={})
+        c = Cbba(i, d_f)
+        c.set_bids({FrontierKey(i, "f"): Quantity(1.0, REWARD)})
+        c.set_tasks((), [SimpleNamespace(id="f", centroid=(Quantity(10.0 * i, METRES), Quantity(0.0, METRES)))])
+        return SimpleNamespace(robot_id=i, alive=True, heard=set(), k0=0, spacing=20, d_round=20, cbba=c,
+                               frozen={"f": (Quantity(10.0 * i, METRES), Quantity(0.0, METRES))})
 
     mon, cs = b3.RoundMonitor(), [ctrl(i) for i in range(3)]
-    assert all(mon.check(cs, k) == [] for k in range(0, 20))
+    assert all(mon.check(cs, k) == [] for k in range(0, 20))  # no message delivered: each holds only its own entry
     (rec,) = mon.check(cs, 20)
-    assert rec["payload"] == {"round": 1, "converged": False, "exchanges": None, "awards": [None] * 3, "count2": 0}
+    p = rec["payload"]
+    assert {k: p[k] for k in ("round", "converged", "exchanges", "count2", "flagged", "writer_connected", "truncated",
+                              "self_check")} == {"round": 1, "converged": False, "exchanges": None, "count2": 0,
+                                                 "flagged": False, "writer_connected": False, "truncated": False,
+                                                 "self_check": None}
+    assert p["awards"] == [[i, i, "f", 10.0 * i, 0.0] for i in range(3)] and len(p["digests"]) == 20
     for c in cs:
-        c.cbba.round, c.changed = 2, False
-        c.heard = {0, 1, 2}
-    (rec,) = mon.check(cs, 21)
-    assert rec["payload"]["round"] == 2 and rec["payload"]["converged"] and rec["payload"]["exchanges"] == 1
+        c.cbba.set_bids({})
+        c.cbba.set_tasks((), ())  # round 2: empty tables, equal at once
+    assert mon.check(cs, 21) == []
+    (rec,) = mon.finish()
+    p = rec["payload"]
+    assert p["round"] == 2 and p["converged"] and p["exchanges"] == 1 and p["truncated"] and p["self_check"] is True
+    assert mon.finish() == []
 
 
 def test_schedule_below_d_round_is_refused():

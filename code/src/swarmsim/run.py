@@ -42,15 +42,22 @@ ROBOT_SIDE_PREFIXES = ("SYSTEM_FORMALIZATION.", "MULTI_AGENT_VERIFICATION.", "sc
 # M25 records of the row 7a baselines (ERROR_CONFIG_LOGGING §4.2, row 7a change note).
 # shortcut: registered here because monitoring.py is outside the row 7a brief; move into monitoring.py when next edited.
 for _name, _meaning in {
-        "round": "CBBA round index r (CL-17 rule 5)", "converged": "round converged within D_round (CL-17 rule 8)",
-        "exchanges": "exchanges from k_r to convergence, or null", "count2": "CL-17 integration count (2)",
+        "converged": "the live replicas agreed at an exchange x ≤ D_round (CL-17 rule 8 as amended, DECISION_LOG 109)",
+        "exchanges": "the convergence exchange x, or null", "count2": "CL-17 integration count (2)",
         "awards": "per live robot: [robot, origin o, frontier id f, c_x, c_y] of its frontier award, or null",
+        "flagged": "a failure or an active rule 7 filter anywhere in (k_r, k_{r+1}] (rule 8 amendment E)",
+        "writer_connected": "the round-r delivery graph over (k_r, k_r + D_round] is writer-connected (amendment E)",
+        "truncated": "the episode ended before the round's last exchange (R5-110)",
+        "self_check": "C.2 self-check: the agreed replicas stayed agreed to k_{r+1}; null if flagged or not converged",
+        "digests": "per exchange x = 1, 2, ...: [robot, digest] of each live robot's restricted table (amendment G)",
         "mapc_a": "M-MAPC (a): mean over robots of the share of classed cells whose class agrees with GT",
         "cap_exit_steps": "robot-steps whose last CS-1 solve reports converged = false (M02-2)",
         "map_bytes_mean": "map-channel bytes sent per step by all robots, mean over steps (R5-99)",
         "map_bytes_max": "map-channel bytes sent per step by all robots, maximum over steps (R5-99)"}.items():
     monitoring.FIELD_REGISTRY.setdefault(_name, _meaning)
-monitoring.RECORD_SCHEMAS.setdefault("cbba_round", frozenset({"round", "converged", "exchanges", "awards", "count2"}))
+monitoring.RECORD_SCHEMAS.setdefault("cbba_round", frozenset({"round", "converged", "exchanges", "awards", "count2",
+                                                              "flagged", "writer_connected", "truncated",
+                                                              "self_check", "digests"}))
 monitoring.RECORD_SCHEMAS.setdefault("episode_map", frozenset({"mapc_a", "cap_exit_steps", "map_bytes_mean",
                                                                "map_bytes_max"}))
 BASELINES = {"b1": b1.B1Controller.for_robot, "b2": b2.B2Controller.for_robot, "b3": b3.B3Controller.for_robot}
@@ -153,6 +160,8 @@ def run_episode(config: Config, seed: int, scenario: Scenario,
                 mon.log(i, res.t, res.k, module, rec["type"], rec["payload"])
         res = sim.step(commands, outgoing)
         _ingest(mon, res)
+    for rec in team.finish() if team else ():  # the round cut off by the episode end (R5-110)
+        mon.log(SYSTEM, res.t, res.k, "M25", rec["type"], rec["payload"])
     metrics = episode_metrics(mon, sim, controllers)
     mon.log(SYSTEM, res.t, res.k, "M25", "episode", metrics)
     if two_phase:

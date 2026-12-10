@@ -13,10 +13,12 @@ B2's utility discount. Unreachable frontiers get no bid. The MAV-6 term of BASEL
 its prices λ_d and λ_r have no values, and B3 here has no verify tasks (no content tasks are auctioned).
 
 Step order at k_{r+1} (DECISION_LOG 107 (b)): `run_episode` calls `receive` on every robot (deliver and merge the
-round-r messages), then the M25 round check `RoundMonitor.check`, then `act`, which calls `set_tasks`.
+round-r messages), then the M25 round check `RoundMonitor.check`, then `act`, which calls `set_tasks`. Convergence is
+judged by `RoundMonitor` on the M25 side (CL-17 rule 8 as amended, DECISION_LOG 109); no robot detects it.
 """
 from __future__ import annotations
 
+import hashlib
 import math
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
@@ -25,6 +27,7 @@ from .. import cslam, messages
 from ..allocation import Cbba, CbbaMessage, FrontierKey, in_gate
 from ..channel import BROADCAST, Message
 from ..config import merge_required
+from ..monitoring import canonical
 from ..simulator import MapGeometry, Observation, Outgoing
 from ..units import METRES, REWARD, Quantity
 from . import b2
@@ -39,6 +42,12 @@ class CbbaWire:
 
     MTYPE: ClassVar[str] = "CBBA"
     CHANNEL: ClassVar[str] = "control"
+
+    @property
+    def round_tag(self) -> int:
+        """CBBA round of the payload; the simulator copies it into the ground-truth transmission and delivery
+        records, so that M25 can build the delivery graph of each round (CL-17 rule 8 amendment E and G; R5-118)."""
+        return self.msg.round
 
     def to_wire(self) -> dict[str, Any]:
         def key(k):
@@ -61,8 +70,7 @@ class B3Controller(b2.B2Controller):
     cbba: Any = None
     frozen: dict = field(default_factory=dict)
     award: Any = None
-    changed: bool = False
-    heard: set = field(default_factory=set)
+    heard: set = field(default_factory=set)  # (sender, round tag) of the CBBA tables delivered this step; read by M25
 
     @classmethod
     def for_robot(cls, robot_id: int, geometry: MapGeometry, config, extra_map_params=None) -> "B3Controller":
@@ -72,13 +80,11 @@ class B3Controller(b2.B2Controller):
 
     def receive(self, obs: Observation, delivered: list[Message]) -> list[dict]:
         logs = super().receive(obs, delivered)
-        before, self.heard = self.cbba.message(), set()
+        self.heard = set()
         for msg in delivered:
             if isinstance(msg.payload, CbbaWire):
-                if msg.payload.msg.round == self.cbba.round:
-                    self.heard.add(msg.sender)
+                self.heard.add((msg.sender, msg.payload.round_tag))
                 self.cbba.on_cbba_message(msg.payload.msg)
-        self.changed = self.cbba.message() != before
         return logs
 
     def stalled(self) -> None:
@@ -114,37 +120,126 @@ class B3Controller(b2.B2Controller):
         return [Outgoing(self.robot_id, BROADCAST, CbbaWire(self.cbba.message()))] if self.cbba.round else []
 
 
-class RoundMonitor:
-    """M25 side of CL-17 rule 8, run between `receive` and `act` of every step. It reads the replicas, never writes.
+def restricted_digest(cbba: Cbba, live: set[int]) -> str:
+    """Canonical digest of a replica restricted to the comparison key set of rule 8 B: every content key, and every
+    frontier key (o, f) whose originator o is live. A frontier entry is compared on (r_o, s_o, c_{o,f}, winner,
+    bid), a content entry on (winning bid, winner). Read through `message()` only."""
+    def v(q):
+        return None if q is None else q.value
 
-    Exchange x of round r is step k_r + x. A round has converged at the first exchange x ≤ D_round in which no
-    replica of a live robot changed and every live robot received a round-r table from every other live robot; the
-    awards are logged there. A round not converged after D_round exchanges is logged as such at exchange D_round."""
+    rows = []
+    for e in cbba.message().entries:
+        k = e.key
+        if not isinstance(k, FrontierKey):
+            rows.append(canonical([["C", str(k)], [v(e.bid), e.winner]]))
+        elif k.robot in live:
+            c = None if e.c is None else [v(e.c[0]), v(e.c[1])]
+            rows.append(canonical([["F", k.robot, k.id], [e.r, e.s, c, e.winner, v(e.bid)]]))
+    return hashlib.sha256("\n".join(sorted(rows)).encode()).hexdigest()[:16]
+
+
+def reaches_all(src: int, edges: set, nodes: set[int]) -> bool:
+    seen, todo = {src}, [src]
+    while todo:
+        u = todo.pop()
+        for a, b in edges:
+            if a == u and b not in seen:
+                seen.add(b)
+                todo.append(b)
+    return nodes <= seen
+
+
+def writer_connected(live: list, edges: set) -> bool:
+    """Rule 8 amendment E: every live robot with a non-empty own frontier set reaches every live robot through the
+    round-r deliveries in `edges`.
+    shortcut: the content clause of E (some bidder of each content task reaches every live robot) is left out because
+    B3 auctions no content tasks; add it when M22 rounds carry content tasks (P4)."""
+    ids = {c.robot_id for c in live}
+    return all(reaches_all(c.robot_id, edges, ids) for c in live if c.frozen)
+
+
+class RoundMonitor:
+    """M25 side of CL-17 rule 8 as amended (DECISION_LOG 109; CL17_M22_CHECK "Rule 8 amendment" B, C, E, G), run
+    between `receive` and `act` of every step. It reads the replicas, never writes, and no robot sees its result.
+
+    Exchange x of round r is step k_r + x, x = 1 .. k_{r+1} − k_r. The live set at x is the robots alive at that step
+    and in round r. Round r converges at the first x ≤ D_round at which the live replicas, restricted to the
+    comparison key set (`restricted_digest`), are identical; counts (2) to (5) are taken there, or at x = D_round if
+    the round does not converge. The record is written after the round's last exchange, because the flag covers the
+    whole of (k_r, k_{r+1}], and it carries every exchange's digests so the criterion can be recomputed offline.
+
+    Flagged: a failure (an alive change of any robot), or a rule 7 filter active on a replica of round r, at any
+    exchange. A filter is set only by a "failed" DECIDE and cleared by `set_tasks`, so a filter lifted by a
+    "recovered" DECIDE or a heartbeat was seen set at an earlier exchange. Not seen: a filter set and lifted within
+    one step's merges, and a "recovered" DECIDE about an originator with no active filter (it changes no replica).
+    B3 issues no DECIDE. The C.2 self-check (agreement held to the end of the round) is reported for converged
+    unflagged rounds only."""
 
     def __init__(self) -> None:
-        self.done: set[int] = set()
+        self.cur: dict | None = None
+        self.alive: tuple | None = None
 
     def check(self, controllers: list[B3Controller], k: int) -> list[dict]:
         c0 = controllers[0]
+        alive = tuple(c.alive for c in controllers)
+        failure, self.alive = self.alive is not None and alive != self.alive, alive
         if k <= c0.k0:
             return []
         r = (k - 1 - c0.k0) // c0.spacing + 1  # the round in progress during this step's merges
         x = k - (c0.k0 + (r - 1) * c0.spacing)
-        if r in self.done or x > c0.d_round:
-            return []
-        live = [c for c in controllers if c.alive and c.cbba.round == r]
+        s = self.cur = self.cur or {"round": r, "spacing": c0.spacing, "digests": [], "x": None, "agreed": None,
+                                    "flagged": False, "violated": False, "edges": set(), "wc": None, "counts": None}
+        in_r = [c for c in controllers if c.cbba.round == r]
+        live = [c for c in in_r if c.alive]
         ids = {c.robot_id for c in live}
-        conv = all(not c.changed and c.heard >= ids - {c.robot_id} for c in live)
-        if not conv and x < c0.d_round:
+        s["flagged"] |= failure or any(c.cbba._failed for c in in_r)  # read-only: Cbba has no accessor for the filter
+        digs = {c.robot_id: restricted_digest(c.cbba, ids) for c in live}
+        s["digests"].append(sorted(digs.items()))
+        if s["x"] is not None:
+            s["violated"] |= set(digs.values()) != {s["agreed"]}
+        elif x <= c0.d_round:
+            if len(set(digs.values())) == 1:
+                s["x"], s["agreed"] = x, next(iter(digs.values()))
+            s["counts"] = self._counts(live, c0.cbba.d_f)
+        if x <= c0.d_round:
+            s["edges"] |= {(j, c.robot_id) for c in live for j, tag in c.heard if tag == r}
+            s["wc"] = writer_connected(live, s["edges"])
+        return self.finish() if x == c0.spacing else []
+
+    def finish(self) -> list[dict]:
+        """Write the record of the round in progress: after its last exchange, and once more by `run_episode` after
+        the episode's last step, where the round is cut off (truncated, R5-110)."""
+        s, self.cur = self.cur, None
+        if s is None:
             return []
-        self.done.add(r)
+        awards, count2 = s["counts"]
+        conv = s["x"] is not None
+        return [{"type": "cbba_round", "payload": {
+            "round": s["round"], "converged": conv, "exchanges": s["x"], "awards": awards, "count2": count2,
+            "flagged": s["flagged"], "writer_connected": s["wc"], "truncated": len(s["digests"]) < s["spacing"],
+            "self_check": not s["violated"] if conv and not s["flagged"] else None, "digests": s["digests"]}}]
+
+    @staticmethod
+    def _counts(live: list, d_f) -> tuple[list, int]:
         held = [(c.robot_id, c.cbba.current_award(), c) for c in live]
         awards = [[i, a.robot, a.id, c.frozen[a.id][0].value, c.frozen[a.id][1].value] if isinstance(a, FrontierKey)
                   else None for i, a, c in held]
         f = [(i, c.frozen[a.id]) for i, a, c in held if isinstance(a, FrontierKey)]
-        count2 = sum(in_gate(ca, cb, c0.cbba.d_f) for n, (ia, ca) in enumerate(f) for ib, cb in f[n + 1:] if ia != ib)
-        return [{"type": "cbba_round", "payload": {"round": r, "converged": conv, "exchanges": x if conv else None,
-                                                   "awards": awards, "count2": count2}}]
+        return awards, sum(in_gate(ca, cb, d_f) for n, (ia, ca) in enumerate(f) for ib, cb in f[n + 1:] if ia != ib)
+
+
+def round_counts(payloads: list[dict]) -> dict[str, int]:
+    """Rule 8 amendment E from `cbba_round` payloads. The truncated last round is left out. Flagged rounds are
+    counted apart and excluded from count (1), count (2) and the converged-round denominator. Count (1) is split into
+    (1a), non-converged and writer-connected, and (1b), the rest."""
+    full = [p for p in payloads if not p["truncated"]]
+    main = [p for p in full if not p["flagged"]]
+    conv = [p for p in main if p["converged"]]
+    nc = [p for p in main if not p["converged"]]
+    return {"rounds": len(full), "flagged": len(full) - len(main), "converged": len(conv),
+            "count1a": sum(bool(p["writer_connected"]) for p in nc),
+            "count1b": sum(not p["writer_connected"] for p in nc), "count2": sum(p["count2"] for p in conv),
+            "self_check_failures": sum(p["self_check"] is False for p in conv)}
 
 
 B3Controller.team_monitor = RoundMonitor

@@ -71,6 +71,10 @@ GT_SCHEMAS: dict[str, frozenset[str]] = {
     "fault_onset": frozenset({"kind", "robots", "groups", "t_start", "t_end", "mode", "sensor", "extra_loss"}),
     "graph": frozenset({"edges"}),
 }
+# Fields present only for some payload types: the CBBA round tag of a CBBA message (CL-17 rule 8 amendment G, R5-118).
+OPTIONAL_FIELDS: dict[str, frozenset[str]] = {"transmission": frozenset({"round"}), "delivery": frozenset({"round"})}
+FIELD_REGISTRY.setdefault("round", "CBBA round index r (CL-17 rule 5); on transmission and delivery records, the "
+                                   "round tag of a CBBA payload")
 
 SYSTEM = -1  # robot id of records that belong to no robot
 
@@ -147,7 +151,7 @@ class Monitor:
                 rtype: str, payload: Mapping[str, Any]) -> str:
         if rtype not in schemas:
             raise SchemaError(f"unknown record type {rtype!r}")
-        if set(payload) != schemas[rtype]:
+        if not schemas[rtype] <= set(payload) <= schemas[rtype] | OPTIONAL_FIELDS.get(rtype, frozenset()):
             raise SchemaError(f"{rtype} payload fields {sorted(payload)} != schema {sorted(schemas[rtype])}")
         return canonical({"run_id": self.header["run_id"], "config_hash": self.header["config_hash"],
                           "robot": robot, "t": t, "k": k, "module": module, "type": rtype, "payload": payload})
