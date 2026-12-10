@@ -9,9 +9,9 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | done | M23 at 29732bd, M04 + CL-18 draft at 2d91225; next: M03 after CL-18 is recorded |
+| ROLE3 SLAM / navigation owner | working | R5-86 (CL-18 P11 rule), R5-80, R5-81 (DECISION_LOG 102) |
 | ROLE4 Simulation / infra owner | done | CI green run 48558856971 (DECISION_LOG 101); R4-1; R5-13 |
-| ROLE5 Independent reviewer | working | review M23, M04 and CL-18 (rows 4, 5; R5-45) |
+| ROLE5 Independent reviewer | done | M23 PASS, M04 PASS, CL-18 FAIL at 45dde26 (102); next: re-check CL-18 |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -21,7 +21,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | review M23 + M04 + CL-18 (rows 4, 5) | ROLE5 | on return |
+| A | R5-86, R5-80, R5-81 | ROLE3 | on return; then ROLE5 re-check |
 
 ## Last completed handoff
 

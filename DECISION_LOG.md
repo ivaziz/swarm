@@ -409,6 +409,21 @@ CI run 48558856971 on `cd8297c` passed every job:
 - The 3×200 solve stays within its 10 s budget on every runner. The slowest is macos-15 intel at 1.15 s.
 - Run 48557059081 (`65e26c3`) is recorded as red. It failed only on the planned skip, and it printed the Linux 1.0 digest that was then recorded at `9bb0b65`.
 
-Rows 2 and 6 move from "PASS locally" to PASS | CI evidence | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+Rows 2 and 6 move from "PASS locally" to PASS | CI evidence |
+| 102 | 2026-12-10 | DESIGN | **ROLE5 review of M23, M04 and CL-18 at `45dde26`: M23 PASS, M04 PASS, CL-18 FAIL.**
+
+(a) **M23 (`29732bd`) and M04 (`2d91225`) pass, with no Critical or Major finding.**
+- The M23 planner matched brute force on 4000 reviewer grids.
+- The new CS-3 tests catch mutant D1. D3 to D5 are invariant under a rigid transform, so no metamorphic test can catch them. The existing cslam tests kill all six.
+- Rows 4 and 5 close once CI on these commits is green, as rows 2 and 6 did.
+
+(b) **CL-18 is not recorded, because of R5-86 (Major).** The P11 rule d_nar = r_fp + d_infl counts the footprint twice. Nav2's inflation radius is measured from the obstacle and already contains the inscribed band. The rule also contradicts the §1.4 row. R5-45 stays open.
+
+(c) **ROLE3's next round, kept to the smallest set:**
+- R5-86: one obstacle-measured rule, stated the same way in the §1.4 row, CL-18 and change note §10.3.
+- R5-80: the boundary index must not depend on float rounding. It raises `IndexError` on a 1×7 grid with ℓ = 0.3. This does not arise at ENG-0, where ℓ = 1.0.
+- R5-81: add ROLE5's two counterexample grids as `@example`, so mutants M2 and M3 are killed.
+
+R5-82 to R5-85 and R5-87 (Low) stay open with their owners and are not worked this phase, the same treatment the owner gave R5-77 to R5-79 (entry 99 (f)) | Independent review | [M23/M04 review](docs/qa/P3_M23_M04_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 3, 4, 5 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
