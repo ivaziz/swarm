@@ -300,6 +300,29 @@ The R5-64 entry condition for row 7 is met once ROLE5 reviews the change.
 
 The §10 row records this reasoning, so the precedent is narrow: a semantic tightening counts as MINOR only when it corrects a reviewed defect and has no consumer.
 
-ROLE3 updates the constant, the §10 row and the version test. ROLE5 reviews the round | Re-run evidence; versioning rule §10 applied | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+ROLE3 updates the constant, the §10 row and the version test. ROLE5 reviews the round | Re-run evidence; versioning rule §10 applied |
+| 96 | 2026-12-10 | APPROVED | **R5-64 round passes review. IMapProvider 1.2 is recorded and the R5-64 entry condition for row 7 is met.**
+
+ROLE5's review §7 at `a5b8c4d` gives PASS:
+- R5-64, R5-68, R5-69, R5-70 and R5-71 are closed.
+- The DL 95 MINOR decision is judged acceptable. Both of its narrow conditions hold.
+- 10 of 13 mutants are killed. The surviving ones are L1 (R5-72), S1 (an equivalent mutant) and Z2 (R5-74).
+- ROLE5's own export run at `bcb670c` gives `605 passed, 3 skipped`. This matches the orchestrator's run at `cd36402` (entry 95). The version bump only changed the constant.
+
+IMapProvider 1.2 (`f97b133`) is recorded.
+
+**New orchestrator finding M02-2 (Minor), from ROLE5's out-of-scope note, confirmed by reading the code.**
+- `_gauss_newton` in cslam.py loops `while True`. It exits only on `step <= tol` or `step >= prev`.
+- If a step is NaN, both comparisons are false, so `prev` becomes NaN and the loop never ends. The episode would hang.
+- The dense code had the same defect.
+- Fix: a non-finite step sets converged = false and exits, plus an iteration cap with a cited basis, plus a test.
+- Owner: ROLE3. It is a further entry condition for row 7, because a hang would stall the pinned-seed runs.
+
+**Low findings, with owners.**
+- R5-72 (the leaf path keeps the converged flag, untested), R5-73 (audit forms), R5-74 (the exact-zero tolerance is unpinned) and R5-76 (wording) go to ROLE3.
+- R5-75 (a): the §10 rule bullets must carry the DL 95 exception. ROLE3 writes it as the single writer of SOFTWARE_INTERFACES.
+- R5-75 (b): the `is_healthy` row of ROS2_INTERFACE_CONTRACTS needs `converged`. This is queued for P11.
+
+**Not checked.** The `ros-floor` scipy 1.11.4 job and the timing on the CI runners. The sandbox has no TLS to PyPI or to GitHub, so both wait on the first CI run | Independent review PASS; code read for M02-2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
