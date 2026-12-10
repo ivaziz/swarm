@@ -278,6 +278,28 @@ Open findings that do not block row 2:
 - M05-2 (ROLE2).
 - R5-66 (c) and (e) (ROLE4).
 
-ROLE3's next round is R5-64, together with R5-68, R5-69, R5-70 and R5-71 | Re-run evidence; independent re-review PASS | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+ROLE3's next round is R5-64, together with R5-68, R5-69, R5-70 and R5-71 | Re-run evidence; independent re-review PASS |
+| 95 | 2026-12-10 | DESIGN | **The R5-64 sparse solve and R5-68 to R5-71 are back at `cd36402`. IMapProvider becomes 1.2.**
+
+ROLE3's round:
+- R5-64: a sparse KKT solve with `scipy.sparse` (already a dependency).
+- R5-68 and R5-71: a `converged` flag. A stall, or a cycle exit of the active set, now makes `is_healthy` false.
+- R5-69: the static plan audit is wider.
+- R5-70: the NEES claim is tagged [HYPOTHESIS].
+
+The orchestrator re-ran on a clean `git archive cd36402` export:
+- The solver tests passed (`4 passed`): the sparse and dense solves agree to 8.9e-16 in y and 2.2e-16 relative in Σ over 33 solves.
+- One sparse solve at 3×200 poses took 0.35 s. ROLE3 measured the dense solve on the same Mac at 32.18 s.
+- The full suite gave `605 passed, 3 skipped`.
+
+The R5-64 entry condition for row 7 is met once ROLE5 reviews the change.
+
+**Version decision.** `Health` gains a field (additive), and `healthy = true` becomes stricter. The orchestrator records this as **IMapProvider 1.2 (MINOR)**, not MAJOR, for two reasons:
+1. The stricter condition corrects a defect (R5-68): the old output could report a non-converged solve as healthy.
+2. No consumer of `is_healthy` exists yet. A search of `code/src` finds it only in its defining module.
+
+The §10 row records this reasoning, so the precedent is narrow: a semantic tightening counts as MINOR only when it corrects a reviewed defect and has no consumer.
+
+ROLE3 updates the constant, the §10 row and the version test. ROLE5 reviews the round | Re-run evidence; versioning rule §10 applied | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

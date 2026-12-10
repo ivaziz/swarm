@@ -91,6 +91,7 @@
 | 2026-12-10 | P3 M02 review | ROLE5 gave M02 a FAIL on R5-61 (Major) and ISimulator 1.2 a PASS (`9459928`). The orchestrator confirmed in the code the shallow copy of m and the in-place nested writes. ISimulator 1.2 is recorded, and R5-64 is now an entry condition for row 7 (DECISION_LOG 92). |
 | 2026-12-10 | P3 M02 fix round | ROLE3 fixed R5-61, R5-62 and R5-66 (a), (b), (d), and added the plan-use rule (`f6b5fa8`). The orchestrator re-ran the suite on an export (600 passed, 3 skipped) and confirmed the new snapshot test catches the reverted fix (DECISION_LOG 93). |
 | 2026-12-10 | P3 M02 closed locally | ROLE5 re-review PASS at `2c0fb83`; R5-69 to R5-71 (Low) raised. Row 2 PASS locally, CI OPEN (DECISION_LOG 94). PHASE-STATUS round 16. |
+| 2026-12-10 | P3 R5-64 sparse solve | ROLE3 replaced the dense KKT solve with a sparse one and added a converged flag (`cd36402`). Export re-run: 605 passed, 3 skipped; one sparse solve at 3x200 poses takes 0.35 s, against 32 s dense. Recorded as IMapProvider 1.2 (DECISION_LOG 95). |
 
 ## Verification Method for References
 
