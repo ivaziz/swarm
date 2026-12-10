@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 01e389f
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 37c22d9
 
 ## Seats
 
@@ -9,10 +9,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | done | M02-2 + R5-72..R5-76 at 01e389f (DECISION_LOG 97); next: R5-45 CL, M03/M23 |
+| ROLE3 SLAM / navigation owner | idle | M02-2 PASS (DECISION_LOG 98); queued: R5-77..R5-79 (Low), R5-45 CL, M03/M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
-| ROLE5 Independent reviewer | working | review of 01e389f (DECISION_LOG 97) |
-| ROLE6 Findings owner | done | register 8d0ddff; R5-63 kept open for the row 7 M-MAPC measurement (accepted); queued R5-9, R5-5, IF-7 |
+| ROLE5 Independent reviewer | done | M02-2 round PASS at 37c22d9 (DECISION_LOG 98) |
+| ROLE6 Findings owner | idle | next: register R5-72..R5-79, M02-2; close R5-64, R5-68..R5-76 (96, 98) |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,15 +21,15 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | review 01e389f (row 7 entry) | ROLE5 | on return |
+| - | none in flight | - | - |
 
 ## Last completed handoff
 
-From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M02-2 + R5-72..R5-76, commit 01e389f   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M02-2 round review, commit 37c22d9 (PASS)   Date: 2026-12-10
 
 ## Next action
 
-PROJECT_OWNER: authorise the push so CI runs on P3 (rows 2 and 6 close only on CI); then ROLE3 R5-64 and ROLE6 register round.
+PROJECT_OWNER: authorise the push so CI runs on P3 (rows 2 and 6 close only on CI; ros-floor scipy and runner timing unchecked).
 
 ## Blocked
 

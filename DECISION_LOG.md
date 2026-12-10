@@ -338,6 +338,28 @@ The orchestrator's checks on a clean `git archive 01e389f` export:
 
 **Version decision.** The caps can make `converged` false for a solve that ran longer than n_max, which tightens 1.2 again. The orchestrator folds this into 1.2 with no new version. 1.2 was recorded in entry 96 the same day, has not been pushed or consumed, and §1.3 defines `converged` as "reached its stopping criterion". The caps are part of that criterion, and they are now stated in §1.3.
 
-ROLE5 reviews the round. Whether the cap fires on pinned-seed episodes is measured at row 7 | Re-run evidence | [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+ROLE5 reviews the round. Whether the cap fires on pinned-seed episodes is measured at row 7 | Re-run evidence | [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 |
+| 98 | 2026-12-10 | APPROVED | **The M02-2 round passes review. The SLAM entry conditions for row 7 are met.**
+
+ROLE5's review §8 at `37c22d9` gives PASS:
+- M02-2, R5-72, R5-73, R5-74, R5-75 (a) and R5-76 are closed.
+- All 10 mutants are killed.
+- No CS-1 loop can fail to terminate.
+- DECISION_LOG 97 (folding the change into 1.2) is accepted.
+
+ROLE5 probed 3006 solves over 30 ENG-0 episodes with the maximal graph exchange. All of them converged. The slowest solve took 13 iterations against an n_max of 25. The smallest slack, n_max minus iterations used, was 11.
+
+`git diff 01e389f 37c22d9 -- code` is empty, so the code the orchestrator re-ran (entry 97) is the code that was reviewed.
+
+New Low findings, all for ROLE3, none blocking:
+- R5-77: a finite step can overflow y to inf and still be reported as converged. The case is contrived.
+- R5-78: the n_max argument should be stated as a chosen threshold with its measured margin.
+- R5-79: the L + 1 pass budget should be stated as chosen. Its "oscillation" reading is wrong, but it errs on the safe side.
+
+Row 7 still owes two items at the time it runs:
+- R5-63: M-MAPC with and without the plan.
+- A count of cap exits on the pinned seeds.
+
+Next, ROLE6 registers R5-72 to R5-79 and M02-2 | Independent review PASS; re-run evidence | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
