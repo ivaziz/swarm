@@ -132,3 +132,62 @@ Hand back: code + tests + a change note; the test commands with their real outpu
 Blocked by: nothing (DECISION_LOG 83). M03 and M23 briefs follow; M03 waits for the R5-45 CL on d_nar
 ```
 
+## 6. Brief: M23 Motion planner (row 5)
+
+```
+Module: M23   Phase: P3   Owner: ROLE3 SLAM / navigation owner
+Read: implementation/SOFTWARE_INTERFACES.md §1.1 (risk layer and path risk R5-23, planner R5-19 / R5-37 (b),
+      λ_path R5-33), the §1.3 accessibility row, §1.4; REINFORCEMENT_LEARNING §3; MULTI_AGENT_VERIFICATION MAV-6;
+      architecture/MODULE_SPECIFICATIONS.md row M23; DECISION_LOG 48 (4-connected mover) and 99
+Acceptance criterion: "Grid A* with risk cost" returns valid paths (MODULE_IMPLEMENTATION_PLAN M23, metric:
+      path validity)
+Definition of done: a pure planner over a cell grid that does not depend on M03.
+      Inputs: the occupied mask; the three risk indicators u, r, l per cell, each in {0, 1}; the cell size ℓ
+      (METRES); λ_path (DIMENSIONLESS, ≥ 0); two endpoints in F_W (METRES).
+      Behaviour: exactly the §1.1 planner, namely
+      - 4-connected moves; every non-occupied cell is traversable;
+      - a move into c′ costs ℓ (1 + λ_path ρ(c′)), and costs are compared as N(P) + λ_path R(P);
+      - A* with the Manhattan heuristic;
+      - the canonical, lexicographically smallest minimum-cost path, found with a backward cost-to-go search;
+      - a boundary point maps to the lower index; a = b gives length 0 and risk 0.
+      Outputs: reachable, d(P), risk(P) and its three components, with the §1.3 units.
+      Tests: optimality checked against brute-force search on small random grids (Hypothesis); the canonical
+      path does not change when the neighbour order is permuted; the heuristic is admissible; unreachable
+      goal; occupied endpoint; risk(P) in [0, 3 d(P)]; the three components sum to risk(P); mistagged units are
+      rejected; the R5-20 read audit stays green.
+      Wiring into CSlamMap.accessibility waits for M03 (row 3), which supplies L_W, the cell classes and the
+      risk layer. Until then accessibility is not changed.
+      Every quantity F-20 tagged; no number invented; full suite green; doccheck 10 of 10.
+Files you may write: code/src/swarmsim/motion.py (new); code/tests/unit/test_motion*.py (new)
+Hand back: code + tests + a change note; the test commands with their real output. Any wording needed in
+      SOFTWARE_INTERFACES goes in the change note, not the file, because the M04 lane holds §1 this round
+Blocked by: nothing (DECISION_LOG 99)
+```
+
+## 7. Brief: M04 State estimation and anchoring (row 4), with finding R5-45
+
+```
+Module: M04   Phase: P3   Owner: ROLE3 SLAM / navigation owner
+Read: COLLABORATIVE_SLAM CS-3; SOFTWARE_INTERFACES §1 (derive_position, get_pose); architecture/MODULE_SPECIFICATIONS.md
+      row M04 (inputs to RW-1 ΔE and FR-2 ev_2; REQ-F04, REQ-F50); MODULE_IMPLEMENTATION_PLAN row M04;
+      docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md (derive_position and anchoring are already reviewed);
+      docs/qa/FINDINGS_REGISTER.md row R5-45; DECISION_LOG 82 and 99
+Acceptance criterion: "Anchored positions move consistently under simulated loop closures." (IMPLEMENTATION_ROADMAP Phase 3)
+Definition of done:
+      (a) A gap table. It lists each CS-3 test row and each M04 duty, including the local pose that RW-1 ΔE and
+          FR-2 ev_2 use. For each it states where the item is met today (cslam.py derive_position, tests,
+          robot.py) with the test name, or "missing".
+      (b) Every missing item implemented and tested. The table names the source of the local pose. If RW-1 ΔE
+          or FR-2 ev_2 still reads the P1 ground truth plus noise, it states whether E2 and the R5-20 rule
+          allow that.
+      (c) R5-45, settled seat to seat as a finding fix, not as a supervisor item (DECISION_LOG 99). Write the
+          clarification text: scope P3 to P10, the reason (a point robot has no footprint), and the rule that
+          restores d_nar in P11. Place it in SOFTWARE_INTERFACES §1.4 and in the change note. ROLE5 reviews
+          it; ROLE1 records it.
+      Every quantity F-20 tagged; no number invented; full suite green; doccheck 10 of 10.
+Files you may write: code/src/swarmsim/cslam.py; code/tests/unit/test_cslam*.py; code/tests/unit/test_m04*.py (new);
+      implementation/SOFTWARE_INTERFACES.md (§1); docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md
+Hand back: the gap table, code + tests and the R5-45 text; the test commands with their real output
+Blocked by: nothing (DECISION_LOG 99)
+```
+

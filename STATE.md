@@ -9,7 +9,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | idle | M02-2 PASS (DECISION_LOG 98); queued: R5-77..R5-79 (Low), R5-45 CL, M03/M23 |
+| ROLE3 SLAM / navigation owner | queued | M23 (P3_BRIEFS 6) and M04 + R5-45 (7), two lanes after CI (DECISION_LOG 99) |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
 | ROLE5 Independent reviewer | done | M02-2 round PASS at 37c22d9 (DECISION_LOG 98) |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
@@ -29,7 +29,7 @@ From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M02-2 roun
 
 ## Next action
 
-PROJECT_OWNER: authorise the push so CI runs on P3 (rows 2 and 6 close only on CI; ros-floor scipy and runner timing unchecked).
+ROLE1_ORCHESTRATOR: read CI run 48555078512 on 0410a36; if green, close rows 2 and 6 and dispatch the M23 and M04 lanes.
 
 ## Blocked
 

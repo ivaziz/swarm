@@ -360,6 +360,23 @@ Row 7 still owes two items at the time it runs:
 - R5-63: M-MAPC with and without the plan.
 - A count of cap exits on the pinned seeds.
 
-Next, ROLE6 registers R5-72 to R5-79 and M02-2 | Independent review PASS; re-run evidence | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+Next, ROLE6 registers R5-72 to R5-79 and M02-2 | Independent review PASS; re-run evidence |
+| 99 | 2026-12-10 | APPROVED | **Owner decisions of 2026-12-10, recorded verbatim in substance.**
+
+(a) **Push.** The owner authorised the push. All 80 commits were pushed (`367a5bf..0410a36`). CI run 48555078512 runs on `0410a36`.
+
+(b) **T1-3: option A.** The ordering is conf ≻ rej ≻ cov ≻ E ≻ t, with shares 0.4567, 0.2567, 0.1567, 0.0900 and 0.0400. The contested pair for V3 is rej / cov ([T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) §6). No model file changes. T1-3 is no longer a P4 blocker.
+
+(c) **The supervisor gate is void.** The owner states that the supervisor reviews nothing on this project. From this entry on:
+- Every item tagged [SUPERVISOR] is settled seat to seat like any other row. The owning seat opens the finding, ROLE5 reviews the fix, and the orchestrator records the decision here.
+- This applies to the R5-45 clarification on d_nar (M03), and also to CL-16, CL-17 and T1-3, which are already recorded.
+- Existing [SUPERVISOR] tags stay as history. No entry is edited.
+- CLAUDE.md rule 5 still says "for supervisor approval". The orchestrator does not edit CLAUDE.md, an instruction file. The owner is told.
+
+(d) **M04 and M23 are not blocked on the owner.** Their briefs are written in [P3_BRIEFS](implementation/P3_BRIEFS.md) §6 and §7 and sent to ROLE3 in two lanes with disjoint files. M23 is a pure planner in a new module. Its wiring into `accessibility` waits for M03.
+
+(e) **Class R requirements.** ε_free, ε_occ, D_round, the count (3) tolerance and (k_r) stay with the owner. The orchestrator proposes values in the chat and sets none. Row 7 stays blocked until the owner answers.
+
+(f) **R5-77 to R5-79** stay Low and open. No work on them this phase | Owner instruction | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
