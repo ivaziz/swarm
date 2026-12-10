@@ -96,7 +96,7 @@ def test_version_constant_matches_section_10_table():
         pytest.skip("design documents are not in this tree (reference container copies code/ only)")
     row = re.search(r"^\| IMapProvider \| ([0-9.]+) \|.*`IMAPPROVIDER_VERSION = \"([0-9.]+)\"`", INTERFACES.read_text(),
                     re.M)
-    assert row and row.group(1) == row.group(2) == cslam.IMAPPROVIDER_VERSION == "1.1"
+    assert row and row.group(1) == row.group(2) == cslam.IMAPPROVIDER_VERSION == "1.2"
 
 
 # ---------------------------------------------------------------- CS-1 rows (TEST_PLAN: CF, MR)

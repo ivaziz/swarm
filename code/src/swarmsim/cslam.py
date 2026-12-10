@@ -41,7 +41,7 @@ from .core.state import fresh
 from .simulator import RelativePose, invert
 from .units import COUNT, DIMENSIONLESS, METRES, STEP, Quantity, UnitError
 
-IMAPPROVIDER_VERSION = "1.1"
+IMAPPROVIDER_VERSION = "1.2"
 
 # Configuration entries the operator factory reads; scenario.slam.lc_kernel is ENG-0, class P (DECISION_LOG 88).
 REQUIRED_ENTRIES = {

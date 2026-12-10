@@ -2,7 +2,9 @@
 
 > Language-neutral interface contracts (operations, inputs, outputs, pre/post-conditions). **Not code.** They define what each module promises, so that sub-teams can work in parallel.
 
-## 1. IMapProvider 1.1 (SLAM sub-team ⇄ intelligence)
+## 1. IMapProvider 1.2 (SLAM sub-team ⇄ intelligence)
+
+**Version 1.2 (MINOR under §10; DECISION_LOG 95).** `is_healthy` gains the diagnostic `converged`, and healthy = true now also requires it (§1.3). The new field is additive. The stricter healthy corrects reviewed defect R5-68 (a non-converged solve was reported as healthy), and `is_healthy` has no consumer yet, so the tightening is recorded as MINOR under those two conditions only. The change is in the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §9.10.
 
 **Version 1.1 (MINOR, additive under §10; DECISION_LOG 86 (a)).** The operator factory takes an optional input `deployment_plan` (write path, §1.1), and `get_transform` gives the prior-only result for a peer in the plan before that peer's graph arrives (§1.3). Without the input, every operation behaves as in 1.0. The change and its limitation are in the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §9.7.
 
@@ -204,7 +206,7 @@ Each interface carries a semantic version. Breaking changes require a decision-l
 
 | Interface | Version | Where it is stated | Code constant | Recorded |
 |---|---|---|---|---|
-| IMapProvider | 1.1 | §1 and the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) (1.1: §9.7) | `IMAPPROVIDER_VERSION = "1.1"` in `code/src/swarmsim/cslam.py` | 1.1 (MINOR, optional `deployment_plan` factory input, DECISION_LOG 86). 1.0 frozen at `7f5dbe5` (DECISION_LOG 83), after ROLE5 PASS (82). History: recorded in 71, reopened in 73, revised twice (73, 79) |
+| IMapProvider | 1.2 | §1 and the [D-8 change note](../docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) (1.1: §9.7; 1.2: §9.10) | `IMAPPROVIDER_VERSION = "1.2"` in `code/src/swarmsim/cslam.py` | 1.2 (MINOR, DECISION_LOG 95): `Health` gains `converged` (additive) and healthy = true becomes stricter. MINOR, not MAJOR, only because the stricter healthy corrects reviewed defect R5-68 and `is_healthy` has no consumer yet (narrow precedent, DECISION_LOG 95). 1.1 (MINOR, optional `deployment_plan` factory input, DECISION_LOG 86). 1.0 frozen at `7f5dbe5` (DECISION_LOG 83), after ROLE5 PASS (82). History: recorded in 71, reopened in 73, revised twice (73, 79) |
 | ISimulator | 1.2 | §9 | `ISIMULATOR_VERSION = "1.2"` in `code/src/swarmsim/simulator.py` | 1.2 (MINOR, additive `deployment_plan()` output, DECISION_LOG 89), in code from ROLE4's 1.2 commit. 1.0 in code since P1, recorded in DECISION_LOG 71. 1.1 (additive, CL-16, DECISION_LOG 72) is in code from P3 row 1a. The orchestrator records 1.1 in DECISION_LOG once it accepts the row 1a hand-back |
 
 **Rule for a change [PROPOSED].** A version is MAJOR.MINOR.
