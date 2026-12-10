@@ -91,3 +91,66 @@ Rules for M22 (owner ROLE2):
 | R5-53 | (a) exchanges versus steps; (b) mid-round waits unstated; (c) class of (k_r) unstated | (a) Rule 8: one exchange is one simulator step, D_round counted in steps from k_r, k_{r+1} − k_r ≥ D_round; (b) rule 5: mid-round completion and mid-round tasks wait until k_{r+1}, counted in M-TAE (b), trade-off recorded by the orchestrator; (c) rule 5: (k_r) class R, no value. ROLE1 part (setting (k_r)) stays with ROLE1 |
 | R5-54 | (a) d_f calibration needs cell lists that `get_frontiers` does not return | d_f paragraph: cell sets recomputed from `get_fused_map` at the frozen v by the §1.3 frontier rule; no interface change. Part (b), the two SOFTWARE_INTERFACES references, is for ROLE1 at the record |
 | R5-55 | (a) u8 "exactly one"; (b) no mixed-bundle case; (c) no content-duplicate count | (a) u8 asserts at most one; (b) test u12; (c) integration count (5), pass = 0. P3_BRIEFS row 6 update stays with ROLE1 |
+
+## Rule 8 amendment (draft)
+
+ROLE2, 2026-12-11, under DECISION_LOG 108 (b). Status: **[PROPOSED]**, for ROLE5 review and ROLE1 record; ROLE4 implements it in `b3.RoundMonitor` after the record. Inputs: DECISION_LOG 107 (a) and (b), 108 (a) and (b); findings R5-103 and R5-104 in [the row 7a review](../qa/P3_ROW7A_INDEPENDENT_REVIEW_2026-12-10.md) §3 and §5; the M22 merge and bundle code in [the M22 module](../../code/src/swarmsim/allocation.py) (`Cbba.on_cbba_message`, `_bundle`, `_release_if_outbid`, `set_tasks`). No code is changed, no parameter value is set, and D1 to D29 are untouched: D4 (CBBA, L_b = 1, freezing) is unchanged, and only the observer-side definition of "converged" in rule 8 changes.
+
+**A. Why the current criterion fails on a lossy channel.**
+- Rule 8 calls a round converged when "one full exchange, with every message delivered, changes no replica". That is an event of the channel, not a state of the replicas. On the ENG-0 channel no message arrives before step k + 2, and on linked attempts the delivery probability has mean 0.207, with 31 % of attempts unlinked (R5-104). The literal clause cannot hold, and its relaxation in `RoundMonitor` ("heard from every live robot at this step") held at 1, 1 and 0 of 599 steps [ESTABLISHED: R5-104, probe P1].
+- The relaxation is also unsound: a heard table can be at least two steps old, so the check can accept tables that are not the senders' latest (R5-103, seed 2 round 1) [ESTABLISHED: R5-103].
+- What H-CL17 (i) and (ii) need is a state: every replica holds every originator's latest entry, and no further exchange changes any replica. The old clause was only a witness of that state under lossless next-step delivery [PROPOSED].
+
+**B. Proposed text of the rule 8 convergence clause** [PROPOSED]. It replaces the sentence "A round has converged when one full exchange, with every message delivered, changes no replica; that exchange is the logging point." The rest of rule 8 (exchanges counted in steps from k_r, D_round class R, k_{r+1} − k_r ≥ D_round, non-converged rounds reported, robots act on current awards until k_{r+1}) is unchanged.
+
+> *Convergence (observer side).* Convergence is judged by M25, offline or by a read-only in-process monitor, never by a robot. Robots neither detect nor announce it. Let the live set of round r at step k be the robots that are alive in ground truth and in round r. The comparison key set is every content-task key, plus every frontier key (o, f) whose originator o is live. Round r has converged at exchange x, 1 ≤ x ≤ D_round, if at step k_r + x, after every merge of that step and before any `set_tasks` of round r + 1 (the step order of DECISION_LOG 107 (b)), the replicas of all live robots, restricted to the comparison key set, are identical entry by entry. For a frontier entry that means (r_o, s_o, c_{o,f}, winner, bid). For a content entry it means (winning bid, winner). The convergence exchange is the smallest such x. It is the logging point for counts (2) to (5). A round with no such x is not converged, and it is logged at exchange D_round as today.
+
+**C. Why agreement is the right state.**
+1. *Agreement implies latest* [PROPOSED]. Under rule 2 only o writes (o, f), and o's own replica always holds o's current entry. Because the comparison includes o's replica, identity across live replicas means every live replica holds every live originator's latest entry. That is exactly the premise used to derive H-CL17 (ii). (ii) therefore follows from the criterion and rules 2, 3 and 6 directly, without the step "in a connected graph a replica that lacks an entry would receive it in the next exchange". A stale delivered table cannot produce a false positive, because nothing in the criterion depends on which tables were heard. This closes R5-103.
+2. *Agreement is absorbing within the round* [PROPOSED, argument sketch, not a proof; CL-3]. Within a round, every replica is monotone per key in the merge order: a frontier entry is replaced only by one with a larger (r_o, s_o), and a content entry only by one that beats it (`_beats`). M22 never releases a content award; content awards are lost only by being outbid. Every message a live robot j has sent or will send therefore carries, per key, an entry no greater than j's current one, which equals the agreed one. The merge accepts only strictly greater entries, so no delivered message changes an agreed replica. `_release_if_outbid` and `_bundle` are deterministic functions of the table and the frozen bids, and they already ran after the last change, so re-running them on an unchanged table changes nothing. Consequently "no replica changes afterwards" need not be a separate clause. M25 should still assert it from the convergence exchange to the end of the round as a self-check: a violation is an implementation finding, not a non-converged round.
+3. *Equivalence with the old clause where the old clause is defined* [PROPOSED, argument sketch]. Take a lossless channel with delay exactly one step on a connected graph, the conditions of the 107 (a) test doubles. Suppose the old clause fires at exchange x: every table sent at x − 1 was delivered and none changed its receiver. Then each pair of neighbours dominate each other per key at x − 1, so their replicas are equal, and connectivity makes all replicas equal at x − 1. Conversely, agreement at x − 1 makes the old clause fire at x. On those test doubles the new convergence exchange is therefore exactly one less than the old one, and H-CL17 (i) keeps its meaning. ROLE4's test should confirm this on the existing CL-17 harness. This draft states no figure for it.
+4. *No robot-side mechanism.* Rule 8 already has robots act on their current awards until k_{r+1}, whatever the convergence state, so robots never needed the label. The criterion reads replicas only. It adds no message, no field, no master and no coordinator (hard rule 2) [PROPOSED].
+
+**D. Rejected alternatives.**
+- *(A1) Message-complete exchange, the literal rule 8 or R5-103 option (a).* This tracks each exchange's messages by (sender, seq) and accepts once all of them are delivered and none changes a replica. Rejected for three reasons.
+  - It measures the channel, not the protocol. On ENG-0, every directed message of one exchange is delivered only rarely (the relaxed form held at 1, 1 and 0 of 599 steps, R5-104).
+  - It is not necessary: a round at a fixed point stays there when messages are lost (C.2), so it labels settled rounds as not converged.
+  - It needs a per-message sequence number and delivery accounting that M22 messages do not carry today, which is new bookkeeping for no gain in meaning.
+  [PROPOSED]
+- *(A2) Quiescence window: no replica changed for some number of consecutive exchanges.* Rejected for two reasons.
+  - It needs a new window length with no basis, and setting one would mean inventing a number.
+  - Stillness does not imply agreement when messages are lost. On ENG-0, "no replica changed" held at 511, 489 and 481 of 599 steps, while the replicas agreed within D_round in only 6, 11 and 15 of 29 rounds (R5-104). A window would label as converged rounds whose replicas still disagree, and H-CL17 (ii) would lose its premise.
+  [PROPOSED]
+- *(A3) Agreement on winners only.* Rejected because it is not absorbing. Two replicas can agree on every winner and still differ on a content bid or on (r_o, s_o). A later merge of the higher bid then changes what another robot may outbid in `_bundle`, so the logged awards can still move [PROPOSED].
+- The proposed criterion is R5-103 option (b) restricted to live originators. It drops the "unchanged" clause as a condition by C.2 and keeps it as a self-check.
+
+**E. What count (1) measures then** [PROPOSED].
+- Count (1) is the number of rounds whose live replicas did not reach a common state, carrying every live originator's latest entry, within D_round exchanges. On a lossy, delayed channel it measures dissemination time over the channel and protocol settling together. It is no longer a pure test of H-CL17 (i), whose premise is connected communication.
+- To keep (i) testable, M25 splits count (1) offline using the ground-truth transmission stream, which is already logged (the source of probe P1).
+  - Let the delivery graph of round r be the directed graph on the live set with an edge j → i if at least one round-r table from j was delivered to i at a step in (k_r, k_r + D_round].
+  - *Count (1a)* is the non-converged rounds whose delivery graph is strongly connected. *Count (1b)* is the rest.
+  - Strong connectivity of the union graph is necessary for information to cross the team but not sufficient, because it ignores the time order of the deliveries. Count (1a) is therefore an upper bound on non-convergence that the channel does not explain, and it is the part that bears on H-CL17 (i). Count (1b) records rounds in which the premise of (i) did not hold.
+- Neither part has a pass threshold, as before.
+- *Rounds with a failure event.* A failure, a "failed" DECIDE or a heartbeat (rule 7) between k_r and the convergence exchange can put in transit an entry, from a robot that is no longer live, that is greater than the agreed one. Then C.2 does not hold. Such rounds are flagged in the `cbba_round` record and reported separately [PROPOSED].
+
+**F. D_round under the amended criterion.**
+- D_round becomes the deadline on the convergence exchange defined in B. Count (1) is the number of rounds without a convergence exchange at or before D_round [PROPOSED].
+- Its value stays with the owner (DECISION_LOG 108 (a)). This draft sets none. What the owner needs is the measured distribution of the convergence exchange under this criterion on the ENG-0 channel, over the row 8 configuration, reported for all rounds and for the rounds whose delivery graph is strongly connected. The second figure is the part a deadline can address [PROPOSED].
+- Two constraints follow from the text and need no new number.
+  - Rule 8 keeps k_{r+1} − k_r ≥ D_round, so a larger D_round also widens the round spacing and the M-TAE (b) waits of rule 5.
+  - On ENG-0 no delivery arrives before step k + 2 (R5-104). The convergence exchange of any round whose agreement needs at least one delivery is therefore at least 2, and a D_round below that leaves count (1) counting only the delay floor [ESTABLISHED: R5-104, probe P1].
+- The count (3) statistic of DECISION_LOG 107 (a) keeps converged rounds as its denominator, so its required n of converged rounds is unchanged.
+
+**G. For ROLE4 after the record (no code here).**
+- Replace the `conv` condition of `RoundMonitor.check` with B. Keep the read-only role, the step order of 107 (b) and the logging at exchange D_round.
+- Add to the `cbba_round` payload: the flag for failure events, the delivery-graph strong-connectivity bit, and, per live robot and exchange, a canonical digest of its restricted table, so that the criterion can be recomputed offline from the log.
+- Tests:
+  - the R5-103 case, in which a stale table arrives after a release: under the old check it is a false positive, and under B it does not converge until the release is disseminated;
+  - a lossy case in which agreement holds while messages are lost, which must converge;
+  - the self-check of C.2;
+  - the one-exchange shift of C.3 on the CL-17 harness.
+- The symbols this text implies (convergence exchange, live set, comparison key set, delivery graph) need NOTATION entries at recording (ROLE1).
+
+**H. Open questions for the owner.**
+- [OPEN] D_round re-decision (108 (a)): it waits for the distribution in F.
+- [OPEN] Whether H-CL17 (i) is judged on all rounds or only on rounds whose delivery graph is strongly connected (count (1a)). This draft proposes reporting both, with no threshold on either.
