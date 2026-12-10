@@ -231,3 +231,154 @@ static plan audit, iteration: places=['cslam.py:get_transform'] reads=[] -> NOT 
 ### 6.6 Can row 2 close?
 
 Yes, from the reviewer's side. R5-61 is closed and no Critical or Major finding is open. R5-69 to R5-71 are Low and do not block row 2. R5-64 remains a row 7 entry condition.
+
+## 7. Review of the R5-64 round (2026-12-10)
+
+**Overall verdict: PASS.** No Critical or Major finding. R5-64, R5-68, R5-69, R5-70 and R5-71 are closed. Five new Low findings: R5-72 to R5-76.
+
+**Reviewer:** ROLE5 Independent reviewer. **Date:** 2026-12-10. **Commits reviewed:** `cd36402` (ROLE3 round, change note §9.9), `191213d` (orchestrator, DECISION_LOG 95; logs and board only), `f97b133` (ROLE3, IMapProvider 1.2 bump, change note §9.10) and `bcb670c` (orchestrator; board and P3_BRIEFS version text). The 1.2 bump landed while the review ran, so it is included. **Mode:** A (code). The code changes since `3388282` are: `cslam.py` (sparse `_kkt`, `_gauss_newton` and the converged flag; in `f97b133` only the version constant), the new `tests/unit/test_cslam_solver.py`, the widened plan audit in `tests/regression/test_r5_20_read_audit.py`, and the five-value unpacking in two test files. Every mutation ran on scratch copies of `git archive 191213d code` in `/tmp/claude-501/r5w`, never on the working tree. The reviewer fixed nothing.
+
+### 7.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| R5-64: sparse solve equals the dense solve | **PASS** | `_kkt` scatters each factor's 3 × 3 blocks as COO triplets (duplicates are summed by `tocsc`), and `_gauss_newton` factorises with `splu`. The dense reference in the test (`dense_kkt`, `dense_gauss_newton`) is the `b4ef5ed` code, line for line. Re-run on the export: 33 Gauss–Newton solves from the CS-1 tests and the six oracles, max \|y_s − y_d\| = 8.9e-16 and max relative \|Σ_s − Σ_d\| = 2.2e-16, against a criterion of about 1e-7. Mutants that put a sparse block in the wrong place are killed: the ja block on jb's columns (S2, 16 failed and 3 errors), the Aᵀ mirror in the wrong column (S3, 5 failed), the A row in the wrong row (S5, 2 failed with `Factor is exactly singular`), the gradient scattered reversed (S4, 11 failed). S1 (the H block transposed) survives and is equivalent, because Jᵀ Ω J is symmetric |
+| R5-64: R5-48 exact-zero equality treatment preserved | **PASS**, with R5-74 | `zero = np.diag(s) == 0.0` is unchanged. Zero-variance components become rows of A with their Aᵀ mirror, free components enter H through Ω on the free block, and Σ is still the top-left block of the KKT inverse. Mutant Z1 (no equality rows) is killed by `test_zero_variance_components_are_equality_constraints` and four more tests. Mutant Z2 (`<= 1e-6` instead of `== 0.0`) survives every test, so the "exact" part of the rule is not pinned (R5-74). That gap predates this round: the dense code had the same test data |
+| R5-64: timing claim | **PASS** | The change note's "32.2 s dense, under 1 s sparse" holds on the sparse side. Reviewer runs of `test_cs1_solve_at_3_x_200_poses_is_sparse` on the export: 0.44, 0.46, 0.34 and 0.36 s, some with the full suite running in parallel. Dense was 21.9 s in the reviewer's first review (§2, R5-64) and 32.2 s in ROLE3's run, both far above the budget. Scaling probe (one solve of `truth_graphs`, every node pair closed): 3 × 61 nodes 0.13 s; 3 × 200 0.53 s; 3 × 400 1.79 s; 3 × 600 3.63 s, with Σ 233 MB and peak RSS 766 MB |
+| R5-64: O(N²) Σ recovery shortcut, for row 7 | **Acceptable** | One ENG-0 episode has at most 61 keyframes per robot (`engineering_v0.toml`, `lc_kernel` comment), so a row 7 solve has at most 3 × 61 nodes: 0.13 s and Σ about 2 MB. From 3 × 200 upward the time grows about as N², which is the dense right-hand side of the Σ recovery. The shortcut comment states the limit (O(N²) memory) and an upgrade trigger (a pilot-run profile). For s_kf = 1 runs (the §1.4 reference spacing, 600 nodes per robot at ENG-0 length) the 3 × 600 figures above apply |
+| R5-64: 10 s budget on the CI runners | **PASS**, not measured on the runners | The budget is about 20 times the reviewer's arm64 time and under half of the fastest dense time measured (21.9 s), so it still separates the two. CI runs the test on `ubuntu-latest` (inside the linux/amd64 reference container, native, BLAS pinned to one thread) and on `macos-15-intel`. There is no arm64 CI job (an owner decision on the board), so arm64 is covered by the development Mac only. SuperLU and a single-threaded triangular solve do not depend on a multi-threaded BLAS. A runner 5 times slower than the development Mac would still be under 3 s. The `ros-floor` job (numpy 1.26.4, scipy 1.11.4) could not be reproduced: `pip` fails TLS in the sandbox (§7.5). `coo_matrix`, `tocsc` and `splu` exist with the same signatures in scipy 1.11 |
+| R5-68: Gauss–Newton stall sets the flag | **PASS** | `converged` is true only on the `step <= convergence_tol(y)` exit and false on the `step >= prev` exit. Mutants G1 (flag starts true) and G2 (the stall exit sets true) are killed by `test_gauss_newton_stall_is_reported_by_is_healthy` |
+| R5-71: active-set cycle exit | **PASS**, with R5-76 | On `new in seen` the loop returns `active`, the set y was solved with, and `gn_ok and new == active`, which is false there. Mutants C1 (flag from Gauss–Newton only) and C2 (return `new`) are killed by the cycle test |
+| R5-68: flag kept on the leaf path | **PASS** in code, untested (R5-72) | The leaf branch of `_estimate` does not write `m["converged"]`, and `fresh` copies it, so a leaf extension keeps the flag of the solve it extends. Reviewer probe: first solve stalled, then 6 steps with no new robot or closure (0 re-solves, key unchanged): `converged=False healthy=False`. With mutant L1 (the leaf path sets the flag true) the same probe gives `converged=True healthy=True`, and L1 survives every test (R5-72) |
+| R5-68: `is_healthy` uses the flag | **PASS** | healthy requires `conv`, and `Health.converged` reports it. Mutant H1 (healthy ignores the flag) is killed by both new tests. `m["converged"]` is always present after P0, because the first update has `solved=None` and therefore always re-solves |
+| R5-71: the scripted `_norm2` cycle test | **Meaningful, within a stated scope** | The test replaces the kernel residual with a script on the solve count, so it drives the exact control flow {c} → {} → {c}. It checks the returned set, the flag, healthy and the refined status, and it kills C1, C2 and H1. It is a unit test of the exit logic. It does not show that a cycle can occur in a real SE(2) graph, or how often. ROLE3's conclusion that the linear case cannot cycle is right, but the reason given in §9.9 is incomplete (R5-76) |
+| R5-69: plan audit, the earlier evasion probes | **PASS** | The six §6.5 probes, re-run on the export, are all flagged now: `getattr` string, local alias, `.get` on m, bare parameter, `.get` on the plan, iteration. The audit still passes on the tree (`reads == {PLAN_INDEX} ∪ PLAN_COPIES`) |
+| R5-69: the restated limit is honest | **PASS**, with R5-73 | The limit now starts "it is syntactic", which is true, and the forms it lists are indeed unseen. Four more forms inside the allowed `get_transform` are not flagged and not listed: tuple unpacking (`p, _ = m['plan'], 0; p[i]`), the plan passed to a helper whose parameter has another name, rebinding `j` (`j = i; m['plan'][j]`), and `m['plan'].__getitem__(i)` (R5-73). §1.1 also says "local aliases" are seen, without the tuple-unpacking exception |
+| R5-70: §1.1 tag and scope | **PASS** | §1.1 now gives the structural argument (robots placed exactly on the depot centres, so the plan pose carries no error against Σ_{Wj}^0), keeps NEES 1.46 as a measured example with its scope (one scenario, 300 seeds, probe P5), and tags the generalisation [HYPOTHESIS]. [ESTABLISHED] is gone from the sentence |
+| Regressions | **PASS** | Export of `191213d`: `605 passed, 3 skipped`, the three skips as in §6.5. Repository at `bcb670c`: `607 passed, 1 skipped`. Export of `bcb670c`: `605 passed, 3 skipped`. The six M02 and 1.2 files on the export: `41 passed, 1 skipped`. A singular KKT now raises scipy's `RuntimeError` instead of `numpy.linalg.LinAlgError`. No code in `code/src` or `code/tests` catches either, so nothing depends on the type. doccheck 10 of 10 PASS |
+| DECISION_LOG 95: IMapProvider 1.2 as MINOR | **Acceptable**, with R5-75 | Under the §10 rule as written, making healthy = true "if and only if" one more condition weakens the post-condition in the "if" direction, which the rule lists as breaking (MAJOR). DECISION_LOG 95 says so and records MINOR on two conditions, and both hold: the tightening corrects reviewed defect R5-68, and no code consumes `is_healthy` (in `code/src` it appears only in `cslam.py`; elsewhere only in tests). A MAJOR bump would have needed the agreement of the consuming roles, and there are none yet. The precedent is stated narrowly in DECISION_LOG 95, the §10 row, §1 and change note §9.10. Two texts were not brought along: the §10 rule bullets do not carry the exception, and the `is_healthy` row of ROS2_INTERFACE_CONTRACTS still lists the 1.1 diagnostics without `converged` (R5-75). `f97b133` is consistent in itself: the constant, the §1 heading, the §10 row and the version test all read 1.2, and the version test passes in the repository |
+
+**R5-64 entry condition for row 7:** met. The sparse solve agrees with the dense reference to rounding, the R5-48 constraint path is unchanged, and the 3 × 200 regression runs in about 0.4 s against a 10 s budget.
+
+### 7.2 Status of the earlier findings
+
+| ID | Status | Basis |
+|---|---|---|
+| R5-64 | closed | §7.1: agreement, timing, mutants S2 to S5 killed. The remaining Σ-recovery shortcut is stated in the code and is acceptable for row 7 |
+| R5-68 | closed | Stall flag, the `is_healthy` condition and the diagnostic are in place. G1, G2 and H1 are killed. The leaf-path test gap is R5-72 |
+| R5-69 | closed | All six earlier probes are flagged. The residual forms are R5-73 |
+| R5-70 | closed | Retagged and scoped as asked |
+| R5-71 | closed | The cycle exit returns the solved set and sets converged = false. §1.3 `get_transform` states which set counts. C1 and C2 are killed. The reasoning gap is R5-76 |
+| R5-63 | open | Unchanged by this round: the M-MAPC measurement is still due at row 7 |
+| R5-65, R5-67 | open | Not in this round |
+| R5-66 (c), (e) | open | ROLE4, not in this round |
+
+### 7.3 New findings
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-72 | 2026-12-10 | P3 M02 R5-64 round | Low | No test checks that a leaf extension keeps the `converged` flag of the solve it extends. Mutant L1, which sets `m["converged"] = True` at the start of the leaf branch of `_estimate`, passes all 41 M02 tests, although a reviewer probe shows that it turns a stalled solve into healthy = true after six leaf-only steps | ROLE3: add a test that stalls the first solve (as `test_gauss_newton_stall_is_reported_by_is_healthy` does), then runs steps that add only leaf nodes, and asserts 0 re-solves, `m["converged"] is False` and healthy = false | open |
+| R5-73 | 2026-12-10 | P3 M02 R5-64 round | Low | The widened plan audit does not flag four forms inside the allowed `get_transform`, and the stated limit (test comment, change note §9.9, §1.1) does not name them: a tuple-unpacking alias (`p, _ = m['plan'], 0; p[i]`), the plan passed to a helper whose parameter has another name, rebinding the index (`j = i; m['plan'][j]`, accepted because the index check is by name), and `m['plan'].__getitem__(i)`. §1.1 says local aliases are seen, without the tuple-unpacking exception | ROLE3: either add these four forms to the stated limit, or widen the scan (tuple targets, `__getitem__`, and an assignment to `j` inside `get_transform` counted as a read). Wording or a small scan change | open |
+| R5-74 | 2026-12-10 | P3 M02 R5-64 round | Low | The R5-48 rule is "exact zero", but no test pins the exactness. Mutant Z2 (`np.diag(s) <= 1e-6` instead of `== 0.0`) passes all 41 M02 tests, and the sparse-against-dense check cannot catch it, because no test factor has a variance between 0 and 1e-6. The gap predates this round | ROLE3: add a factor with a tiny positive variance (for example 1e-12) to the equality-constraint test, and assert that it is treated as a soft factor, not as a constraint | open |
+| R5-75 | 2026-12-10 | P3 M02 R5-64 round | Low | Two texts were not updated with IMapProvider 1.2. (a) The §10 "Rule for a change" bullets still classify a stricter "if and only if" condition on an output as breaking, and the MINOR exception of DECISION_LOG 95 appears only in the §10 table row, §1 and the change note. (b) The `is_healthy` row of `implementation/ROS2_INTERFACE_CONTRACTS.md` lists the 1.1 diagnostics and omits `converged` | ROLE1: add the narrow exception, or a pointer to DECISION_LOG 95, to the §10 rule bullets. Owner of ROS2_INTERFACE_CONTRACTS: add `converged` to the diagnostics of the `is_healthy` row | open |
+| R5-76 | 2026-12-10 | P3 M02 R5-64 round | Low | Change note §9.9 justifies "in the linear case the loop cannot cycle" with "adding a closure to a linear least-squares problem never increases its own Mahalanobis residual". That covers a one-closure cycle only. The conclusion holds for any number of closures by a different argument. The loop is block-coordinate descent on J(y, w) = (the other factors' squared residuals) + Σ_c [w_c r_c² + (1 − w_c) c_ϱ²]. The y step minimises J exactly in the linear case, the set step minimises it for fixed y, and a strict set change strictly lowers J. So a set can repeat only through an exact tie r_c² = c_ϱ². In SE(2) the Gauss–Newton solve need not reach the global minimum of J for its set, which is why a cycle needs the nonlinearity | ROLE3: replace the reason in §9.9 with the descent argument, or tag the statement [HYPOTHESIS]. Wording only | open |
+
+### 7.4 Mutations, on `git archive 191213d code`
+
+Each mutant changed one place in `cslam.py`. Each was run against the six M02 and 1.2 test files (41 tests plus 1 skip on the export).
+
+| Mutant | Result | Killed by |
+|---|---|---|
+| G1 Gauss–Newton flag starts true (stall reported converged) | killed | `test_gauss_newton_stall_is_reported_by_is_healthy` |
+| G2 stall exit sets the flag true | killed | the same test |
+| L1 leaf path sets `m["converged"] = True` | **survived** | none (R5-72) |
+| C1 cycle exit flag from Gauss–Newton only | killed | `test_active_set_cycle_exit_is_not_converged_and_returns_the_solved_set` |
+| C2 cycle exit returns `new` | killed | the same test |
+| H1 healthy ignores the flag | killed | both new tests |
+| S1 H block transposed | survived | equivalent: the block is symmetric |
+| S2 ja block placed on jb's columns | killed | 16 failed, 3 errors |
+| S3 Aᵀ mirror in the first constraint column | killed | 5 failed, incl. the zero-variance and sparse-against-dense tests |
+| S4 gradient scattered reversed | killed | 11 failed |
+| S5 A row in the first constraint row | killed | the zero-variance and sparse-against-dense tests (`Factor is exactly singular`); the pytest process then exits with status 255 inside `test_dynamic_read_audit_no_module_reads_estimate_position_or_heading`, so the run prints no summary line |
+| Z1 no equality rows | killed | 5 failed, incl. `test_zero_variance_components_are_equality_constraints` |
+| Z2 near-zero (≤ 1e-6) treated as exact zero | **survived** | none (R5-74) |
+
+### 7.5 Commands and output
+
+```
+$ cd code && PYTHONPATH=src .venv/bin/python -m pytest -q -p no:cacheprovider          # repository, clean tree at bcb670c
+607 passed, 1 skipped in 78.82s (0:01:18)
+
+$ git archive 191213d code | tar -x -C /tmp/claude-501/r5w/export                       # code-only export
+$ cd /tmp/claude-501/r5w/export/code && PYTHONPATH=src .venv-python -m pytest -q -p no:cacheprovider -rs
+SKIPPED [1] tests/unit/test_blas_pools.py:187: no live BLAS/OpenMP pool above one thread on this platform: []
+SKIPPED [1] tests/unit/test_cslam.py:96: design documents are not in this tree (reference container copies code/ only)
+SKIPPED [1] tests/unit/test_isimulator_1_1.py:81: design documents are not in this tree (reference container copies code/ only)
+605 passed, 3 skipped in 85.62s (0:01:25)
+
+$ git archive bcb670c code | tar -x -C /tmp/claude-501/r5w/export2                      # code-only export, with the 1.2 bump
+$ cd /tmp/claude-501/r5w/export2/code && PYTHONPATH=src .venv-python -m pytest -q -p no:cacheprovider -rs
+(same three skips)
+605 passed, 3 skipped in 78.57s (0:01:18)
+
+$ cd /tmp/claude-501/r5w/export/code && PYTHONPATH=src .venv-python -m pytest -q -s -p no:cacheprovider tests/unit/test_cslam_solver.py
+sparse vs dense: 33 Gauss-Newton solves, max |y_s - y_d| = 8.882e-16, max relative |Σ_s - Σ_d| = 2.220e-16
+CS-1 3 x 200 poses (600 nodes, 597 closures): one sparse solve 0.44 s
+4 passed in 2.09s
+(three more runs of the 3 x 200 test: 0.46 s, 0.34 s, 0.36 s)
+
+$ PYTHONPATH=src .venv-python -m pytest -q -p no:cacheprovider <the six M02 and 1.2 files>
+41 passed, 1 skipped in 5.53s
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5w/scripts/timing.py 61 200 400 600
+3 x 61: nodes 183 closures 180 KKT 549 nnz 8127 solve 0.13 s converged True sigma 2 MB maxRSS 118 MB
+3 x 200: nodes 600 closures 597 KKT 1800 nnz 26892 solve 0.53 s converged True sigma 26 MB maxRSS 193 MB
+3 x 400: nodes 1200 closures 1197 KKT 3600 nnz 53892 solve 1.79 s converged True sigma 104 MB maxRSS 482 MB
+3 x 600: nodes 1800 closures 1797 KKT 5400 nnz 80892 solve 3.63 s converged True sigma 233 MB maxRSS 766 MB
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5w/scripts/probe_audit.py
+getattr string: places=['cslam.py:P.act'] reads=[] -> flagged
+local alias: places=['cslam.py:get_transform'] reads=[('cslam.py:get_transform', 'i')] -> flagged
+.get method: places=['cslam.py:get_transform'] reads=[('cslam.py:get_transform', 'i')] -> flagged
+bare parameter: places=['cslam.py:act'] reads=[('cslam.py:act', 'i')] -> flagged
+attr .get: places=['cslam.py:get_transform'] reads=[('cslam.py:get_transform', 'i')] -> flagged
+iteration: places=['cslam.py:get_transform'] reads=[('cslam.py:get_transform', '*')] -> flagged
+tuple-unpack alias: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+helper parameter: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+rebound j: places=['cslam.py:get_transform'] reads=[('cslam.py:get_transform', 'j')] -> NOT flagged
+__getitem__: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+dict() copy: places=['cslam.py:get_transform'] reads=[] -> NOT flagged
+attribute alias: places=['cslam.py:P.__init__'] reads=[] -> flagged
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5w/scripts/probe_leaf.py            # export, then mutant L1
+s_kf=2 nodes=(0, 2, 4, 6) re-solves after the stall: 0 key unchanged: True converged=False healthy=False
+s_kf=2 nodes=(0, 2, 4, 6) re-solves after the stall: 0 key unchanged: True converged=True healthy=True
+
+$ .venv-python /tmp/claude-501/r5w/scripts/mut.py
+G1-stall-true: 1 failed, 40 passed, 1 skipped in 4.76s
+G2-stall-break-true: 1 failed, 40 passed, 1 skipped in 4.71s
+L1-leaf-resets-true: 41 passed, 1 skipped in 5.46s
+C1-cycle-flag-gn-only: 1 failed, 40 passed, 1 skipped in 4.74s
+C2-cycle-returns-new: 1 failed, 40 passed, 1 skipped in 4.64s
+H1-healthy-ignores-flag: 2 failed, 39 passed, 1 skipped in 4.60s
+S1-H-block-transposed: 41 passed, 1 skipped in 4.56s
+S2-ja-block-at-jb-cols: 16 failed, 22 passed, 1 skipped, 3 errors in 2.18s
+S3-At-mirror-wrong-col: 5 failed, 36 passed, 1 skipped in 3.46s
+S4-gradient-reversed: 11 failed, 30 passed, 1 skipped in 2.39s
+S5-A-row-wrong-row: s..F........................F...      (process exit 255, no summary line)
+Z1-no-equality: 5 failed, 36 passed, 1 skipped in 3.40s
+Z2-near-zero-equality: 41 passed, 1 skipped in 4.74s
+
+$ /opt/homebrew/bin/python3.11 -m venv floor && floor/bin/pip install numpy==1.26.4 scipy==1.11.4 msgpack pytest
+WARNING: Retrying (...) after connection broken by 'SSLCertVerificationError('OSStatus -26276')': /simple/numpy/
+ERROR: No matching distribution found for numpy==1.26.4
+
+$ python3 tools/doccheck.py
+10 of 10 PASS
+```
+
+`.venv-python` stands for `/Users/aziz/Desktop/swarm/code/.venv/bin/python`, as in §4. The `dict() copy` probe is not flagged, but it is covered by the stated limit (a function's return value). The scripts are kept in `/tmp/claude-501/r5w/scripts` and are not committed.
+
+### 7.6 Can the row 7 entry condition be recorded?
+
+Yes, from the reviewer's side. R5-64 is closed and no Critical or Major finding is open. R5-72 to R5-76 are Low and block neither row 2 nor the row 7 entry. R5-63 (the M-MAPC measurement with and without the plan) is still due at row 7.
