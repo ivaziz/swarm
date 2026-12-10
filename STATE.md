@@ -8,7 +8,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | working | CL-17 rule 7 rewrite (R5-51..R5-55) before the record; then M22 changes; R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | working | M22 changes for CL-17 (DECISION_LOG 85); R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | working | M02 (P3_BRIEFS §5); then R5-45 CL, M03, M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.1 R5-27 changes at 0ced686 (DECISION_LOG 78); R5-14; R5-13 on 2026-12-11 |
 | ROLE5 Independent reviewer | done | CL-17 review PASS (2f48742); next: M02, M22 |
@@ -22,11 +22,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | A | M02 (row 2) | ROLE3 | on return |
-| C | CL-17 rule 7 rewrite | ROLE2 | on return; then the orchestrator records CL-17 |
+| C | M22 changes for CL-17 (row 6) | ROLE2 | on return; then ROLE5 reviews M22 |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: CL-17 review, commit 2f48742 (PASS)   Date: 2026-12-10
+From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: CL-17 rule 7, commit cc4886e   Date: 2026-12-10
 
 ## Next action
 
@@ -43,10 +43,10 @@ ROLE3_SLAM_NAVIGATION_OWNER: hand back M02 (implementation/P3_BRIEFS.md §5).
 
 | Decision | Blocks | Raised |
 |---|---|---|
+| CL-16, CL-17 (supervisor confirms) | nothing yet | 2026-12-10 |
 | T1-3, reward ordering, plus the V3 contested pair: options in reports/T1_3_OWNER_OPTIONS.md | P4 | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
 | IF-8 severity (closed; register says not rated) | nothing | 2026-12-09 |
-| CL-16, simulator-side SLAM measurement generator (supervisor confirms) | nothing yet | 2026-12-10 |
 | Class R requirements with no value: ε_free, ε_occ (M03 calibration); D_round, count (3) tolerance, round schedule k_r (M22 evaluation) | M03, M22 evaluation | 2026-12-10 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
