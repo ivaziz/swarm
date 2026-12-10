@@ -94,7 +94,7 @@ def test_new_entries_are_required_and_known():
 
 
 def test_odometry_is_true_increment_without_drift_and_zero_at_reset():
-    sim = Simulator(Config(raw_config(odom_drift_xy=0.0, odom_drift_theta=0.0)))
+    sim = Simulator(Config(raw_config(odom_var_rate_xy=0.0, odom_var_rate_theta=0.0)))
     for before, after, res in drive(sim, 60):
         for i, o in res.observations.items():
             od = o.odometry
@@ -110,8 +110,8 @@ def test_odometry_is_true_increment_without_drift_and_zero_at_reset():
 
 @pytest.mark.statistical
 def test_odometry_noise_is_gaussian_with_configured_sigma():
-    k_xy, k_th = 0.05, 0.05
-    sim = Simulator(Config(raw_config(odom_drift_xy=k_xy, odom_drift_theta=k_th)))
+    q_xy, q_th = 1.25e-3, 1.25e-3  # σ² = q · d_k and q · |Δθ_k| (R5-38 (b))
+    sim = Simulator(Config(raw_config(odom_var_rate_xy=q_xy, odom_var_rate_theta=q_th)))
     z_xy, z_th, moved = [], [], 0
     for before, after, res in drive(sim, 400):
         if before is None:
@@ -121,12 +121,13 @@ def test_odometry_noise_is_gaussian_with_configured_sigma():
             ex, ey = to_frame(a.x - b.x, a.y - b.y, b.theta)
             turn = wrap(a.theta - b.theta)
             s_xy = math.sqrt(od.cov_xy.value[0, 0])
-            assert od.cov_xy.value[0, 1] == 0.0 and od.cov_theta.value == pytest.approx((k_th * turn) ** 2)
+            assert od.cov_xy.value[0, 1] == 0.0 and od.cov_theta.value == pytest.approx(q_th * abs(turn))
+            assert od.cov_xy.value[0, 0] == pytest.approx(q_xy * math.hypot(a.x - b.x, a.y - b.y))
             if s_xy > 0:
                 moved += 1
                 z_xy += [(od.dx.value - ex) / s_xy, (od.dy.value - ey) / s_xy]
             if turn != 0:
-                z_th.append(wrap(od.dtheta.value - turn) / (k_th * abs(turn)))
+                z_th.append(wrap(od.dtheta.value - turn) / math.sqrt(q_th * abs(turn)))
     assert moved > 300
     assert stats.kstest(z_xy, stats.norm().cdf).pvalue > LEVEL
     assert stats.kstest(z_th, stats.norm().cdf).pvalue > LEVEL
@@ -283,7 +284,7 @@ def test_new_streams_do_not_shift_existing_observations():
         sim = Simulator(Config(raw_config(**slam)))
         return [[(o.scan_ranges.tobytes(), o.detections, o.estimate) for o in res.observations.values()]
                 for _, _, res in drive(sim, 40)]
-    assert observed() == observed(odom_drift_xy=0.3, odom_drift_theta=0.2, lc_sigma_xy=1.0, lc_sigma_theta=0.5)
+    assert observed() == observed(odom_var_rate_xy=0.3, odom_var_rate_theta=0.2,lc_sigma_xy=1.0, lc_sigma_theta=0.5)
 
 
 def test_b1_seed1_log_content_unchanged_when_generator_is_removed(monkeypatch):

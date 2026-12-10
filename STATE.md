@@ -1,6 +1,6 @@
 # STATE
 
-Updated: 2026-12-10 10:00 by ORCHESTRATOR   |   Phase: P3
+Updated: 2026-12-10 by ROLE4 SIMULATION / INFRA OWNER   |   Phase: P3
 Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 8baf4f8
 
 ## Seats
@@ -10,7 +10,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | working | M22 changes for CL-17 (DECISION_LOG 85); R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | blocked | M02 at 0e674e8: IMapProvider 1.1 deployment_plan after ROLE2 commits (DECISION_LOG 86) |
-| ROLE4 Simulation / infra owner | working | R5-38 variance-per-distance odometry, lc_kernel entry (DECISION_LOG 86); R5-13 owner |
+| ROLE4 Simulation / infra owner | done | R5-38 (b) odometry and `scenario.slam.lc_kernel` handed back; §9 wording with ROLE1; R5-13 owner |
 | ROLE5 Independent reviewer | done | CL-17 review PASS (2f48742); next: M02, M22 |
 | ROLE6 Findings owner | done | register closed F-15, IF-5, IF-8, R5-6, R5-8, R5-15 (7589409); R5-16..R5-30 added (6acad02); R5-42..R5-50 added (d1eee5a); next: close the D-8 rows fixed under DECISION_LOG 83; queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -22,7 +22,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | A | M02: IMapProvider 1.1 (row 2) | ROLE3 | after ROLE2 commits |
-| A | R5-38 odometry (row 1a) | ROLE4 | on return |
+| A | R5-38 odometry (row 1a) | ROLE4 | returned; ROLE1 applies the §9 wording |
 | C | M22 changes for CL-17 (row 6) | ROLE2 | on return; then ROLE5 reviews M22 |
 
 ## Last completed handoff

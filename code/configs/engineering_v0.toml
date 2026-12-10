@@ -344,14 +344,20 @@ procedure = "ENG-0"
 # log, re-estimated in P11 from Gazebo differential-drive odometry against Gazebo ground truth. Loop-closure noise:
 # matched to scan-matching residuals on simulated range scans at the same overlap. The loop-closure range is
 # scenario.range_sensor.r_max, so it has no entry here. lc_sigma_xy and lc_sigma_theta reuse the ENG-0 values of
-# pose_sigma_xy and pose_sigma_theta; odom_drift_* are 5 % per metre and per radian, chosen only as a nonzero start.
-[scenario.slam.odom_drift_xy]
-value = 0.05
+# pose_sigma_xy and pose_sigma_theta.
+# Odometry drift (R5-38 (b), change note §9.1): per step σ_xy² = q_xy · d_k and σ_θ² = q_θ · |Δθ_k|, so the
+# accumulated variance over a path of length D is q_xy · D for every dt. odom_var_rate_xy is q_xy, a variance per metre
+# travelled (unit METRES); odom_var_rate_theta is q_θ, a variance per radian turned (DIMENSIONLESS). A calibration
+# source measured at another rate carries over without a dt in the record. Start values chosen only so that one step
+# at v_max · dt = 0.5 m (or ω_max · dt = 0.5 rad) has the same variance as the earlier ENG-0 placeholder σ = 0.05 · d:
+# (0.05 · 0.5)² / 0.5 = 1.25e-3.
+[scenario.slam.odom_var_rate_xy]
+value = 1.25e-3
 source = "P"
 procedure = "ENG-0"
 
-[scenario.slam.odom_drift_theta]
-value = 0.05
+[scenario.slam.odom_var_rate_theta]
+value = 1.25e-3
 source = "P"
 procedure = "ENG-0"
 
@@ -372,6 +378,20 @@ procedure = "ENG-0"
 # between keyframes, below the range-sensor r_max of 8 m, so consecutive keyframe scans still overlap.
 [scenario.slam.s_kf]
 value = 10
+source = "P"
+procedure = "ENG-0"
+
+# c_ϱ, threshold of the M02 truncated-quadratic kernel on the squared Mahalanobis residual of an inter-robot closure
+# (3 components; change note §9.2). Engineering placeholder (ENG-0), NOT a measured value. Calibration method (§9.2):
+# the smallest value that leaves every closure active at the CS-1 solution on outlier-free nominal pilot runs,
+# re-estimated against the selected framework's outlier rejection in P11. "No truncation" (c_ϱ = ∞) cannot be
+# stored: the validator and the config hash accept finite numbers only. Start value [HYPOTHESIS: linear-Gaussian
+# bound]: an inlier residual at the least-squares solution has covariance ⪯ Σ, so its squared Mahalanobis norm is
+# stochastically below χ²(3). One ENG-0 episode has at most C = 3 pairs · 61 keyframes = 183 closures, and with no
+# inlier truncated each of 3 robots' at most C solves ends after one pass over at most C closures, ≤ 1.0e5 checks.
+# P(χ²(3) > 6.5²) = 3.6e-9, so the union bound on truncating any inlier in an episode is 3.6e-4 (< 1e-3).
+[scenario.slam.lc_kernel]
+value = 6.5
 source = "P"
 procedure = "ENG-0"
 

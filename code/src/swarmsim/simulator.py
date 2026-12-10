@@ -44,11 +44,14 @@ ISIMULATOR_VERSION = "1.1"
 # Measurement-generator parameters (CL-16). Engineering values until calibrated by SOFTWARE_INTERFACES §1.4.
 # The loop-closure range is scenario.range_sensor.r_max (two scans overlap only within sensor range).
 SLAM_ENTRIES = {
-    "scenario.slam.odom_drift_xy": ">=0",      # σ of each robot-frame Δx, Δy per metre travelled
-    "scenario.slam.odom_drift_theta": ">=0",   # σ of Δθ per radian turned
+    "scenario.slam.odom_var_rate_xy": ">=0",     # q_xy, METRES: variance of each robot-frame Δx, Δy per metre travelled
+    "scenario.slam.odom_var_rate_theta": ">=0",  # q_θ, DIMENSIONLESS: variance of Δθ per radian turned
     "scenario.slam.lc_sigma_xy": ">=0",        # σ of a loop-closure translation component, metres
     "scenario.slam.lc_sigma_theta": ">=0",     # σ of a loop-closure heading, radians
     "scenario.slam.s_kf": "int>=1",            # keyframe spacing in steps; closures only at k ≡ 0 (mod s_kf)
+    # c_ϱ of the M02 robust kernel, read by cslam, not by the simulator. Declared here so that run.KNOWN_ENTRIES
+    # accepts the ENG-0 entry. shortcut: move it to cslam.REQUIRED_ENTRIES when M02 is wired into run_episode (row 7).
+    "scenario.slam.lc_kernel": ">0",
 }
 
 REQUIRED_ENTRIES = merge_required(
@@ -349,13 +352,15 @@ class Simulator:
                             Quantity(cov, METRES ** 2), Quantity(s_th * s_th, DIMENSIONLESS), Quantity(cross, METRES))
 
     def _odometry(self, i: int, prev: RobotState, travelled: float) -> RelativePose:
-        """D15 odometry: true increment plus noise with σ proportional to the distance travelled and the angle
-        turned, so the integrated pose drifts as a random walk (COLLABORATIVE_SLAM §9)."""
+        """D15 odometry: true increment plus noise with variance proportional to the distance travelled and the angle
+        turned, σ_xy² = q_xy · d_k and σ_θ² = q_θ · |Δθ_k| (R5-38 (b), change note §9.1). The integrated pose then
+        drifts as a random walk whose variance over a path of length D is q_xy · D for every dt (COLLABORATIVE_SLAM
+        §9). The variance is exactly 0.0 on a step without motion or without a turn."""
         s = self.robots[i]
         turn = robot.wrap(s.theta - prev.theta)
         return self._relative(s.x - prev.x, s.y - prev.y, turn, prev.theta,
-                              self.p_slam["odom_drift_xy"] * travelled, self.p_slam["odom_drift_theta"] * abs(turn),
-                              self.rng_odom[i])
+                              math.sqrt(self.p_slam["odom_var_rate_xy"] * travelled),
+                              math.sqrt(self.p_slam["odom_var_rate_theta"] * abs(turn)), self.rng_odom[i])
 
     def _loop_closures(self, edges: set[tuple[int, int]]) -> dict[int, tuple[LoopClosure, ...]]:
         """Closures of every robot at the current step (SOFTWARE_INTERFACES §1.1, closure rules 1 to 3): only at a
