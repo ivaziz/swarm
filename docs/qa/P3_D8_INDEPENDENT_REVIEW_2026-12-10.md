@@ -474,3 +474,208 @@ rule-3 fixed points: trials=20000 not converged in 50 synchronous iterations=0 c
 ```
 
 doccheck at `cf976a2`, before this section: 10 PASS lines, exit 0. After this section and E70 were written: 10 PASS lines, exit 0. The second output is in E70 of [CONSISTENCY_AUDIT](../../reports/CONSISTENCY_AUDIT.md).
+
+## CL-17 final text review (f04d319)
+
+**Reviewer:** ROLE5 Independent reviewer. **Date:** 2026-12-10. **Commit reviewed:** `f04d319`, held at `4debf1b` (DECISION_LOG 84). The reviewed text is §2 and the §2.1 mapping table of [CL17_M22_CHECK](../handoffs/CL17_M22_CHECK.md), written by ROLE2. **Mode:** B (design audit), with a message-passing reviewer script (C.10). The reviewer did not write any of the reviewed text and fixed nothing.
+
+**Contracts checked against.**
+- The T.7 and T.10 sections above (R5-42, R5-43, R5-49);
+- [SOFTWARE_INTERFACES](../../implementation/SOFTWARE_INTERFACES.md) §1 as frozen at `7f5dbe5` (`git diff --stat 7f5dbe5 HEAD` over the file is empty) and §10;
+- [TASK_ALLOCATION](../../algorithm/TASK_ALLOCATION.md) §1 to §5, D4 and D26 in [DESIGN_DECISIONS](../../DESIGN_DECISIONS.md);
+- [FAILURE_RECOVERY](../../mathematical_model/FAILURE_RECOVERY.md) §3 and §4;
+- [ERROR_CONFIG_LOGGING](../../architecture/ERROR_CONFIG_LOGGING.md) §3.2;
+- M22 `allocation.py` at `4debf1b` (read only, for buildability).
+
+### C.1 Verdict
+
+**PASS.** No Critical or Major finding remains.
+- R5-42 and R5-43 are fixed, except for one point of R5-42 and two unit cases of R5-43, which are partly fixed. The CL-17 parts of R5-49 are fixed.
+- The single-writer (r_o, s_o) merge removes the phantom blocker in a message-passing simulation, lossy links included (C.8).
+- The text is consistent with the frozen IMapProvider 1.0, does not reopen D4, and keeps hard rule 2.
+- This review raises three Minor findings (R5-51 to R5-53) and two Low findings (R5-54, R5-55).
+
+**What PASS covers.** CL-17 can be recorded. R5-51 and R5-52 both sit in rule 7 and test u9. The reviewer recommends that ROLE2 rewrite rule 7 before the record (C.8 gives the shape). That rewrite needs no further review, because rules 1 to 3, 5, 6 and 8 and the H-CL17 (ii) argument do not depend on rule 7. If the text is recorded as it stands, both findings stay open against CL-17 and M22.
+
+### C.2 Per-point verdicts
+
+| Finding, point | Verdict | Evidence |
+|---|---|---|
+| R5-42 (2) timestamp, phantom blocker | **fixed** | Rule 1 carries (r_o, s_o). Rule 2 makes o the single writer of (o, f) and merges by the larger (r_o, s_o), never the larger bid. Rule 3 increments s_i on release. This is a last-writer-wins register per key, so the merge does not depend on delivery order. C.8: 0 phantom entries in 80 000 runs, against 7 084 to 10 920 per 20 000 runs with the max-bid merge |
+| R5-42 (9) rounds per originator | **fixed** | Rule 5: a common step schedule (k_r) from the run configuration, r_o = r for every o, and tables cleared at k_r. "Converged round" and the frozen premise now have one meaning. The relation between exchanges and steps is still open (R5-53) |
+| R5-42 (10) late older-round entry | **fixed** | Rule 5: an entry with r_o ≠ r is ignored; test u6 |
+| R5-42 (11) stale originator | **partly fixed** | Rule 7 bounds the blocking to the current round. But the drop on CommLoss T_hold contradicts FAILURE_RECOVERY §4 (R5-51), and a relay that still holds o's entries undoes a one-shot drop (R5-52, C.8) |
+| R5-42 (13) mixed-round convergence | **fixed** | Rule 9 limits the [ESTABLISHED] claim to content-task conflict-freedom and puts the mixed round under H-CL17 (i) |
+| R5-42 (16) deadline class and owner | **fixed** | Rule 8: D_round in exchanges, class R, set by the orchestrator in a DECISION_LOG entry, no value. Its link to k_r, which is in steps, is undefined (R5-53) |
+| R5-42 (17) logging point | **fixed** | Rule 8: one full exchange, with every message delivered, that changes no replica. This is the fixed point the H-CL17 (ii) argument needs (C.5) |
+| R5-43 count (3) as pass criterion | **fixed** | Pass is count (2) = 0 only. Count (3) is evidence until a class R tolerance is pre-registered, and it is gated on M02, M03, the M25 labels and d_f |
+| R5-43 u7 chain | **fixed** | u7 is stated. C.8 reproduces it: with the max-bid merge i ends idle; with the (r_o, s_o) merge i takes f after 4 exchanges |
+| R5-43 reconnection | **partly fixed** | Rule 7 and u8 are added. The u8 assertion "exactly one award per conflicting pair" is wrong with three or more robots (R5-55) |
+| R5-43 stale originator | **partly fixed** | u9 is added. As written, it passes or fails depending on the drop semantics and the topology (R5-52) |
+| R5-43 gate boundary | **fixed** | Rule 3 and u10. Buildable: centroids (0, 0) and (d_f, 0) give a float64 distance of exactly d_f, and `math.nextafter` gives the next value |
+| R5-43 winner is originator | **fixed** | Rule 2 and u11 |
+| R5-43 count (4) starvation | **fixed** | Count (4) is reported as M-TAE (b) idle time, with no threshold; the need for one is [OPEN] |
+| R5-49 (a) 1:1 cost ratio | **fixed** | Tagged [PROPOSED], with the cost of a miss and of a false conflict |
+| R5-49 (b) which frozen sets pair | **fixed** | The sets of the same round r, both frozen at k_r (rule 5 and the d_f paragraph) |
+| R5-49 (c) M25 record | **fixed (CL-17 part)** | The need is stated, and the ERROR_CONFIG_LOGGING §4.2 change is listed as a ROLE1 follow-up, which stays open. How the cell sets are obtained is a new point (R5-54) |
+
+### C.3 Consistency with IMapProvider 1.0 (§1 at `7f5dbe5`)
+
+- **Consistent.**
+  - Rule 1 names f by its `get_frontiers` id and carries the centroid in F_W as o computed it, which is the §1.3 output.
+  - Rule 6 uses the §1.3 post-condition "The list is sorted by id".
+  - The d_f paragraph uses the `get_pose(frame = W)` mean, which §1.3 provides.
+  - Rule 5 freezes the list "at that step's v", and v is a `get_frontiers` output.
+  - No operation, type, frame or unit is changed, so §10 is not triggered.
+- **The id rule fits CL-17.** §1.3 gives equal ids for equal cell sets and states that ids are not equal across robots. So the index (o, f), with o in the key, is the right one. Ids are SHA-256 digests, so (o, f) is unique within a round.
+- **One gap, not a contradiction (R5-54).**
+  - The d_f calibration maps "each cell centre of a cluster", but `get_frontiers` returns only the id, centroid, size and v, not the cluster's cells.
+  - The cells can be recomputed offline from `get_fused_map` at the same v by the §1.3 frontier rule, which is deterministic given L_free, L_occ and the minimum size. The text should say so.
+  - Otherwise a builder may add a cell-list output, which would be a 1.1 change under §10.
+- **Two stale references in SOFTWARE_INTERFACES, for the orchestrator at the record (part of R5-54).**
+  - The `get_frontiers` row still points to "proposed CL-17, as amended in change note §8.2".
+  - The §10 table row for IMapProvider still says "It counts as frozen again only after ROLE5 gives PASS on the second revision", although DECISION_LOG 83 froze it.
+  - Both are reference updates. Whether a reference update in a frozen row needs a version step is for the orchestrator to decide under §10. The reviewer reads it as no change of contract.
+
+### C.4 D4 and hard rule 2
+
+- **D4 is not reopened.**
+  - D4 fixes "CBBA for allocation". CL-17 keeps CBBA with L_b = 1, learned bids and bid freezing.
+  - For content tasks, the [Choi2009] update, reset and leave rules are unchanged.
+  - For frontier tasks, consensus per index becomes trivial (single writer), and all contention passes through rule 3. That is an extension for coupled indices, stated as such. The [ESTABLISHED] claim is narrowed (rule 9), not silently extended.
+  - Synchronised rounds change how rounds start, which TASK_ALLOCATION §3 leaves open and D4 does not address.
+- **Hard rule 2 holds.**
+  - The schedule (k_r) is run configuration, identical on every robot, as the common bid offset of TASK_ALLOCATION §2 is.
+  - No robot starts, announces or closes a round for another.
+  - A robot cut off from all others keeps running rounds on its own step counter, which fits D26 offline operation.
+  - On hardware the schedule needs synchronised clocks. Rule 5 marks how to obtain them without a master as [OPEN] for P11, which is honest. "To within one step" is a plausible sufficient condition, not a derived one. It belongs to that P11 item and is not a finding now.
+- **A behavioural consequence the text does not state (R5-53).**
+  - Freezing until k_{r+1} means that a robot whose award completes mid-round idles until k_{r+1}.
+  - A task created mid-round, such as a verify task from M21 or an assist task from M24 after a failure, waits until k_{r+1}.
+  - FAILURE_RECOVERY §4 asks for re-auction "via CBBA" and sets no deadline, so the delay is not a contradiction. But the spacing of (k_r) sets its size, and the text gives no criterion for that spacing.
+
+### C.5 H-CL17 (ii) under rules 2, 3, 6 and 8
+
+**Valid.**
+1. *Every converged replica holds each originator's latest entry.*
+   - Under rule 2 only o writes (o, f), and every write raises s_o. So o's own replica carries the largest (r, s_o) for its key.
+   - Suppose that at a fixed point (rule 8) some replica differs from o's. On a path from o to that replica, some link then joins two replicas that differ. The exchange over that link changes the one with the smaller (r, s_o), which contradicts the fixed point.
+   - The argument needs connectivity. It also needs that no receiver rejects o's well-formed entries, and rule 2 rejects only malformed ones.
+2. *No held award is outbid at a fixed point.* By rule 3, i checks its held frontier award after every merge and releases it if it is outbid. Whether an award is outbid depends only on the table and the frozen bids. So an outbid held award is released in the next exchange, which changes i's own entry and contradicts the fixed point.
+3. *No conflicting pair is held.* Take two conflicting held awards (i, f) and (j, f′). Both sides evaluate rule 3 on the same carried float64 centroids, so the relation is symmetric. By rule 6 exactly one of the two is outbid, which contradicts step 2.
+
+The argument covers fixed points only. Whether a fixed point is reached within D_round is H-CL17 (i), which stays empirical (CL-3). C.8 agrees: in 80 000 message-passing runs, every run reached a fixed point, and no fixed point held a conflicting frontier pair or a duplicated content award. This is evidence on small instances, not a proof.
+
+### C.6 Tests and buildability
+
+- **u1 to u11 are buildable on the existing synchronous harness**, once ROLE2's M22 points 1, 4, 5 and 20 are done, with test doubles for the frontier lists.
+  - u9 also needs a way to tell M22 that o's failure has been DECIDEd, or that o's CommLoss T_hold has elapsed. M24 is not built in P3, so the test injects these events.
+  - The M22 input that receives these events is not named yet. That is an M22 detail, not a finding.
+- **Gaps (R5-55, Low).**
+  - **u8 assertion.** "Exactly one award per conflicting pair remains" holds for two robots, but not in general.
+    - Example with d_f = 1: k (bid 0.9) at x = 0, i (0.6) at x = 0.9, j (0.3) at x = 0.45. j conflicts with both i and k, and i conflicts with k.
+    - After reconnection k keeps its award, and i and j both lose theirs. The pair (i, j) then holds zero awards.
+    - The assertion should be "at most one".
+  - **Mixed bundle.** No unit case covers it: a robot released from a frontier task outbids a content-task holder, which then bids again. Rule 9 names this round as new ground.
+  - **Content-task duplicates.** The integration test does not count them, although rule 9 keeps an [ESTABLISHED] claim for content tasks and the mixed bundle is new. A count (5), content tasks held by two robots in a converged round, must be 0. It would test that claim directly.
+  - **u9 topology.** u9 must run on a line i–j–o in which j's drop comes after i's. Otherwise it cannot detect R5-52.
+- **The integration test is sufficient for H-CL17 (ii)** (count (2) = 0), apart from the content-task count above. Counts (1), (3) and (4) are reported as evidence, which fits hypotheses (i) and (iii).
+
+### C.7 Invented numbers
+
+- **None.**
+  - D_round is class R, set by the orchestrator in a DECISION_LOG entry, with no value (rule 8).
+  - The count (3) tolerance is class R, pre-registered before the evaluation, with no value.
+  - d_f is calibrated and has no value.
+  - The 1:1 weighting is tagged [PROPOSED], with its reason.
+- **k_r has no value, but the text does not state its class.** Rule 5 says only "part of the run configuration". Class R appears only in DECISION_LOG 84. ERROR_CONFIG_LOGGING §3.2 allows class R for an "experimental condition", which fits, but the text should say so itself (R5-53).
+- **Other numerals:**
+  - 0 in "count (2) = 0", which is exact by H-CL17 (ii);
+  - "at least one ground-truth cell", the minimal overlap;
+  - "within one step", a P11 item marked [OPEN] (C.4);
+  - the 1:1 ratio.
+
+  The values in the reviewer's script are test inputs, not project parameters.
+
+### C.8 The phantom blocker under message passing, and rule 7
+
+The reviewer script (C.10) implements rules 1 to 3, 5, 6 and 8 as message passing.
+- Each robot keeps its own table.
+- Each exchange sends whole tables over the links. Each robot then merges, runs the rule 3 release check, and runs the L_b = 1 bundle over its own frontier tasks and the content tasks (CBAA max-bid merge).
+- Two frontier merges are compared: M22's max-bid merge, and CL-17's (r_o, s_o) merge.
+- Each run can start with lossy exchanges, in which each directed message is delivered with probability p. It then runs full exchanges until one changes no replica.
+
+- **The (r_o, s_o) merge removes the phantom blocker.** On a triangle and on a line, lossless and lossy, the script finds:
+  - no phantom entry and no robot idled by a phantom;
+  - no conflicting frontier pair and no duplicated content award at a fixed point.
+
+  With the max-bid merge, the fixed points hold 7 084 to 10 920 phantom entries per 20 000 runs. Between 50 and 81 robots per 20 000 runs end idle although the originators' own entries would not block them.
+- **u7 is reproduced.** The max-bid merge leaves i idle. The (r_o, s_o) merge lets i take f after 4 exchanges.
+- **Rule 7 as a one-shot drop does not work through a relay (R5-52).**
+  - Take a line i–j–o. o holds an award that blocks i's task, and o then fails. i's DECIDE or T_hold fires two exchanges before j's.
+  - i drops o's entries. In the next exchange j re-sends them, because a message carries the whole table. i inserts them again, since it holds nothing for (o, f).
+  - When j later drops them too, i still holds them, and i stays idle for the rest of the round.
+  - With a filter instead (ignore o's entries while o is DECIDEd failed), i takes its task at once.
+- **The CommLoss half of rule 7 contradicts FAILURE_RECOVERY §4 (R5-51).**
+  - FAILURE_RECOVERY §4 says that under CommLoss, j "is assumed to continue autonomously (D26). Its *unstarted* tasks are re-auctioned after T_hold. Started tasks stay with j to avoid duplicate effort."
+  - A held frontier award is the task o is pursuing. Rule 7 drops it at T_hold and cites FAILURE_RECOVERY for the drop. So i may take a conflicting frontier while o is still on its way, which is the duplicate pursuit that §4 is there to prevent.
+  - TASK_ALLOCATION §5 ("or after T_hold for CommLoss") is looser than FAILURE_RECOVERY §4. CL-17 inherits that inconsistency and settles it one way without saying so.
+  - The reviewer's own R5-42 remediation ("Apply TASK_ALLOCATION §5 (DECIDE or T_hold) to peer frontier entries") caused this, and ROLE2 followed it.
+- **Shape of a fix [PROPOSED], for ROLE2.**
+  - Within a round, i ignores every frontier entry of o, direct or relayed, from o's "failed" DECIDE until a "recovered" DECIDE or a heartbeat from o (FAILURE_RECOVERY §3 and §4).
+  - Under CommLoss, o's held award counts as started and stays until k_{r+1}, where rule 5 clears it.
+  - From the next round on, a still-partitioned o is unknown to i's component, which allocates independently (TASK_ALLOCATION §5). Any duplicate pursuit across the partition is counted in M-TAE (a).
+  - u9 runs on the line i–j–o, with staggered drops.
+
+### C.9 New findings
+
+Register shape, for ROLE6 to copy into [FINDINGS_REGISTER](FINDINGS_REGISTER.md).
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-51 | 2026-12-10 | P3 CL-17 final text review (`f04d319`) | Minor | CL-17 rule 7 drops all of o's frontier entries when o's CommLoss T_hold elapses, and cites FAILURE_RECOVERY for it. FAILURE_RECOVERY §4 re-auctions only *unstarted* tasks under CommLoss and keeps started tasks with o "to avoid duplicate effort". A held frontier award is o's started task, so rule 7 allows the duplicate pursuit that §4 forbids. TASK_ALLOCATION §5 is looser than §4, and CL-17 settles the inconsistency without stating it. The reviewer's R5-42 remediation caused it | ROLE2: in rule 7, drop o's entries only on the "failed" DECIDE. Under CommLoss, keep o's held award until k_{r+1}, where rule 5 clears it. State that from the next round on a still-partitioned o is unknown to i's component (TASK_ALLOCATION §5), and that duplicate pursuit across the partition counts in M-TAE (a). Alternatively, state the deviation from FAILURE_RECOVERY §4 as part of CL-17, with its reason | open |
+| R5-52 | 2026-12-10 | P3 CL-17 final text review (`f04d319`) | Minor | Rule 7's "i drops every frontier entry of o" reads as a one-shot deletion. A relay j whose DECIDE or T_hold fires later re-sends o's entries in its whole-table message, and i inserts them again. The phantom blocker returns and stays for the rest of the round. The reviewer script reproduces this on a line i–j–o: with a one-shot drop i stays idle after both drops, and with a filter i takes its task (C.8). Test u9 as written does not fix the topology, so it can pass while the defect is present | ROLE2: state the drop as a filter. i ignores o's frontier entries, direct or relayed, from the DECIDE until a "recovered" DECIDE or a heartbeat from o (FAILURE_RECOVERY §3 and §4). ROLE1: in P3_BRIEFS row 6, u9 runs on the line i–j–o with j's drop after i's | open |
+| R5-53 | 2026-12-10 | P3 CL-17 final text review (`f04d319`) | Minor | Rules 5 and 8 leave the round timing underdetermined. (a) D_round counts exchanges and k_r counts steps, and no rule says how many exchanges run per step. So "the schedule must leave at least D_round exchanges between k_r and k_{r+1}" cannot be checked. (b) A robot whose award completes mid-round idles until k_{r+1}, and a task created mid-round (verify from M21, assist from M24) waits until k_{r+1}. The text states neither consequence and gives no criterion for the spacing of (k_r). (c) The text does not state the class of (k_r); class R appears only in DECISION_LOG 84 | ROLE2: state the number of exchanges per step, or that D_round is checked in steps. State the mid-round idle time and task wait as consequences, counted in M-TAE (b). State (k_r) as class R, an experimental condition (ERROR_CONFIG_LOGGING §3.2). ROLE1: when setting (k_r), record the trade-off it fixes: idle time and task wait against the share of rounds that converge within D_round. No value is needed now | open |
+| R5-54 | 2026-12-10 | P3 CL-17 final text review (`f04d319`) | Low | (a) The d_f calibration maps "each cell centre of a cluster", but IMapProvider 1.0 `get_frontiers` returns no cell lists. The text does not say how M25 obtains them, and a builder could add an output, which is a 1.1 change under §10. (b) At the record, two references in SOFTWARE_INTERFACES go stale. The `get_frontiers` row points to "proposed CL-17, as amended in change note §8.2". The §10 row for IMapProvider still says it counts as frozen only after a ROLE5 PASS, although DECISION_LOG 83 froze it | ROLE2: state in the d_f paragraph that the cell sets are recomputed from `get_fused_map` at the frozen v by the §1.3 frontier rule, so no interface change is needed. ROLE1, at the record: update the two references, and decide under §10 whether a reference-only update needs a version step | open |
+| R5-55 | 2026-12-10 | P3 CL-17 final text review (`f04d319`) | Low | Test gaps. (a) u8 asserts "exactly one award per conflicting pair". With three robots, both members of a pair can lose to a third (example in C.6), so the assertion should be "at most one". (b) No unit case covers the mixed bundle, where a robot released from a frontier task outbids a content-task holder. (c) The integration test counts no content-task duplicates, although rule 9 keeps an [ESTABLISHED] claim for them inside the new mixed bundle | ROLE2 with ROLE1 (P3_BRIEFS row 6): change u8 to "at most one". Add u12 for the mixed bundle. Add an integration count (5), content tasks held by two robots in a converged round, with pass = 0 | open |
+
+### C.10 Commands and real output
+
+All commands ran at `4debf1b`, with the working tree clean apart from the untracked `.claude/agents/` and `.claude/roles/`. The line shortened with "..." is marked.
+
+```
+$ git show --stat f04d319 | tail -2
+ docs/handoffs/CL17_M22_CHECK.md | 57 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 57 insertions(+)
+$ git diff --stat 7f5dbe5 HEAD -- implementation/SOFTWARE_INTERFACES.md
+(no output)
+$ grep -n "Started tasks" mathematical_model/FAILURE_RECOVERY.md
+48:| **CommLoss** | j is assumed to continue autonomously (D26). Its *unstarted* tasks are re-auctioned after T_hold. Started tasks stay with j to avoid duplicate effort. ...
+```
+
+The script is one file in `$TMPDIR` (`cl17_mp.py`), run with `code/.venv/bin/python -I`. Its test inputs are:
+- three robots, each with one to three own frontier tasks, and zero to two shared content tasks;
+- centroids uniform in [0, 10]²;
+- bids uniform in [0, 1], or a forced tie at 0.5;
+- d_f uniform in [0.5, 4].
+
+"lossy = n" means n exchanges in which each directed message is delivered with probability p, followed by full exchanges up to a fixed point. "idle-due-to-phantom" counts robots with no award that would have an own task to take if judged on the originators' own entries. These values are test inputs, not project parameters.
+
+```
+max triangle p=1.0 lossy= 0: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=10374 idle-due-to-phantom=73 content-dups=0 max-exchanges=4
+max line     p=1.0 lossy= 0: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=10920 idle-due-to-phantom=81 content-dups=0 max-exchanges=6
+max triangle p=0.5 lossy=10: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=9260 idle-due-to-phantom=66 content-dups=0 max-exchanges=3
+max line     p=0.3 lossy=20: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=7084 idle-due-to-phantom=50 content-dups=0 max-exchanges=5
+seq triangle p=1.0 lossy= 0: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=0 idle-due-to-phantom=0 content-dups=0 max-exchanges=6
+seq line     p=1.0 lossy= 0: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=0 idle-due-to-phantom=0 content-dups=0 max-exchanges=8
+seq triangle p=0.5 lossy=10: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=0 idle-due-to-phantom=0 content-dups=0 max-exchanges=3
+seq line     p=0.3 lossy=20: trials=20000 not-converged=0 conflicting-frontier-pairs=0 phantom-entries=0 idle-due-to-phantom=0 content-dups=0 max-exchanges=5
+u7 chain, max-bid merge: i holds, exchanges: (None, 2)
+u7 chain, (r,s) merge:   i holds, exchanges: (('F', 0), 4)
+rule 7 one-shot drop: i holds after own drop, after j's drop: (None, None)
+rule 7 filter drop:   i holds after own drop, after j's drop: (('F', 0), ('F', 0))
+```
+
+"max-exchanges" includes the final exchange that changes nothing. After a lossy phase, it counts only the exchanges that follow that phase.
+
+doccheck at `4debf1b`, before this section: 10 PASS lines, exit 0. The output after this section and E71 were written is in E71 of [CONSISTENCY_AUDIT](../../reports/CONSISTENCY_AUDIT.md).
