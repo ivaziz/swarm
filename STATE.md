@@ -9,9 +9,9 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | working | M03 fix round: R5-94 shape, v snapshot + per-v cache (R5-95, R5-96), R5-92/93 tests (DECISION_LOG 105) |
+| ROLE3 SLAM / navigation owner | done | M03 fix round at 750a302 (export: 645 passed, 1 skipped) |
 | ROLE4 Simulation / infra owner | done | CI green run 48558856971 (DECISION_LOG 101); R4-1; R5-13 |
-| ROLE5 Independent reviewer | done | M03 PASS at d0eafba (105); next: re-check the M03 fix round |
+| ROLE5 Independent reviewer | working | re-check of the M03 fix round 750a302 |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -21,7 +21,7 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | M03 fix round (row 3) | ROLE3 | on return; then ROLE5 re-check |
+| A | M03 fix-round re-check (row 3) | ROLE5 | on return |
 
 ## Last completed handoff
 
