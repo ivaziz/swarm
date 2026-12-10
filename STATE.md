@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent cd8297c
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 2d91225
 
 ## Seats
 
@@ -9,9 +9,9 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | working | lane M23 (P3_BRIEFS 6) and lane M04 + R5-45 (7) |
+| ROLE3 SLAM / navigation owner | done | M23 at 29732bd, M04 + CL-18 draft at 2d91225; next: M03 after CL-18 is recorded |
 | ROLE4 Simulation / infra owner | done | CI green run 48558856971 (DECISION_LOG 101); R4-1; R5-13 |
-| ROLE5 Independent reviewer | done | M02-2 round PASS at 37c22d9 (DECISION_LOG 98) |
+| ROLE5 Independent reviewer | working | review M23, M04 and CL-18 (rows 4, 5; R5-45) |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -21,16 +21,15 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| B | M23 motion planner (row 5) | ROLE3 | on return; then ROLE5 |
-| A | M04 + R5-45 (row 4) | ROLE3 | on return; then ROLE5 |
+| A | review M23 + M04 + CL-18 (rows 4, 5) | ROLE5 | on return |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M02-2 round review, commit 37c22d9 (PASS)   Date: 2026-12-10
+From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M23 29732bd, M04 + CL-18 draft 2d91225   Date: 2026-12-10
 
 ## Next action
 
-ROLE3_SLAM_NAVIGATION_OWNER: hand back M23 (P3_BRIEFS 6) and M04 with R5-45 (P3_BRIEFS 7). Row 7 waits on the owner class R values.
+ROLE5_INDEPENDENT_REVIEWER: hand back the review of M23, M04 and the CL-18 text.
 
 ## Blocked
 
