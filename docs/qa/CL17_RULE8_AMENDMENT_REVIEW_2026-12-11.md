@@ -331,3 +331,97 @@ The forbidden-term scan of the draft section matched only "no master and no coor
 ## 6. Board note
 
 The dispatching orchestrator instructed ROLE5 to commit this file only. It also instructed ROLE5 not to edit STATE.md, DECISION_LOG, PHASE-STATUS or the findings register. The board update and the register rows are left to ROLE1 and ROLE6.
+
+## § Re-check of 69b0db4
+
+**Scope.** Only the ROLE2 fix round at `69b0db4` of "Rule 8 amendment (draft)" in [CL17_M22_CHECK](../handoffs/CL17_M22_CHECK.md), against R5-115 to R5-121 above. Reviewed at HEAD `69b0db4`. The reviewer did not write the draft or the fixes, and fixed nothing.
+
+**Verdict: PASS.** No Critical or Major finding. R5-115 to R5-121 are closed. Two of the fixes leave a residual, recorded as new findings: R5-122 Minor (from R5-116) and R5-123 Minor (from R5-115). There is also one Low, R5-124. In both Minor cases the residual partly comes from ROLE5's own "what remains" wording in §5, which ROLE2 followed. The amendment can be recorded after the three wording fixes below. None of them needs a new measurement.
+
+### R.1 Verdict per finding
+
+| Finding | Fix in 69b0db4 | Verdict |
+|---|---|---|
+| R5-115 (Minor) | E flags events anywhere in (k_r, k_{r+1}]. C.2 is restricted to unflagged rounds. Flagged rounds are exempt from the self-check. Flagged rounds log counts (2) to (5) at the convergence exchange. G adds a test for a DECIDE after the convergence exchange | **Closed.** Points (a) to (d) of "what remains" are all answered. Residual: the heartbeat clause of the flag is too broad (R5-123). ROLE2's logging choice is judged in R.2 |
+| R5-116 (Minor) | E, F and H use writer-connectivity, and the upper-bound wording is kept | **Closed, with residual R5-122.** Measured in R.3: the claim holds for frontier writers, but not for "a content claim" read literally |
+| R5-117 (Low) | C.3 states the x = 0 case, and G tests it | **Closed.** The stated condition (no frozen frontier and no content bid) is exact. A frozen frontier creates keys that exist only in its owner's table. Any content bid is claimed at `set_tasks` by `_bundle`, because any bid beats no bid. Either one makes the tables differ at x = 0 |
+| R5-118 (Low) | E no longer says the round is "already logged". G adds the CBBA round tag to `transmission` and `delivery` records | **Closed** |
+| R5-119 (Low) | D, A2 now reads 6, 11 and 14, with the correction cited | **Closed** for the draft. DECISION_LOG 108 (a) still carries 15. That correction belongs to ROLE1 at the record, as §5 says |
+| R5-120 (Low) | E states that counts (2) and (5) check the implementation only | **Closed** |
+| R5-121 (Low) | The three tags now read "[PROPOSED; in-project measurement, R5-10x …]" | **Closed.** No "[ESTABLISHED: R5-" tag remains in the section (R.4). The CLAUDE.md vocabulary has no "measured" tag. [PROPOSED] with an explicit in-project pointer is acceptable |
+
+### R.2 ROLE2's choice: flagged rounds log counts (2) to (5) at the convergence exchange
+
+**Judgement: sound, with one gap (R5-124).**
+- *Why it is sound.* It keeps one logging point for every round. Counts (2) and (5) are meaningful only at an agreement state (R5-120), so logging them at k_{r+1} in a flagged round would record a state that may no longer agree. A count (2) or (5) above 0 there would come from `on_failed` or a lifted filter, not from the protocol, and it would mix the two. The flag tells the reader that the awards may not stand to k_{r+1}. Count (4) is the one count that can actually move after the exchange (the §2.2 counterexample), and the flag covers it.
+- *What the reader cannot tell.* "Reported separately" does not say whether a flagged round is also included in the main count (1), in counts (2) to (5), and in the converged-round denominator of the count (3) statistic (F, last bullet). A flagged round can agree and then stop agreeing (§4.5). If it counts as converged in the main figures, that shapes count (1) and the count (3) denominator. If it does not, that changes the n that 107 (a) requires. ROLE4 needs this stated before implementing (R5-124).
+
+### R.3 Writer-connectivity, measured (R5-116 re-check)
+
+The probe `$SCRATCH/r8/r8wc.py` reuses the instances and loss model of the §4.4 lossy probe unchanged: same RNG order, delivery probability P, delay of 1 to 3 exchanges, horizon 60, seeds 0 to 1999, three rounds each. It builds the delivery graph up to the agreement exchange, or up to the horizon, as in §4.4. It then evaluates three conditions:
+- *literal*, the 69b0db4 wording: every robot with a non-empty own frontier set, or that held a content claim at any exchange up to agreement, reaches every robot;
+- *final winners*: the same, but with content claimants restricted to the winners in the agreed state;
+- *necessary form*: every robot with a non-empty own set reaches all robots, and for each content task with at least one bid, some bidder of that task reaches all robots.
+
+```
+$ cd code; for p in 0.2 0.5; do PYTHONPATH=src .venv/bin/python $SCRATCH/r8/r8wc.py 0 2000 $p; done
+P 0.2 d_f 1.5 seeds 0..1999 horizon 60: rounds 6000 agreed 5980
+  agreed but not writer-connected (literal): 6 [(310, 0, 2, 1, 1), (738, 0, 3, 2, 1), (752, 0, 2, 1, 1), (1631, 0, 2, 1, 1), (1971, 0, 3, 2, 1), (1971, 1, 3, 2, 2)]
+  agreed but not writer-connected (final content winners): 0
+  agreed but failing the necessary form: 0
+  not agreed: writer-connected (literal) 20  not 0
+P 0.2 d_f 4.0 seeds 0..1999 horizon 60: rounds 6000 agreed 5978
+  agreed but not writer-connected (literal): 6 [(310, 0, 2, 1, 1), (738, 0, 3, 2, 1), (752, 0, 2, 1, 1), (1631, 0, 2, 1, 1), (1971, 0, 3, 2, 1), (1971, 1, 3, 2, 2)]
+  agreed but not writer-connected (final content winners): 0
+  agreed but failing the necessary form: 0
+  not agreed: writer-connected (literal) 22  not 0
+P 0.5 d_f 1.5 seeds 0..1999 horizon 60: rounds 6000 agreed 6000
+  agreed but not writer-connected (literal): 3 [(752, 0, 2, 1, 1), (1216, 0, 2, 1, 1), (1631, 0, 2, 1, 1)]
+  agreed but not writer-connected (final content winners): 0
+  agreed but failing the necessary form: 0
+  not agreed: writer-connected (literal) 0  not 0
+P 0.5 d_f 4.0 seeds 0..1999 horizon 60: rounds 6000 agreed 6000
+  agreed but not writer-connected (literal): 3 [(752, 0, 2, 1, 1), (1216, 0, 2, 1, 1), (1631, 0, 2, 1, 1)]
+  agreed but not writer-connected (final content winners): 0
+  agreed but failing the necessary form: 0
+  not agreed: writer-connected (literal) 0  not 0
+```
+
+The tuples are (seed, round, robots, robots with an empty own set, claimants that lost their content claim).
+
+- *Frontier writers: the claim holds.* An own frontier entry carries the round r_o = r and exists only in its originator's table at `set_tasks`. A robot i ≠ o can therefore obtain it only through a chain of round-r deliveries from o, which is a path o ⇝ i in the delivery graph.
+- *Content claimants: the literal reading fails.* A robot that claims a content task at `set_tasks` and is later outbid has written an entry, but no other replica needs that entry. In each listed round, at least one such outbid claimant did not reach every robot, and the replicas still agreed: 6 rounds at P = 0.2 and 3 at P = 0.5. In those rounds, writer-connectivity as worded is not necessary for agreement. A protocol failure in a round of this kind would go to (1b), so the "upper bound" sentence for (1a) is still not true in general (R5-122).
+- *The necessary form holds in every round measured.* For each content task, the agreed winner w is one of its bidders, and every other replica holds w's entry, which originates only at w. Some bidder therefore reaches all robots. Unlike "final winner", this form can be computed for rounds that did not agree, which is where the (1a)/(1b) split is used.
+- *ENG-0 is unaffected.* B3 has no content tasks, and no live robot froze an empty own set (§4.2). There, writer-connected is the same as strongly connected, and the §3 figures stand.
+
+### R.4 Other checks
+
+```
+$ sed -n 95,175p docs/handoffs/CL17_M22_CHECK.md | grep -n -i "strong\|ESTABLISHED: R5\|15 of\|already logged\|heartbeat"
+16:2. *Agreement is absorbing within an unflagged round* [...] or heartbeat event anywhere in (k_r, k_{r+1}] [...]
+37:  - Call the delivery graph *writer-connected* [...] so strong connectivity is not necessary for agreement; writer-connectivity is (R5-116).
+42:- *Rounds with a failure event.* A round is flagged if a failure, a "failed" or "recovered" DECIDE, or a heartbeat (rule 7) occurs anywhere in (k_r, k_{r+1}] [...]
+72:| R5-115 (Minor) | [...] heartbeat events [...]
+73:| R5-116 (Minor) | E replaces strong connectivity by writer-connectivity [...]
+75:| R5-118 (Low) | E no longer says the round is already logged. [...]
+$ grep -n -i "heartbeat" mathematical_model/FAILURE_RECOVERY.md | head -2
+11:Robot i models the inter-arrival times of j's heartbeats [...]
+15:[...] The floor σ_min keeps F defined when heartbeats are perfectly periodic in simulation (σ_h = 0). [...]
+$ python3 tools/doccheck.py | grep -c "^PASS"
+10
+```
+
+- *No strong-connectivity residue.* The only remaining mentions of strong connectivity are the sentence explaining why it is not necessary, and the fix table.
+- *Heartbeats.* FAILURE_RECOVERY §1 models heartbeats as periodic, with period T_hb (NOTATION). Every round of at least T_hb steps therefore contains a heartbeat. As written, from P5 on, when heartbeats run, the flag in C.2 and E sets on every such round (R5-123).
+
+### R.5 New findings
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-122 | 2026-12-11 | CL-17 rule 8 amendment re-check (69b0db4) | Minor | E defines a writer as a robot with "a non-empty own frontier set, or a content claim" and calls writer-connectivity necessary for agreement. A content claimant that is later outbid needs to reach no one. On the lossy harness, 6 (P = 0.2) and 3 (P = 0.5) agreeing rounds were not writer-connected in this sense, each with such a claimant (R.3). The (1a) upper-bound sentence is therefore still not true in general. The residue comes from ROLE5's suggested wording in R5-116. ENG-0 B3 is unaffected, because it has no content tasks | ROLE2: in E, define the condition as "every live robot with a non-empty own frontier set reaches every live robot, and for each content task with at least one bid, some live bidder of it reaches every live robot". This form is necessary (R.3), held in every round measured, and can be computed for rounds that did not agree. F and H keep the term | open (ROLE2) |
+| R5-123 | 2026-12-11 | CL-17 rule 8 amendment re-check (69b0db4) | Minor | C.2 and E flag a round for "a heartbeat (rule 7)" anywhere in (k_r, k_{r+1}]. Heartbeats are periodic (FAILURE_RECOVERY §1, T_hb), so from P5 on almost every round would be flagged. The C.2 self-check would then never run, and the flagged/unflagged split would be empty. Only a heartbeat that lifts an active rule 7 filter (`on_alive` for an o in the filter set) can break monotonicity. P3 B3 has no heartbeat path (§4.6), so P3 figures are unaffected. The residue comes from ROLE5's wording "heartbeat event" in R5-115 | ROLE2: in C.2, E and G, replace "a heartbeat" by "a heartbeat from an originator o that lifts an active rule 7 filter at some live robot". ROLE4 then logs the flag from the filter-lift event, not from heartbeat receipt | open (ROLE2) |
+| R5-124 | 2026-12-11 | CL-17 rule 8 amendment re-check (69b0db4) | Low | E says that flagged rounds are "reported separately". It does not say whether they are also included in the main count (1), in counts (2) to (5), and in the converged-round denominator of the count (3) statistic (F). A flagged round can agree and then stop agreeing (§4.5) | ROLE2: one sentence in E saying whether flagged rounds are excluded from, or included in, the main counts and the count (3) denominator | open (ROLE2) |
+
+### R.6 Board note
+
+As in §6, the dispatching orchestrator instructed ROLE5 to commit this file only. STATE.md, DECISION_LOG, PHASE-STATUS and the findings register are left to ROLE1 and ROLE6. The register rows to carry over are: R5-115 to R5-121 closed, and R5-122 to R5-124 open (ROLE2).
