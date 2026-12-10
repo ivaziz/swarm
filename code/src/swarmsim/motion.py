@@ -47,7 +47,10 @@ def _index(p: float, cell: float, n: int) -> int | None:
     """Cell index of coordinate p; a point on a shared cell boundary goes to the lower index (§1.1 Endpoints).
 
     Decided on the exact values of the floats p and ℓ (R5-80), so no rounding of p/ℓ enters: p lies in cell k iff
-    k·ℓ < p ≤ (k+1)·ℓ, cell 0 also takes p = 0, and p outside [0, n·ℓ] gives None (never index n)."""
+    k·ℓ < p ≤ (k+1)·ℓ, cell 0 also takes p = 0, and p outside [0, n·ℓ] gives None (never index n).
+    A non-finite p (nan, ±inf) lies in no cell and gives None (R5-91)."""
+    if not math.isfinite(p):
+        return None
     t = Fraction(p) / Fraction(cell)
     if not (0 <= t <= n):
         return None

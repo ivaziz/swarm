@@ -145,6 +145,22 @@ def test_occupied_or_outside_endpoint():
     assert not plan(*args, (M(0.5), M(2.1)), centre((0, 0), 1)).reachable
 
 
+def test_nan_endpoint_unreachable():
+    """R5-91: a nan coordinate lies in no cell, so plan refuses it instead of raising from Fraction."""
+    z = np.zeros((2, 2), int)
+    args = (z.astype(bool), z, z, z, M(1), lam(0))
+    assert not plan(*args, (M(float("nan")), M(0.5)), centre((0, 0), 1)).reachable
+    assert not plan(*args, centre((0, 0), 1), (M(0.5), M(float("nan")))).reachable
+
+
+def test_inf_endpoint_unreachable():
+    """R5-91: an infinite coordinate lies outside the grid, so plan refuses it instead of raising from Fraction."""
+    z = np.zeros((2, 2), int)
+    args = (z.astype(bool), z, z, z, M(1), lam(0))
+    assert not plan(*args, (M(float("inf")), M(0.5)), centre((0, 0), 1)).reachable
+    assert not plan(*args, centre((0, 0), 1), (M(0.5), M(float("-inf")))).reachable
+
+
 def test_same_cell_and_boundary_lower_index():
     occ = np.zeros((2, 3), bool)
     u = np.ones(occ.shape, int)

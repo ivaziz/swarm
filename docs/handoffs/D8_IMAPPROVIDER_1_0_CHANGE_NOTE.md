@@ -362,13 +362,13 @@ The text stands in SOFTWARE_INTERFACES §1.4, below the calibration table, and t
 - *What it simplifies.* With d_nar = 0, r(c) ≡ 0, so the narrow-passage component of risk(P) is 0 in the path-risk sum of REINFORCEMENT_LEARNING §3 and in risk_j(g) of MAV-6. The formulas keep their form; u(c) and l(c) are unchanged; risk(P) ∈ [0, 2 d(P)] in this scope.
 - *Reason.* The simulated robot is a point with no footprint. Its mover refuses occupied cells and diagonal gaps (DECISION_LOG 48), so a free cell next to an obstacle is no harder to cross than any other, and a positive d_nar would add a cost with no physical counterpart and no measured basis (R5-33).
 - *Calibration consequence.* risk_max is measured on P3 to P10 pilot paths with r ≡ 0. Results from these phases state that the narrow-passage term was 0.
-- *Restoring rule (P11).* P11 rule: d_nar = ℓ/2 + r_fp + d_m, measured once from the centre of the nearest occupied cell as in the r(c) test, where ℓ/2 is the half cell from that centre to the cell's side, r_fp is the target platform's footprint radius read from its configuration, and d_m ≥ 0 is a clearance margin estimated on P11 pilot runs as an upper quantile of the pose error perpendicular to the nearest obstacle, with no costmap inflation radius added. At the first P11 run r(c) re-enters, risk_max is re-measured on P11 pilot paths and w_0 is re-derived (steps 3 and 4 of the λ_path order). λ_path does not change, because it does not depend on d_nar.
+- *Restoring rule (P11).* P11 rule: d_nar = ℓ/2 + r_fp + d_clr, measured once from the centre of the nearest occupied cell as in the r(c) test, where ℓ/2 is the half cell from that centre to the cell's side, r_fp is the target platform's footprint radius read from its configuration, and d_clr ≥ 0 is a clearance margin estimated on P11 pilot runs as an upper quantile of the pose error perpendicular to the nearest obstacle, with no costmap inflation radius added. At the first P11 run r(c) re-enters, risk_max is re-measured on P11 pilot paths and w_0 is re-derived (steps 3 and 4 of the λ_path order). λ_path does not change, because it does not depend on d_nar.
 
 ### 10.4 Follow-ups outside ROLE3's file scope
 
 | Item | Owner | Action |
 |---|---|---|
 | CL-18 | ROLE5, then ROLE1 | Review §10.3; record it in DECISION_LOG with its number; close R5-45 in the findings register |
-| NOTATION r_fp, d_m | ROLE1 | Define both symbols of the CL-18 restoring rule in NOTATION.md (d_infl is no longer used, R5-86) |
+| NOTATION r_fp, d_clr | ROLE3 (done, DECISION_LOG 103) | Both symbols of the CL-18 restoring rule are defined in NOTATION.md §14. The clearance margin is d_clr, not d_m, because d_m is already the meeting-feature dimension of ADAPTIVE_MEETING_PROTOCOL (d_infl is no longer used, R5-86) |
 | M04 status record to M16 | ROLE1 | Brief it with M16 (P5): the single-writer register, its heartbeat payload and the ev_2 reader |
 | Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT, PHASE-STATUS row 4, STATE.md. The M04 brief does not list them |
