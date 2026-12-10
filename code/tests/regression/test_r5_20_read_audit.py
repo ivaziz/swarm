@@ -175,7 +175,10 @@ def test_static_read_audit_detects_a_new_reader(tmp_path):
 # name assigned from a plan expression in the same file. Every touch of a plan expression is a place; a subscript or a
 # .get(...) on one is an indexed read, and iteration over one (for, .items(), .values(), .keys()) is a read with index
 # "*". Limit: it is syntactic. A plan reached through a computed string (vars, __dict__, getattr with a non-constant
-# name), through an alias held in an attribute or a container, or through a function's return value is not seen. The
+# name), through an alias held in an attribute or a container, or through a function's return value is not seen. Nor,
+# starting in an allowed function, are four forms (R5-73): a tuple-unpacking alias (p, _ = m["plan"], 0), the plan
+# passed to a helper whose parameter has another name, m["plan"].__getitem__(i), and an index renamed (j = i; m["plan"][j] passes the
+# by-name index check). The
 # simulator, which builds the plan, is exempt; a harness that passes the plan to the factory must be added to
 # PLAN_ALLOWED by name.
 PLAN_NAMES = {"plan", "deployment_plan"}

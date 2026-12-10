@@ -141,3 +141,93 @@ def test_active_set_cycle_exit_is_not_converged_and_returns_the_solved_set(monke
     assert b0.m["active"] == () and b0.m["converged"] is False
     assert not cslam.is_healthy(b0.m, Quantity(3, STEP)).healthy
     assert cslam.get_transform(b0.m, 0, 1).status == "prior-only"
+
+
+# ---------------------------------------------------------------- loop termination (M02-2), leaf flag (R5-72), R5-48
+
+TWO_NODES = (np.zeros((2, 3)), [(None, 0, np.array([1.0, 2.0, 0.3]), T.S), (0, 1, np.array([1.0, 0.0, 0.4]), T.S)])
+
+
+def scripted_kkt(monkeypatch, script):
+    """Replace _kkt: call c (0-based) returns script(c, real system) and is counted."""
+    calls, real = [], cslam._kkt
+
+    def kkt(y, factors):
+        calls.append(len(calls))
+        return script(len(calls) - 1, *real(y, factors))
+
+    monkeypatch.setattr(cslam, "_kkt", kkt)
+    return calls
+
+
+@pytest.mark.parametrize("nan_at", [0, 1])
+def test_gauss_newton_non_finite_step_exits_not_converged_with_the_last_finite_iterate(monkeypatch, nan_at):
+    """A NaN step made both exit tests false, so the loop never ended (M02-2). Now it exits, converged = false, and y
+    is the last finite iterate. The NaN is scripted into the right-hand side of Gauss–Newton call nan_at."""
+    y0, factors = TWO_NODES
+    calls = scripted_kkt(monkeypatch, lambda c, k, rhs: (k, np.full_like(rhs, np.nan) if c == nan_at else rhs))
+    y, sigma, converged = cslam._gauss_newton(y0, factors)
+    assert converged is False and len(calls) == nan_at + 2  # nan_at finite steps, the NaN one, the covariance
+    assert np.all(np.isfinite(y)) and np.all(np.isfinite(sigma))
+    if nan_at == 0:
+        assert np.array_equal(y, y0)
+    else:  # one real step from y0
+        monkeypatch.undo()
+        k, rhs = cslam._kkt(y0, factors)
+        expect = y0 + cslam.splu(k).solve(rhs)[:y0.size].reshape(-1, 3)
+        expect[:, 2] = [cslam.wrap(t) for t in expect[:, 2]]
+        assert np.array_equal(y, expect)
+
+
+def test_gauss_newton_iteration_cap_stops_a_slowly_contracting_loop(monkeypatch):
+    """Scripted steps 0.9^c never stall and reach the tolerance only after about 170 steps. The cap
+    n_max = 1 + ⌈log2(s_1 / τ_1)⌉ stops the loop and reports converged = false (M02-2)."""
+    y0 = np.zeros((2, 3))
+    calls = scripted_kkt(monkeypatch, lambda c, k, rhs: (cslam.sparse.identity(6, format="csc"), np.full(6, 0.9 ** c)))
+    _, _, converged = cslam._gauss_newton(y0, TWO_NODES[1])
+    n_max = 1 + math.ceil(math.log2(1.0) - math.log2(cslam.convergence_tol(np.ones((2, 3)))))
+    assert converged is False and len(calls) == n_max + 1 and n_max == 27
+
+
+def test_active_set_loop_is_capped_at_l_plus_one_passes(monkeypatch):
+    """Two closures, scripted kernel sets {a, b} -> {a} -> {b} -> {} never repeat within L + 1 = 3 passes. The cap
+    returns the set solved in pass 3, not converged (M02-2). Without it the loop would run a fourth pass."""
+    _, graphs, init = T.truth_graphs(n_robots=2, nodes=(0, 2, 4))
+    assert cslam.attached(graphs) == [(0, 1, 2), (0, 1, 4)]
+    solves, gn = [], cslam._gauss_newton
+
+    def counted(y, factors):
+        solves.append(len(factors))
+        return gn(y, factors)
+
+    keep = {1: {1}, 2: {2}, 3: set(), 4: {1, 2}}  # pass -> node index ia of the closures the kernel keeps
+    monkeypatch.setattr(cslam, "_gauss_newton", counted)
+    monkeypatch.setattr(cslam, "_norm2", lambda y, f: 0.0 if f[0] in keep[len(solves)] else 1e6)
+    _, _, _, active, converged = cslam.solve_cs1(graphs, T.S, Quantity(9.0, DIMENSIONLESS), init)
+    assert len(solves) == 3 and active == frozenset({(0, 1, 4)}) and converged is False
+
+
+def test_leaf_extension_keeps_the_converged_flag_of_the_solve_it_extends(monkeypatch):
+    """R5-72: stall the first solve, then add only leaf nodes. No re-solve runs, so the flag stays false."""
+    monkeypatch.setattr(cslam, "convergence_tol", lambda y: -1.0)
+    bot = T.Bot(0, (0.0, 0.0, 0.0))
+    bot.step(np.zeros(3))
+    assert bot.m["converged"] is False
+    monkeypatch.undo()  # a re-solve now would converge, so a flag reset would show
+    solves, solve = [], cslam.solve_cs1
+    monkeypatch.setattr(cslam, "solve_cs1", lambda *a: solves.append(1) or solve(*a))
+    key = bot.m["solved"]
+    for _ in range(6):
+        bot.step(np.array([0.5, 0.0, 0.1]))
+    assert len(bot.m["graphs"][0]["nodes"]) == 4 and not solves and bot.m["solved"] == key
+    assert bot.m["converged"] is False and not cslam.is_healthy(bot.m, Quantity(bot.k, STEP)).healthy
+
+
+def test_tiny_positive_variance_is_a_soft_factor_not_an_equality_constraint():
+    """R5-48 is an exact-zero test: a variance of 1e-12 is a soft factor (no row of A) and leaves its variance in Σ."""
+    tiny = np.diag([1e-12, 0.01, 0.0025])
+    y0, factors = np.zeros((2, 3)), [TWO_NODES[1][0], (0, 1, np.array([1.0, 0.0, 0.4]), tiny)]
+    k, _ = cslam._kkt(y0, factors)
+    assert k.shape == (6, 6)
+    still = [TWO_NODES[1][0], (0, 1, np.array([1.0, 0.0, 0.4]), np.diag([0.0, 0.01, 0.0025]))]
+    assert cslam._kkt(y0, still)[0].shape == (7, 7)  # the exact zero is a constraint row

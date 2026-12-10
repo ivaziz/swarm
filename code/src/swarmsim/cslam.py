@@ -19,7 +19,8 @@ whose variance is exactly zero (the exact-zero-diagonal test, R5-48), stopped wh
 most √ε_mach · max(1, max |y|), a numerical setting derived from float64 precision, not a model value. The robust
 kernel ϱ of CS-1 is the truncated quadratic on the normalised closure residual, applied to inter-robot closures only:
 a closure whose squared Mahalanobis residual exceeds c_ϱ² gets zero weight, and the active set is iterated to a fixed
-point (or the first repeated set, which marks the solve not converged). The KKT system is assembled and factorised
+point (or the first repeated set, or L + 1 passes for L closures, which mark the solve not converged; Gauss–Newton
+also stops not converged on a non-finite step or at its iteration cap, M02-2). The KKT system is assembled and factorised
 sparse (scipy.sparse, R5-64). c_ϱ (``scenario.slam.lc_kernel``) has no value here; calibration method: the
 smallest value that leaves every closure active at the CS-1 solution on outlier-free nominal pilot runs (1.1
 generates no outliers, so there the robust solve equals the least-squares solve), re-estimated against the selected
@@ -233,20 +234,31 @@ def _kkt(y, factors):
 
 def _gauss_newton(y, factors):
     """Gauss–Newton on the sparse KKT system (sparse LU). Returns y, its covariance and converged: false when the loop
-    stopped because the step no longer shrank before reaching the convergence tolerance (R5-68).
+    stopped because the step no longer shrank before reaching the convergence tolerance (R5-68), because the step was
+    not finite (M02-2: y keeps the last finite iterate), or at the iteration cap n_max = 1 + ⌈log2(s_1 / τ_1)⌉, with
+    s_1 the first step and τ_1 the tolerance after it. [PROPOSED] n_max is the iteration count of a loop whose step at
+    least halves each iteration; a solve that needs more contracts at an average rate above 1/2, outside the fast
+    local regime of Gauss–Newton, and is reported not converged, as a stall is. No model constant enters: s_1 ≤
+    float64 max and τ_1 ≥ √ε_mach bound n_max by 1 + ⌈log2(1.8e308 / 1.5e-8)⌉ = 1051 in the worst case.
     shortcut: the covariance is the full 3N × 3N block, O(N²) memory, of which m keeps only blocks; recover selected
     blocks instead if a pilot-run profile shows this recovery dominating the update time."""
-    prev, converged = math.inf, False
+    prev, converged, n, n_max = math.inf, False, 0, math.inf
     while True:
         k, rhs = _kkt(y, factors)
         dx = splu(k).solve(rhs)[:y.size].reshape(-1, 3)
+        step = float(np.abs(dx).max())
+        if not math.isfinite(step):  # NaN or inf: both tests below would be false for NaN and never exit (M02-2)
+            break
+        n += 1
         y = y + dx
         y[:, 2] = [wrap(t) for t in y[:, 2]]
-        step = float(np.abs(dx).max())
-        if step <= convergence_tol(y):
+        tol = convergence_tol(y)
+        if step <= tol:
             converged = True
             break
-        if step >= prev:
+        if n == 1 and tol > 0:  # tol > 0 in use; the stall test scripts tol < 0 to force the stall exit
+            n_max = 1 + math.ceil(math.log2(step) - math.log2(tol))  # difference: step / tol may overflow
+        if step >= prev or n >= n_max:
             break
         prev = step
     k, _ = _kkt(y, factors)
@@ -282,7 +294,11 @@ def solve_cs1(graphs, prior_cov, c2: Quantity, init=None):
     """CS-1 over ``graphs`` (robot -> {"prior", "nodes", "odom", "odom_cov", "lc"}). Returns the node labels in
     variable order, the world poses y (N, 3), their joint covariance (3N, 3N), the active closure ids (the set y was
     solved with) and converged. converged is true iff the last Gauss–Newton solve converged and the active set is a
-    fixed point, i.e. equals the set the kernel keeps at y. On the cycle exit (a repeated set) it is false (R5-71)."""
+    fixed point, i.e. equals the set the kernel keeps at y. On the cycle exit (a repeated set) it is false (R5-71).
+    The loop ends: every pass that does not return adds a new set to ``seen``, so there are at most 2^L passes for L
+    closures, and it is capped at L + 1 passes (M02-2), which returns as the cycle exit does. [PROPOSED] L + 1 is the
+    pass count of a set that only shrinks, at least one closure per pass, plus the confirming pass; a longer run
+    re-admits a dropped closure, i.e. oscillates, which is the regime the cycle exit already reports not converged."""
     keys = [(j, int(k)) for j in sorted(graphs) for k in graphs[j]["nodes"]]
     idx = {key: n for n, key in enumerate(keys)}
     y = np.zeros((len(keys), 3))
@@ -305,7 +321,7 @@ def solve_cs1(graphs, prior_cov, c2: Quantity, init=None):
     while True:
         y, sigma, gn_ok = _gauss_newton(y, factors + [loops[f] for f in sorted(active)])
         new = frozenset(f for f in loops if Quantity(_norm2(y, loops[f]), DIMENSIONLESS) <= c2)
-        if new == active or new in seen:
+        if new == active or new in seen or len(seen) >= len(loops):
             return keys, y, sigma, active, gn_ok and new == active
         seen.add(active)
         active = new
