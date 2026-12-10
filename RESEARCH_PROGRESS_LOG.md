@@ -83,6 +83,7 @@
 | 2026-12-10 | P3 CL-17 text | ROLE2 wrote the final CL-17 text (`f04d319`): single-writer entries, synchronised rounds, rules for stale originators, scoped guarantees and the unit cases u1 to u11. It goes to ROLE5 for review before it is recorded (DECISION_LOG 84). |
 | 2026-12-10 | P3 CL-17 review | ROLE5 reviewed the final CL-17 text and gave PASS (`2f48742`). A message-passing simulation of 20 000 runs per setting showed no phantom blockers under the single-writer merge, against 7 084 to 10 920 under the max-bid merge. R5-51 to R5-55 are Minor or Low. ROLE2 rewrites rule 7 before the record. |
 | 2026-12-10 | P3 CL-17 recorded | ROLE2 rewrote CL-17 rule 7 (`cc4886e`). The orchestrator recorded CL-17 (DECISION_LOG 85; DESIGN_DECISIONS §3), updated the SOFTWARE_INTERFACES status texts and the M22 definition of done, and sent the M22 changes to ROLE2. |
+| 2026-12-10 | P3 M02 | ROLE3 built the M02 pose-graph estimator (`0e674e8`): CS-1, anchoring and the R5-20 read audit. The orchestrator re-ran its 24 tests, which pass. M02 is blocked on `get_transform` before a peer's graph arrives. The orchestrator decided a deployment-plan input as IMapProvider 1.1, and ROLE3 chose variance proportional to distance for R5-38 (DECISION_LOG 86). |
 
 ## Verification Method for References
 
