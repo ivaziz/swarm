@@ -548,5 +548,39 @@ Where A is implemented: nowhere. No file in `code/` contains the ordering or the
 - DESIGN_DECISIONS §3 now carries a note under its heading. The note says that the clarifications there carry no individual supervisor approval and that, from 99 (c) on, they are settled under this rule.
 
 **Row 7 is unblocked.** Its entry list (106) gains the configuration entries for these five values and the step order of (b) | Owner answer to item 4 and two corrections | [CL17_M22_CHECK](docs/handoffs/CL17_M22_CHECK.md) rules 5 and 8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 |
+| 108 | 2026-12-11 | APPROVED | **Row 7a closed. Two row 8 entry conditions are added, and the basis of D_round is withdrawn for the ENG-0 channel.**
+
+**Evidence.**
+- ROLE5 reviewed `c2593ad` at `9398c75`: PASS. It raised R5-103 to R5-108 (Minor) and R5-109 to R5-114 (Low), none Critical or Major.
+- The orchestrator re-ran the suite on a clean `git archive c2593ad` export: `655 passed, 1 skipped`.
+- CI run 48655020847 on `c2593ad` passed every job.
+- The B1 digest is unchanged. The B2 and B3 digests are identical across two processes on seeds 1, 2 and 3 (ROLE5).
+
+**(a) D_round: the basis in 107 (a) does not hold on the ENG-0 channel (R5-104).**
+- 107 (a) justified 20 steps by lossless test doubles that deliver every message at the next step.
+- On the ENG-0 channel:
+  - delivery on linked attempts has mean 0.207;
+  - 31 % of attempts have no link;
+  - no message arrives before step k + 2.
+- Under the rule 8 criterion, 0 to 1 of 29 rounds per seed converge. If the replicas are read directly, they agree within D_round in 6, 11 and 15 of 29 rounds.
+- The value 20 stays in the configuration, because it is the owner's value and the orchestrator does not change it. It is not used to judge H-CL17 (i) until two things are done:
+  1. the convergence criterion is settled under (b);
+  2. the owner has re-decided D_round, with measured figures under that criterion.
+- This is item 4 territory, so the owner is asked once those figures exist.
+
+**(b) Convergence criterion (R5-103, R5-104): settled seat to seat before row 8 evaluates counts (1) to (3).**
+- The round check accepts tables that are not the senders' latest (R5-103). Rule 8's "one full exchange with every message delivered" almost never happens on a lossy channel.
+- ROLE2, the owner of M22 and CL-17, drafts the replacement of the rule 8 criterion, for example agreement of the replicas read on the M25 side.
+- ROLE5 reviews the draft. The orchestrator records it as an amendment to CL-17. ROLE4 then implements it in `b3.RoundMonitor`.
+
+**(c) B2 and B3 are not comparators yet (R5-107, R5-108).**
+- Coverage is 0.17 to 0.57, against 0.98 for B1. Final pose errors reach 4.67 m.
+- No B2 or B3 figure enters a comparison until the causes are separated. The candidate causes are M02 drift at the ENG-0 rates, rigid submaps, and the stall rule.
+- This is the first part of row 7b, given to ROLE3 (P3_BRIEFS §10), before the L_free and L_occ calibration. Calibrating against a map that is distorted by pose error would fold pose error into the thresholds.
+
+**(d) Owed at row 8, not worked now:**
+- R5-105 (β = 1 is a new ENG-0 value, not a repeat);
+- R5-106 (λ_path = 0 is hard-coded, so the P3 B3 is narrower than BASELINE_COMPARISONS B3);
+- R5-109 to R5-114 (Low) | Independent review PASS; CI evidence | [Row 7a review](docs/qa/P3_ROW7A_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) §9, §10 |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

@@ -102,6 +102,7 @@
 | 2026-12-10 | P3 M03 fix round | M03 review PASS (`d0eafba`); ROLE3 fix round `750a302`: §1.3 record shape, v-snapshot of the link record, one fusion per input (bid round 290 ms to 6 ms), R5-92/93 tests. Export re-run 645 passed, 1 skipped; CI on `fb33e6e` green (DECISION_LOG 105). |
 | 2026-12-10 | P3 modules complete | M03 re-check PASS (`632909e`), CI green on `c6ec784`; row 3 closed; R5-100 retagged. Only row 7 remains, blocked on class R values (DECISION_LOG 106). |
 | 2026-12-10 | Class R values; row 7 | Owner set the five class R values; the orchestrator recorded each with its reason and range ends, answered the spacing-equals-deadline question by code, test and re-run, corrected T1-3 A to provisional, and stated the seat-to-seat closure rule (DECISION_LOG 107). Row 7a brief written (P3_BRIEFS §9) and sent to ROLE4. |
+| 2026-12-11 | Row 7a closed | B2 and B3 run through `run_episode` (ROLE4 `c2593ad`), review PASS (ROLE5 `9398c75`), CI green. Rule 8 convergence is rare on the ENG-0 channel and B2/B3 coverage is low; the criterion goes to ROLE2 and the diagnosis plus calibration to ROLE3 (DECISION_LOG 108). |
 
 ## Verification Method for References
 

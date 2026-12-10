@@ -267,3 +267,31 @@ Never: git commit --amend, rebase or reset
 Blocked by: nothing (DECISION_LOG 107)
 ```
 
+Row 7a closed (DECISION_LOG 108).
+
+## 10. Brief: row 7b, diagnosis of B2/B3, then L_free and L_occ calibration
+
+```
+Row: 7b   Phase: P3   Owner: ROLE3 SLAM / navigation owner
+Read: DECISION_LOG 107 (a), 108 (c); row 7a review (docs/qa/P3_ROW7A_INDEPENDENT_REVIEW_2026-12-10.md)
+      R5-107, R5-108, R5-114; docs/handoffs/ROW7A_B2_B3_CHANGE_NOTE.md; SOFTWARE_INTERFACES §1.4 (method)
+Part 1, diagnosis (R5-108). On the pinned seeds, separate the causes of B2/B3 coverage 0.17–0.57 and
+      final pose errors up to 4.67 m. Vary one factor at a time, in scratch runs or tests, not in shipped
+      defaults:
+      - M02 odometry drift (zero drift against ENG-0);
+      - rigid submaps;
+      - the stall rule (on or off, R5-107).
+      Report each factor's effect on M-COV, M-MAPC (a) and pose error. Any fix in cslam.py is yours; any fix
+      in baselines/ or run.py is reported as a finding for ROLE4.
+Part 2, calibration. Calibrate L_free and L_occ by the §1.4 method against ε_free = 0.01 and
+      ε_occ = 0.05, on training-seed runs, with ground truth used offline only. Use the pose regime that
+      Part 1 shows is representative, and state it. Report the Clopper–Pearson bounds and n.
+      Correct the "B1's rule" claim (R5-114).
+Files you may write: code/src/swarmsim/cslam.py; code/tests/ (new files); code/configs/engineering_v0.toml
+      (the L_free and L_occ values, with class and method only); a change note in docs/handoffs/
+Hand back: commits; commands with real output; a factor table for Part 1; the calibrated values with
+      n and bounds; departures
+Never: git commit --amend, rebase or reset
+Blocked by: nothing (DECISION_LOG 108)
+```
+

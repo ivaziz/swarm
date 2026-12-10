@@ -1,16 +1,16 @@
 # STATE
 
-Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent d8bc81a
+Updated: 2026-12-11 by ORCHESTRATOR   |   Phase: P3
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9398c75
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | working | row 7 dispatch; class R recorded (DECISION_LOG 107) |
+| ROLE1 Orchestrator | working | row 7a closed (108); lanes 7b and CL-17 rule 8 out |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
 | ROLE3 SLAM / navigation owner | idle | M03 PASS (DECISION_LOG 106); next: row 7 wiring when unblocked |
-| ROLE4 Simulation / infra owner | working | row 7a, B2/B3 through run_episode (P3_BRIEFS §9) |
+| ROLE4 Simulation / infra owner | done | row 7a PASS (108); next: RoundMonitor after the rule 8 amendment |
 | ROLE5 Independent reviewer | done | M03 re-check PASS at 632909e (106) |
 | ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
@@ -21,7 +21,8 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| 7a | B2, B3, run_episode wiring | ROLE4 | on hand-back |
+| 7b | B2/B3 diagnosis, then L_free/L_occ calibration (P3_BRIEFS §10) | ROLE3 | on hand-back |
+| R5-103/104 | CL-17 rule 8 convergence criterion draft | ROLE2 | on hand-back |
 
 ## Last completed handoff
 
@@ -29,7 +30,7 @@ From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M23 29732
 
 ## Next action
 
-ROLE4: row 7a (P3_BRIEFS §9). Then ROLE3: row 7b, L_free and L_occ calibration against ε_free = 0.01, ε_occ = 0.05 (DECISION_LOG 107).
+ROLE3 row 7b and ROLE2 rule 8 draft in flight; then ROLE5 reviews; then the owner re-decides D_round on measured figures (DECISION_LOG 108 (a)).
 
 ## Blocked
 
