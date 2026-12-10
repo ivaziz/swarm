@@ -170,17 +170,23 @@ def test_static_read_audit_detects_a_new_reader(tmp_path):
 
 # Plan-use rule (DECISION_LOG 92 (a); SOFTWARE_INTERFACES §1.1): robot-side code reads the deployment plan only as
 # plan[j] in get_transform's prior-only branch, never as a robot's own start pose. Same default-deny, syntactic style
-# as above, with the same limit (R5-65): access through getattr, vars or __dict__ strings, or iteration over the whole
-# plan, is not seen. The simulator, which builds the plan, is exempt; a harness that passes the plan to the factory
-# must be added to PLAN_ALLOWED by name.
+# as above (R5-69 widened it). A plan expression is: an attribute, name or string constant called plan or
+# deployment_plan (so getattr(x, "plan") and m["plan"] count), a subscript or a .get call keyed by one, and any local
+# name assigned from a plan expression in the same file. Every touch of a plan expression is a place; a subscript or a
+# .get(...) on one is an indexed read, and iteration over one (for, .items(), .values(), .keys()) is a read with index
+# "*". Limit: it is syntactic. A plan reached through a computed string (vars, __dict__, getattr with a non-constant
+# name), through an alias held in an attribute or a container, or through a function's return value is not seen. The
+# simulator, which builds the plan, is exempt; a harness that passes the plan to the factory must be added to
+# PLAN_ALLOWED by name.
 PLAN_NAMES = {"plan", "deployment_plan"}
 PLAN_ALLOWED = {"simulator.py", "cslam.py:CSlamMap.__init__", "cslam.py:CSlamMap.from_config", "cslam.py:CSlamMap.update",
                 "cslam.py:get_transform"}
 PLAN_INDEX = ("cslam.py:get_transform", "j")  # the one place a plan entry is read, and its index
+PLAN_COPIES = {("cslam.py:CSlamMap.__init__", "*"), ("cslam.py:CSlamMap.update", "*")}  # checking and copying the plan
 
 
 def plan_uses(src=SRC):
-    """(places that touch a plan, indexed reads of a plan as (place, index source))."""
+    """(places that touch a plan, reads of a plan as (place, index source or "*" for iteration))."""
     places, reads = set(), set()
     for path in sorted(src.rglob("*.py")):
         rel = path.relative_to(src).as_posix()
@@ -190,25 +196,43 @@ def plan_uses(src=SRC):
             if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
                 for child in ast.walk(node):
                     scopes.setdefault(id(child), []).append(node.name)
+        aliases = set(PLAN_NAMES)
 
         def is_plan(n):
-            return (isinstance(n, ast.Attribute) and n.attr in PLAN_NAMES) or (
-                isinstance(n, ast.Constant) and n.value in PLAN_NAMES)
+            if isinstance(n, ast.Subscript):
+                return is_plan(n.slice)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get" and n.args:
+                return is_plan(n.args[0])
+            return ((isinstance(n, ast.Attribute) and n.attr in PLAN_NAMES) or (isinstance(n, ast.Name) and n.id in aliases)
+                    or (isinstance(n, ast.Constant) and n.value in PLAN_NAMES))
 
+        grown = True
+        while grown:  # local aliases, to a fixed point
+            new = {t.id for node in ast.walk(tree) if isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr))
+                   and node.value is not None and is_plan(node.value)
+                   for t in (node.targets if isinstance(node, ast.Assign) else [node.target]) if isinstance(t, ast.Name)}
+            grown = not new <= aliases
+            aliases |= new
         for node in ast.walk(tree):
             where = f"{rel}:{'.'.join(scopes.get(id(node), []))}"
             if is_plan(node):
                 places.add(where)
-            if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load) and (
-                    is_plan(node.value) or (isinstance(node.value, ast.Subscript) and is_plan(node.value.slice))):
+            if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load) and is_plan(node.value):
                 reads.add((where, ast.unparse(node.slice)))
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and is_plan(node.func.value):
+                if node.func.attr == "get" and node.args:
+                    reads.add((where, ast.unparse(node.args[0])))
+                elif node.func.attr in ("items", "values", "keys"):
+                    reads.add((where, "*"))
+            if isinstance(node, (ast.For, ast.comprehension)) and is_plan(node.iter):
+                reads.add((where, "*"))
     return places, reads
 
 
 def test_static_plan_audit_only_get_transform_reads_plan_j():
     places, reads = plan_uses()
     assert {p for p in places if p.split(":")[0] not in PLAN_ALLOWED and p not in PLAN_ALLOWED} == set()
-    assert reads == {PLAN_INDEX}
+    assert reads == {PLAN_INDEX} | PLAN_COPIES
 
 
 def test_static_plan_audit_detects_own_start_pose_reads(tmp_path):
@@ -218,6 +242,18 @@ def test_static_plan_audit_detects_own_start_pose_reads(tmp_path):
     places, reads = plan_uses(tmp_path)
     assert places == {"cslam.py:get_transform", "cslam.py:P.act"}
     assert reads == {("cslam.py:get_transform", "i"), ("cslam.py:P.act", "xi['me']")}
+
+
+def test_static_plan_audit_sees_aliases_get_names_and_iteration(tmp_path):
+    """The forms R5-69 found unflagged: a local alias, .get on m and on the plan, a bare name, and iteration."""
+    (tmp_path / "cslam.py").write_text(
+        "def a(m, i):\n    p = m['plan']\n    return p[i]\n\n\ndef b(m, i):\n    return m.get('plan')[i]\n\n\n"
+        "def c(m, i):\n    return m['plan'].get(i)\n\n\ndef d(plan, i):\n    return plan[i]\n\n\n"
+        "def e(m):\n    return [q for q in m['plan'].values()]\n\n\ndef f(x):\n    return getattr(x, 'plan')\n")
+    places, reads = plan_uses(tmp_path)
+    assert places == {f"cslam.py:{n}" for n in "abcdef"}
+    assert reads == {("cslam.py:a", "i"), ("cslam.py:b", "i"), ("cslam.py:c", "i"), ("cslam.py:d", "i"),
+                     ("cslam.py:e", "*")}
 
 
 def test_m02_on_the_simulator_anchors_follow_closures_and_m_cost(eng_config):

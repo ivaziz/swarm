@@ -103,7 +103,7 @@ def test_version_constant_matches_section_10_table():
 
 def test_cs1_consistent_graph_recovers_ground_truth_within_convergence_criterion():
     truth, graphs, init = truth_graphs()
-    keys, y, _, active = cslam.solve_cs1(graphs, S, INF, init)
+    keys, y, _, active, _ = cslam.solve_cs1(graphs, S, INF, init)
     err = np.abs(ang(y - np.array([truth[j][k] for j, k in keys]))).max()
     print(f"CS-1 CF: max |y - truth| = {err:.3e}, criterion = {cslam.convergence_tol(y):.3e}")
     assert err <= cslam.convergence_tol(y) and len(active) == 9
@@ -111,15 +111,15 @@ def test_cs1_consistent_graph_recovers_ground_truth_within_convergence_criterion
 
 def test_cs1_one_outlier_inter_robot_closure_stays_within_criterion_of_outlier_free_solution():
     _, graphs, init = truth_graphs()
-    keys, clean, _, _ = cslam.solve_cs1(graphs, S, Quantity(9.0, DIMENSIONLESS), init)
+    keys, clean, _, _, _ = cslam.solve_cs1(graphs, S, Quantity(9.0, DIMENSIONLESS), init)
     z, s = graphs[0]["lc"][0, 1, 4]
     graphs[0]["lc"][0, 1, 4] = (z + np.array([3.0, -2.0, 1.0]), s)
-    keys2, y, _, active = cslam.solve_cs1(graphs, S, Quantity(9.0, DIMENSIONLESS), init)
+    keys2, y, _, active, _ = cslam.solve_cs1(graphs, S, Quantity(9.0, DIMENSIONLESS), init)
     err = np.abs(ang(y - clean)).max()
     print(f"CS-1 MR: max |y_outlier - y_clean| = {err:.3e}, criterion = {cslam.convergence_tol(y):.3e}")
     assert keys2 == keys and (0, 1, 4) not in active and len(active) == 8
     assert err <= cslam.convergence_tol(y)
-    _, ls, _, _ = cslam.solve_cs1(graphs, S, INF, init)  # without the kernel the outlier does move the solution
+    _, ls, _, _, _ = cslam.solve_cs1(graphs, S, INF, init)  # without the kernel the outlier does move the solution
     assert np.abs(ang(ls - clean)).max() > 1e3 * cslam.convergence_tol(ls)
 
 
@@ -128,7 +128,7 @@ def test_zero_variance_components_are_equality_constraints():
     turn = np.diag([0.0, 0.0, 0.0025])              # turn on the spot: zero position block
     g = {0: {"prior": np.array([1.0, 2.0, 0.3]), "nodes": (0, 2, 4), "odom": (np.zeros(3), np.array([0, 0, 0.5])),
              "odom_cov": (still, turn), "lc": {}}}
-    keys, y, sigma, _ = cslam.solve_cs1(g, S, INF)
+    keys, y, sigma, _, _ = cslam.solve_cs1(g, S, INF)
     tol = cslam.convergence_tol(y)
     assert np.abs(y[1] - y[0]).max() <= tol and np.abs(y[2, :2] - y[0, :2]).max() <= tol
     assert np.allclose(sigma[3:6, 3:6], sigma[0:3, 0:3], atol=tol) and sigma[8, 8] > sigma[2, 2]

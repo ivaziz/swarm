@@ -63,7 +63,7 @@ def close(a, b):
 def full(m, kernel=PARAMS["lc_kernel"]):
     """Independent full CS-1 re-solve of every graph m holds: node index, means and joint covariance."""
     p = np.diag([PARAMS["pose_sigma_xy"] ** 2] * 2 + [PARAMS["pose_sigma_theta"] ** 2])
-    keys, y, sigma, _ = cslam.solve_cs1(m["graphs"], p, Quantity(kernel ** 2, cslam.DIMENSIONLESS))
+    keys, y, sigma, _, _ = cslam.solve_cs1(m["graphs"], p, Quantity(kernel ** 2, cslam.DIMENSIONLESS))
     return {k: n for n, k in enumerate(keys)}, y, sigma
 
 

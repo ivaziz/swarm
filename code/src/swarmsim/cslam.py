@@ -19,7 +19,8 @@ whose variance is exactly zero (the exact-zero-diagonal test, R5-48), stopped wh
 most √ε_mach · max(1, max |y|), a numerical setting derived from float64 precision, not a model value. The robust
 kernel ϱ of CS-1 is the truncated quadratic on the normalised closure residual, applied to inter-robot closures only:
 a closure whose squared Mahalanobis residual exceeds c_ϱ² gets zero weight, and the active set is iterated to a fixed
-point (or the first repeated set). c_ϱ (``scenario.slam.lc_kernel``) has no value here; calibration method: the
+point (or the first repeated set, which marks the solve not converged). The KKT system is assembled and factorised
+sparse (scipy.sparse, R5-64). c_ϱ (``scenario.slam.lc_kernel``) has no value here; calibration method: the
 smallest value that leaves every closure active at the CS-1 solution on outlier-free nominal pilot runs (1.1
 generates no outliers, so there the robust solve equals the least-squares solve), re-estimated against the selected
 framework's outlier rejection in P11.
@@ -32,6 +33,8 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 import numpy as np
+from scipy import sparse
+from scipy.sparse.linalg import splu
 
 from . import messages
 from .core.state import fresh
@@ -198,46 +201,59 @@ def _residual(y, f):
 
 
 def _kkt(y, factors):
+    """Sparse KKT system [[H, Aᵀ], [A, 0]] (CSC) and its right-hand side: each factor scatters its 3 × 3 blocks (R5-64)."""
     n = y.size
-    h, g, rows, rhs = np.zeros((n, n)), np.zeros(n), [], []
+    ri, ci, vals, g, rhs = [], [], [], np.zeros(n), []
     for f in factors:
         r, ja, jb = _residual(y, f)
         s = f[3]
         zero = np.diag(s) == 0.0  # exact-zero test (R5-48): those components are equality constraints
-        jac = np.zeros((3, n))
-        jac[:, 3 * f[1]:3 * f[1] + 3] = jb
+        cols = np.arange(3 * f[1], 3 * f[1] + 3)
+        jac = jb
         if ja is not None:
-            jac[:, 3 * f[0]:3 * f[0] + 3] += ja
+            cols, jac = np.concatenate([np.arange(3 * f[0], 3 * f[0] + 3), cols]), np.hstack([ja, jb])
         free = ~zero
         if free.any():
             om = np.linalg.inv(s[np.ix_(free, free)])
-            h += jac[free].T @ om @ jac[free]
-            g += jac[free].T @ om @ r[free]
-        if zero.any():
-            rows.append(jac[zero])
-            rhs.append(r[zero])
-    a = np.vstack(rows) if rows else np.zeros((0, n))
-    c = np.concatenate(rhs) if rhs else np.zeros(0)
-    k = np.block([[h, a.T], [a, np.zeros((a.shape[0], a.shape[0]))]])
-    return k, np.concatenate([-g, -c])
+            jf = jac[free]
+            ri.append(np.repeat(cols, cols.size))
+            ci.append(np.tile(cols, cols.size))
+            vals.append((jf.T @ om @ jf).ravel())
+            np.add.at(g, cols, jf.T @ om @ r[free])
+        for row, cr in zip(jac[zero], r[zero]):  # one constraint row of A, and its mirror in Aᵀ
+            c = n + len(rhs)
+            ri += [np.full(cols.size, c), cols]
+            ci += [cols, np.full(cols.size, c)]
+            vals += [row, row]
+            rhs.append(cr)
+    size = n + len(rhs)
+    k = sparse.coo_matrix((np.concatenate(vals), (np.concatenate(ri), np.concatenate(ci))), shape=(size, size)).tocsc()
+    return k, np.concatenate([-g, -np.array(rhs, dtype=float)])
 
 
 def _gauss_newton(y, factors):
-    """shortcut: dense KKT, O((3N)³) per iteration, cheap at the ENG-0 s_kf; switch to a sparse factorisation before
-    runs at s_kf = 1 (the §1.4 reference spacing)."""
-    prev = math.inf
+    """Gauss–Newton on the sparse KKT system (sparse LU). Returns y, its covariance and converged: false when the loop
+    stopped because the step no longer shrank before reaching the convergence tolerance (R5-68).
+    shortcut: the covariance is the full 3N × 3N block, O(N²) memory, of which m keeps only blocks; recover selected
+    blocks instead if a pilot-run profile shows this recovery dominating the update time."""
+    prev, converged = math.inf, False
     while True:
         k, rhs = _kkt(y, factors)
-        dx = np.linalg.solve(k, rhs)[:y.size].reshape(-1, 3)
+        dx = splu(k).solve(rhs)[:y.size].reshape(-1, 3)
         y = y + dx
         y[:, 2] = [wrap(t) for t in y[:, 2]]
         step = float(np.abs(dx).max())
-        if step <= convergence_tol(y) or step >= prev:
+        if step <= convergence_tol(y):
+            converged = True
+            break
+        if step >= prev:
             break
         prev = step
     k, _ = _kkt(y, factors)
-    sigma = np.linalg.inv(k)[:y.size, :y.size]  # constrained covariance: top-left block of the KKT inverse
-    return y, 0.5 * (sigma + sigma.T)
+    e = np.zeros((k.shape[0], y.size))
+    e[:y.size] = np.eye(y.size)
+    sigma = splu(k).solve(e)[:y.size]  # constrained covariance: top-left block of the KKT inverse
+    return y, 0.5 * (sigma + sigma.T), converged
 
 
 def _norm2(y, f) -> float:
@@ -264,7 +280,9 @@ def attached(graphs) -> list[tuple[int, int, int]]:
 
 def solve_cs1(graphs, prior_cov, c2: Quantity, init=None):
     """CS-1 over ``graphs`` (robot -> {"prior", "nodes", "odom", "odom_cov", "lc"}). Returns the node labels in
-    variable order, the world poses y (N, 3), their joint covariance (3N, 3N) and the active closure ids."""
+    variable order, the world poses y (N, 3), their joint covariance (3N, 3N), the active closure ids (the set y was
+    solved with) and converged. converged is true iff the last Gauss–Newton solve converged and the active set is a
+    fixed point, i.e. equals the set the kernel keeps at y. On the cycle exit (a repeated set) it is false (R5-71)."""
     keys = [(j, int(k)) for j in sorted(graphs) for k in graphs[j]["nodes"]]
     idx = {key: n for n, key in enumerate(keys)}
     y = np.zeros((len(keys), 3))
@@ -285,10 +303,10 @@ def solve_cs1(graphs, prior_cov, c2: Quantity, init=None):
     loops = {f: (idx[f[0], f[2]], idx[f[1], f[2]], *lcs[f]) for f in attached(graphs)}
     active, seen = frozenset(loops), set()
     while True:
-        y, sigma = _gauss_newton(y, factors + [loops[f] for f in sorted(active)])
+        y, sigma, gn_ok = _gauss_newton(y, factors + [loops[f] for f in sorted(active)])
         new = frozenset(f for f in loops if Quantity(_norm2(y, loops[f]), DIMENSIONLESS) <= c2)
         if new == active or new in seen:
-            return keys, y, sigma, active
+            return keys, y, sigma, active, gn_ok and new == active
         seen.add(active)
         active = new
 
@@ -396,7 +414,7 @@ class CSlamMap:
         key = (tuple(sorted(graphs)), tuple(attached(graphs)))
         if key != m["solved"]:
             init = {(j, int(k)): e["mean"][n] for j, e in est.items() for n, k in enumerate(graphs[j]["nodes"][:len(e["mean"])])}
-            keys, y, sigma, active = solve_cs1(graphs, self.prior_cov, self.c2, init)
+            keys, y, sigma, active, converged = solve_cs1(graphs, self.prior_cov, self.c2, init)
             idx = {kk: n for n, kk in enumerate(keys)}
 
             def blk(a, b):
@@ -419,7 +437,7 @@ class CSlamMap:
             origins = [(j, 0) for j in sorted(graphs)]
             m["origins"] = np.block([[blk(a, b) for b in origins] for a in origins])
             m["cross0"] = blk((me, 0), (me, int(graphs[me]["nodes"][-1])))
-            m["est"], m["solved"], m["active"] = new, key, tuple(sorted(active))
+            m["est"], m["solved"], m["active"], m["converged"] = new, key, tuple(sorted(active)), bool(converged)
             return
         for j, g in graphs.items():
             e = est[j]
@@ -475,6 +493,7 @@ class Health:
     cov_ok: bool
     since_closure: Mapping[int, Quantity | None]
     v: Quantity
+    converged: bool = False  # the last CS-1 solve converged (R5-68, R5-71)
 
 
 @dataclass(frozen=True)
@@ -613,7 +632,7 @@ def _psd(s) -> bool:
 
 def is_healthy(m, k: Quantity) -> Health:
     """healthy iff P0 holds, the last update ingested k, the range sensor is usable and every exposed covariance is
-    finite and positive semi-definite (§1.3)."""
+    finite and positive semi-definite, and the last CS-1 solve converged (§1.3)."""
     kk = Quantity(_val(k, STEP), STEP)
     if m.get("k") is None:
         return Health(False, None, None, False, {}, Quantity(m.get("v", 0), COUNT))
@@ -622,5 +641,6 @@ def is_healthy(m, k: Quantity) -> Health:
     last = Quantity(m["k"], STEP)
     since = {j: (kk - Quantity(m["last_lc"][j], STEP) if j in m["last_lc"] else None)
              for j in sorted(set(m["graphs"]) | set(m["last_lc"])) if j != m["me"]}
-    return Health(bool(last == kk and m["range_ok"] and cov_ok), last, m["range_ok"], cov_ok, since,
-                  Quantity(m["v"], COUNT))
+    conv = m["converged"]
+    return Health(bool(last == kk and m["range_ok"] and cov_ok and conv), last, m["range_ok"], cov_ok, since,
+                  Quantity(m["v"], COUNT), conv)
