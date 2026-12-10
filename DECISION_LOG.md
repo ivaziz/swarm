@@ -377,6 +377,21 @@ Next, ROLE6 registers R5-72 to R5-79 and M02-2 | Independent review PASS; re-run
 
 (e) **Class R requirements.** ε_free, ε_occ, D_round, the count (3) tolerance and (k_r) stay with the owner. The orchestrator proposes values in the chat and sets none. Row 7 stays blocked until the owner answers.
 
-(f) **R5-77 to R5-79** stay Low and open. No work on them this phase | Owner instruction | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+(f) **R5-77 to R5-79** stay Low and open. No work on them this phase | Owner instruction |
+| 100 | 2026-12-10 | DESIGN | **The first P3 CI run (48555078512, on `0410a36`) was red. ROLE4's fix is at `65e26c3`, and it is pushed as run 48557059081.**
+
+The red run had three failures:
+1. **Reference platform:** `611 passed, 3 skipped` breaks the no-skip rule.
+   - Two of the skips are the M02-1 skip guards. A skip guard was the wrong fix for M02-1, because the container copies `code/` only and allows no skip. This is an orchestrator acceptance error: entry 89 accepted the guard without checking it against the CI rule.
+   - The third skip is the B1 1.0 content digest, which is recorded only for Darwin arm64.
+2. **ros-floor:** `hypothesis` was not installed.
+3. **dev (macos-15 intel):** green, `612 passed, 2 skipped`.
+
+The fix has three parts:
+- **(a)** Each version test now pins only its constant. The §10 cross-checks moved to `code/doc_checks/`, which the dev job runs and which fails rather than skips when the docs are missing.
+- **(b)** A main-job step runs B1 seed 1 on the 1.0 tree (`d5e0bb5`) inside the reference container and prints its content digest with the platform key. The Linux value is recorded from that log in a follow-up commit. It is not derived locally and not invented. Until then main fails on that one skip.
+- **(c)** ros-floor installs `hypothesis==6.170.29` (the version in the lock). The 3×200 timing line now prints in every CI log.
+
+The orchestrator re-ran the touched tests plus `doc_checks` locally: `35 passed`. M02 and M22 stay "PASS locally" until a green CI run | CI evidence; re-run | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 6 | [P3_BRIEFS](implementation/P3_BRIEFS.md) §6, §7; [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §8; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §7; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 7 | [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 2, 7 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
