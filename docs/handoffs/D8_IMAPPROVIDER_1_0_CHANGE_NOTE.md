@@ -325,3 +325,50 @@ m after 60 steps (3 robots, s_kf = 10, 19 nodes held): about 17,000 characters i
 - **R5-75 (a).** The §10 rule bullets now carry the DECISION_LOG 95 exception: a semantic tightening is MINOR only when it corrects a reviewed defect and the operation has no consumer. (b), the ROS2_INTERFACE_CONTRACTS row, stays queued for P11 and is outside ROLE3's scope.
 - **R5-76.** §9.9 now gives the block-coordinate-descent argument for any number of closures.
 - **Mutants**, run on a scratch copy of `code/`, each killed by the test named: L1 by the R5-72 test, Z2 by the R5-74 test, NaN (the finiteness exit removed) by both NaN cases, the Gauss–Newton cap removed by the cap test, and the active-set cap removed by the L + 1 test.
+
+## 10. M04 state estimation and anchoring (P3 row 4, P3_BRIEFS §7), with R5-45
+
+**From:** ROLE3. **Date:** 2026-12-10. **Basis:** COLLABORATIVE_SLAM CS-3, TEST_PLAN row CS-3, MODULE_SPECIFICATIONS M04, DECISION_LOG 82 (c) and 99 (c), (d). No operation, input or output of SOFTWARE_INTERFACES §1 changes and `cslam.py` is not edited, so IMapProvider stays at 1.2. New test file: `code/tests/unit/test_m04_cs3.py`.
+
+### 10.1 Gap table
+
+| Item | Source | Where it is met | Test |
+|---|---|---|---|
+| CS-3 formula p_W(e) = T^{Wi}(x_node) ⊕ o_rel(e), with Σ_rel rotated into F_W | COLLABORATIVE_SLAM CS-3; §1.3 `derive_position` | `cslam.derive_position` (built in row 2, §9.2) | `test_cslam_oracles.py::test_derive_position_rotates_sigma_rel_into_world`; `test_cslam_anchoring.py::test_scn11_scripted_closure_moves_derived_positions_consistently` (part (b), equality with CS-3 on the new graph) |
+| CS-3 pre-condition: anchor on a node not yet received | §1.3 `derive_position` | `cslam.derive_position`, status node-unknown | `test_cslam_anchoring.py::test_anchor_on_a_node_not_yet_received_is_node_unknown` |
+| TEST_PLAN CS-3, relation 1: after a loop closure changes T^{Wi}, every derived p_W(e) moves by the same transform | TEST_PLAN CS-3 | Was missing: the SCN-11 test checks rigidity per node only. Now met | `test_m04_cs3.py::test_cs3_closure_moves_every_anchor_of_a_rigid_chain_by_one_transform` (new) |
+| TEST_PLAN CS-3, relation 2: a global rigid transform applied to the frame moves all positions identically | TEST_PLAN CS-3 | Was missing. Now met, for the mean and for the covariance R(G) Σ R(G)ᵀ | `test_m04_cs3.py::test_cs3_global_rigid_transform_moves_all_positions_identically` (new) |
+| Anchors re-derived only on updated nodes (O(updated nodes), COLLABORATIVE_SLAM §8) | §1.3 `graph_updates` | `cslam.graph_updates` | `test_cslam.py::test_graph_updates_lists_exactly_the_moved_nodes`; SCN-11 test part (a) |
+| P3 acceptance: anchored positions move consistently under simulated loop closures | IMPLEMENTATION_ROADMAP Phase 3 | the five rows above | SCN-11 test part (d) (moves towards the ground truth) and both `test_m04_cs3.py` tests |
+| M04 duty: own pose x_i (output "pose x_i via M02") | MODULE_SPECIFICATIONS M04 | `cslam.get_pose`, from the CS-1 solve over drifting odometry. The P1 `StateEstimate.x, y, theta` (ground truth plus noise, `robot.estimate`) is read on the robot side only by the simulator, B1 and the P2 `StubMap` | `test_cslam.py::test_get_pose_world_frame_and_covariance_follow_section_1_3`; `test_cslam_oracles.py::test_get_pose_covariances_match_numeric_propagation`; `test_r5_20_read_audit.py` (dynamic and static audits) |
+| M04 duty: battery, health and motion state | MODULE_SPECIFICATIONS M04 | `robot.estimate`: `battery`, `alive`, `mobile`, `range_ok`, `camera_ok`, reported exactly (P1 minimal, MODULE_IMPLEMENTATION_PLAN row M04) | `test_robot.py::test_command_limits_and_energy_formula`, `::test_battery_death_and_failure_modes` |
+| Local quantity behind RW-1 ΔE | MODULE_SPECIFICATIONS M04 ("supplies ΔE to RW-1") | Source: the battery level of `StateEstimate`, as the difference of consecutive steps. It needs no pose. No robot-side consumer exists yet: M06 is P4 | the two `test_robot.py` tests above |
+| Local quantity behind FR-2 ev_2 | FAILURE_RECOVERY ev_2 ("last reported battery / health flags") | Source: the flags of `StateEstimate` above. It needs no pose. The consumer, M11 through the status record in 𝒦_i, is P5 | as above |
+| Status record (single-writer register) to M16, piggy-backed on heartbeats | MODULE_SPECIFICATIONS M04 | Missing, outside P3: M16 and the heartbeat payload are not built, and `swarmsim/core` and the message schemas are outside this brief's files | none; follow-up in §10.4 |
+| "Real filters" (extended M04) | MODULE_IMPLEMENTATION_PLAN row M04 | Not a P3 item: the row places the extension after the minimal variant, and the pose filter is the C-SLAM estimator (P11 framework) | none |
+
+**R5-20 and E2 for ΔE and ev_2.** Neither reads the P1 ground truth plus noise. They read the battery level and health flags, which `robot.estimate` reports exactly. The R5-20 rule covers position and heading only: the audit keeps the flags allowed (`FLAGS` in `test_r5_20_read_audit.py`), and `Observation` is not the ground-truth tap, so metric isolation (E2) holds. Exact battery and flags are the P1 minimal variant [APPROVED: MODULE_IMPLEMENTATION_PLAN row M04, "GT + noise"]; sensor noise on them is the extension [OPEN].
+
+### 10.2 The two CS-3 metamorphic tests
+
+- **Relation 1.** Robot 1's odometry is given zero variance, so its keyframe chain is rigid (equality factors, R5-48, §9.3) and a closure can change only T^{W1}. Anchors on nodes 0 and 2 of robot 1 are derived before and after robot 0's graph brings an inter-robot closure. Each must move by the one transform y_after(1, 0) ⊕ y_before(1, 0)⁻¹. The test first checks that the closure moved T^{W1} at all.
+- **Relation 2.** The same SCN-11 script is run twice: once as is, and once with every start pose replaced by G ⊕ T. Odometry and closures are relative and stay unchanged. Each derived position must be G applied to the original, and its covariance R(G) Σ R(G)ᵀ, both before and after the closure.
+- **Test data, not model values.** The start offset of robot 1 and G are arbitrary. The tolerance is 10 · `cslam.convergence_tol`: CS-1 stops at a step of √ε_mach · max(1, max |y|), and two solves from different starts may differ by a few such steps.
+
+### 10.3 Clarification CL-18 (R5-45): d_nar = 0 in P3 to P10 [PROPOSED; number to be confirmed by ROLE1]
+
+The text stands in SOFTWARE_INTERFACES §1.4, below the calibration table, and the d_nar row points to it. Settled seat to seat (DECISION_LOG 99 (c)): ROLE3 writes it, ROLE5 reviews it, ROLE1 records it. The interface is unchanged.
+- *Scope.* P3 to P10, the phases on the simulator and the C-SLAM emulator (COLLABORATIVE_SLAM §9). It ends at the first P11 run.
+- *What it simplifies.* With d_nar = 0, r(c) ≡ 0, so the narrow-passage component of risk(P) is 0 in the path-risk sum of REINFORCEMENT_LEARNING §3 and in risk_j(g) of MAV-6. The formulas keep their form; u(c) and l(c) are unchanged; risk(P) ∈ [0, 2 d(P)] in this scope.
+- *Reason.* The simulated robot is a point with no footprint. Its mover refuses occupied cells and diagonal gaps (DECISION_LOG 48), so a free cell next to an obstacle is no harder to cross than any other, and a positive d_nar would add a cost with no physical counterpart and no measured basis (R5-33).
+- *Calibration consequence.* risk_max is measured on P3 to P10 pilot paths with r ≡ 0. Results from these phases state that the narrow-passage term was 0.
+- *Restoring rule (P11).* d_nar = r_fp + d_infl: the target platform's footprint radius plus the inflation radius of its selected Nav2 costmap configuration, both read from the platform configuration. At the first P11 run r(c) re-enters, risk_max is re-measured on P11 pilot paths and w_0 is re-derived (steps 3 and 4 of the λ_path order). λ_path does not change, because it does not depend on d_nar.
+
+### 10.4 Follow-ups outside ROLE3's file scope
+
+| Item | Owner | Action |
+|---|---|---|
+| CL-18 | ROLE5, then ROLE1 | Review §10.3; record it in DECISION_LOG with its number; close R5-45 in the findings register |
+| NOTATION r_fp, d_infl | ROLE1 | Define both symbols of the CL-18 restoring rule in NOTATION.md |
+| M04 status record to M16 | ROLE1 | Brief it with M16 (P5): the single-writer register, its heartbeat payload and the ev_2 reader |
+| Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT, PHASE-STATUS row 4, STATE.md. The M04 brief does not list them |
