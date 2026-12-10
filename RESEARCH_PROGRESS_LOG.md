@@ -78,6 +78,7 @@
 | 2026-12-10 | P3 D-8 re-review | ROLE5 re-reviewed the D-8 revision and gave FAIL (`8baf4f8`). 11 of 15 findings are fixed. The new findings are R5-31 to R5-37: two Major (a stale `get_pose` between keyframes, and an incomplete CL-17). The orchestrator sent the second revision to ROLE3, the ISimulator 1.1 review to ROLE5 and the register rows to ROLE6 (DECISION_LOG 79). |
 | 2026-12-10 | P3 ISimulator 1.1 review | ROLE5 reviewed ISimulator 1.1 independently and gave PASS (`5a68415`). The digest was recomputed independently, and three mutations were caught. R5-38 (Minor, dt dependence of drift) and R5-39 to R5-41 (Low) are open. Recording waits for D-8 (DECISION_LOG 80). |
 | 2026-12-10 | P3 D-8 second revision | ROLE3 revised IMapProvider 1.0 a second time (`b255c07`). The revision gives the current-pose rule, the amended CL-17 with hypothesis H-CL17 and its tests, a derived λ_path and the path-risk sum. The orchestrator sent the third review to ROLE5, the CL-17 check to ROLE2 and the R5-38 to R5-41 register rows to ROLE6 (DECISION_LOG 81). |
+| 2026-12-10 | P3 D-8 third review | ROLE2 checked CL-17 against M22 (`770f652`). ROLE5 gave PASS on the D-8 interface (`e6c4ceb`) and raised R5-42 to R5-50, none of them Major. The freeze waits for the R5-44 covariance fix, and CL-17 waits for R5-42 and R5-43 (DECISION_LOG 82). |
 
 ## Verification Method for References
 
