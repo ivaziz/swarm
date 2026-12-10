@@ -225,6 +225,24 @@ Remaining, none blocking:
 - R5-58 (Low, text).
 - M22-1 and M22-2 (Low).
 - IF-9: settled by CL-17 and implemented; ROLE6 closes it.
-- IF-10 and IF-11: done in `d608e14` | Re-run evidence; independent review PASS | [P3_BRIEFS](implementation/P3_BRIEFS.md) row 6 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+- IF-10 and IF-11: done in `d608e14` | Re-run evidence; independent review PASS | [P3_BRIEFS](implementation/P3_BRIEFS.md) row 6 |
+| 92 | 2026-12-10 | DESIGN | **M02 review FAIL on one Major finding. ISimulator 1.2 recorded.** ROLE5 reviewed both at `9459928`.
+
+(a) **ISimulator 1.2 is recorded.** ROLE5 gave `deployment_plan()` a PASS. On R5-63, ROLE5 judged the plan acceptable robot-side information: it is the known deployment area of COLLABORATIVE_SLAM §3 and carries no map content beyond the depot cells. Two caveats apply:
+- No rule prevents a robot from using `plan[i]` as its own exact start pose.
+- Entry 86 has the direction wrong. The prior-only covariance is conservative: mean NEES 1.46 against 3 for a consistent covariance. What is optimistic is the accuracy of the plan, not its covariance.
+
+(b) **M02 fails on R5-61 (Major).** `CSlamMap.update` makes only a shallow copy of m (`dict(xi["m"])`, cslam.py:334). It then writes in place into nested objects, for example `m["last_lc"][...]` at :367 and `m["tf_v"][j]` at :416. As a result the ξ_{i,t} snapshot that later SF-3 operators read is changed. The orchestrator confirmed this by reading the code at those lines. Fix: use the existing `core.state.fresh` and add a test that the input snapshot is unchanged. ROLE5's mutation M11 keeps all current tests green under this fix.
+
+(c) **R5-62 (Minor) goes into the same ROLE3 round.** Six mutants of the read-operation covariances survive. Tests that use anisotropic covariances are needed.
+
+(d) **R5-64 (Minor): the dense KKT solve.** It takes 21.9 s per solve at 3×200 poses. It must be replaced before row 7 or any pilot, so it becomes a row 7 entry condition.
+
+(e) **Remaining findings.**
+- R5-65 to R5-68 (Low) stay with their owners.
+- The plan-use rule from (a) goes to ROLE3 as wording in §1, fixed with R5-61.
+- The gap where the M05 write audit misses in-place writes belongs to ROLE2 (M05) and is queued.
+
+Row 2 is re-reviewed after ROLE3's fix | Independent review FAIL, verified in code; 1.2 review PASS | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

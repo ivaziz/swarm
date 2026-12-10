@@ -1,18 +1,18 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ea6c16f
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9459928
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | done | M22 PASS locally at ea6c16f (DECISION_LOG 91); R5-1..R5-4 queued |
-| ROLE3 SLAM / navigation owner | done | M02 + IMapProvider 1.1 at 1acc387 (DECISION_LOG 89); next: R5-45 CL, M03, M23 briefs |
+| ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
+| ROLE3 SLAM / navigation owner | working | M02 R5-61 Major + R5-62, R5-66, plan-use rule (DECISION_LOG 92) |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
-| ROLE5 Independent reviewer | working | M02 + ISimulator 1.2 review (DECISION_LOG 90) |
-| ROLE6 Findings owner | done | register 87b2936; next: R5-51..R5-55 (missed, from the CL-17 review); queued R5-9, R5-5, IF-7 |
+| ROLE5 Independent reviewer | done | M02 FAIL / ISimulator 1.2 PASS at 9459928 (DECISION_LOG 92); next: M02 re-review |
+| ROLE6 Findings owner | working | register R5-51..R5-55, R5-61..R5-68; ISim 1.2 row |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,15 +21,16 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | M02 + ISimulator 1.2 review (rows 1a, 2) | ROLE5 | on return |
+| A | M02 R5-61 fix (row 2) | ROLE3 | on return; then ROLE5 re-review |
+| findings | register R5-51..55, R5-61..68 | ROLE6 | on return |
 
 ## Last completed handoff
 
-From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M22 R5-56/59/60, commit ea6c16f   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M02 + ISimulator 1.2 review, commit 9459928 (FAIL / PASS)   Date: 2026-12-10
 
 ## Next action
 
-ROLE5_INDEPENDENT_REVIEWER: hand back the review of M02 (IMapProvider 1.1) and ISimulator 1.2.
+ROLE3_SLAM_NAVIGATION_OWNER: hand back the M02 fix for R5-61 (deep copy of m and a snapshot-unchanged test) with R5-62 tests.
 
 ## Blocked
 
