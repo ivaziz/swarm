@@ -553,19 +553,23 @@ value = 3.5
 source = "T"
 procedure = "ENG-0"
 
-# l_free, l_occ (L_free, L_occ; class P; method: §1.4 bounded error rates against eps_free and eps_occ, then the
-# smallest uncertain class; row 7b, ROLE3): start values l_0 + dl_miss and l_0 + dl_hit, so that one pass-through
-# classes a cell free and one hit classes it occupied, as in B1. That is B1's classification rule under the strict
-# order L_free < L_0 < L_occ that M03 requires.
+# l_free, l_occ (L_free, L_occ; class P; method: SOFTWARE_INTERFACES §1.4, bounded error rates against eps_free and
+# eps_occ, then the smallest uncertain class). Calibrated in row 7b (CAL-LTHR-1) on the final fused maps of B2 and B3
+# runs on train/1..10, ground truth offline, in the zero-drift pose regime; under the ENG-0 drift rates no attained
+# value meets either bound. The values sit on the lattice of the ENG-0 dl_hit and dl_miss, so they are re-run when
+# those are calibrated. Record, n and bounds: docs/handoffs/ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md.
+# (Correction, R5-114: the row 7a start values -0.4 and 0.85 meant one pass-through classes a cell free and one hit
+# classes it occupied. They were not B1's rule: B1 classes every seen cell by the sign of L, and combines classes
+# across robots, whereas M03 leaves L_free < L < L_occ uncertain and CS-2 sums log-odds across robots.)
 [scenario.mapping.l_free]
-value = -0.4
+value = -0.35
 source = "P"
-procedure = "ENG-0"
+procedure = "CAL-LTHR-1@train"
 
 [scenario.mapping.l_occ]
-value = 0.85
+value = 0.05
 source = "P"
-procedure = "ENG-0"
+procedure = "CAL-LTHR-1@train"
 
 # q_comm (class P; §1.4 method: the value that minimises the disagreement between l(c) and the ground-truth link
 # state on training-seed pilot runs): start value 0, so that l(c) is 0 everywhere. It is inert in row 7a, because B2
