@@ -82,7 +82,7 @@ It reads nothing from the ground-truth tap.
 **Owners.** ISimulator 1.1 is a change to `simulator.py` and belongs to ROLE4. The generator's model belongs to ROLE3. **P3_BRIEFS row 2 (M02) depends on ISimulator 1.1.**
 
 **Parameters (no value fixed):**
-- Odometry drift noise, per metre travelled and per radian turned. In P3, take it from the target platform's wheel-odometry specification if one is stated. Otherwise run a sensitivity sweep and report it in the M02 test log. Re-estimate it in P11 from Gazebo differential-drive odometry against Gazebo ground truth.
+- Odometry drift noise, per metre travelled and per radian turned (form chosen for R5-38 in §9.1: variance proportional to the distance travelled and the angle turned). In P3, take it from the target platform's wheel-odometry specification if one is stated. Otherwise run a sensitivity sweep and report it in the M02 test log. Re-estimate it in P11 from Gazebo differential-drive odometry against Gazebo ground truth.
 - Loop-closure range. Use r_max^rng from the scenario configuration, because two scans overlap only within sensor range.
 - Loop-closure measurement noise. Calibrate it so that emulated closure errors match the residuals of scan matching on simulated range scans at the same overlap.
 - Loop-closure outlier rate (the cases the robust kernel ϱ of CS-1 handles). [OPEN]: set per scenario in the M02 brief, and re-estimated from the selected framework in P11.
@@ -221,3 +221,54 @@ Rules for M22 (owner ROLE2):
 Nothing. R5-31 is solved on the estimator side from the per-step `odometry` field that 1.1 already delivers, and R5-32 concerns M22 only. Two points for ROLE5's 1.1 review, neither a change:
 1. When a robot neither moves nor turns in a step, 1.1 draws zero odometry noise, so `cov_xy` or `cov_θ` is exactly zero. §1.1 now states that the estimator applies such a direction as an equality constraint. A 1.1 test that a stationary step gives zero covariance would pin this behaviour.
 2. §9's delivery rule (min(i, j) receives the draw, max(i, j) the inverse) and the absence of intra-robot closures match §1.1 closure rules 3 and 6.
+
+## 9. M02 build, estimator side (P3 row 2, P3_BRIEFS §5)
+
+**From:** ROLE3. **Date:** 2026-12-10. **Basis:** IMapProvider 1.0 frozen at `7f5dbe5`, ISimulator 1.1 (DECISION_LOG 83). The interface text of SOFTWARE_INTERFACES §1 is not changed. Code: `code/src/swarmsim/cslam.py`. Tests: `code/tests/unit/test_cslam.py`, `code/tests/unit/test_cslam_anchoring.py`, `code/tests/regression/test_r5_20_read_audit.py`.
+
+### 9.1 R5-38: form of the odometry drift [PROPOSED]
+
+Choice: **(b), variance proportional to distance.** Per step, σ_xy² = q_xy · d_k and σ_θ² = q_θ · |Δθ_k|, with q_xy in `METRES` (variance per metre travelled) and q_θ `DIMENSIONLESS` (variance per radian turned). Reasons:
+- COLLABORATIVE_SLAM §9 specifies drift as a random walk, and this change note (§4) and the configuration comment speak of drift per metre travelled. Only (b) gives that: the accumulated variance over a path of length D is q_xy · D for every dt, while under the present form σ ∝ d_k it is about k² D² / n and falls with a smaller dt (R5-38, probe 2).
+- The calibration sources of §4, a platform specification and Gazebo odometry in P11, are measured at their own rates. Under (b) the value carries over without a dt in the record.
+- The parameter is a variance rate, so its unit is an integer power of metres and the F-20 unit module can tag it. A standard-deviation rate would need m^{1/2}.
+
+ROLE4 implements (b) in `simulator._odometry` and in the `scenario.slam.odom_drift_*` entries (renamed or re-documented as variance rates), with a test that the accumulated drift variance does not depend on dt. No stream and no draw count changes, so the B1 digest stays as it is. SOFTWARE_INTERFACES §9 states the new form (ROLE4, R5-38). The estimator needs no change, because it reads the covariance that comes with each `Observation.odometry`. Under (b) the variance is still exactly zero on a step without motion (position block) or without a turn (heading block), so the exact-zero test of §9.3 applies as often as before. Whether drift also needs a heading term that grows with distance is R5-39, not decided here.
+
+### 9.2 What is built
+
+- **Map operator 𝕌^map** (`CSlamMap`) in the M05 operator form. `init()` returns only m, with v = 0. `update` reads the robot's own `Observation` (odometry, loop closures, the `range_ok` flag) and map-channel deliveries of type `PoseGraph`, and writes m and x. It ignores the action (S5). It reads no ground truth and no `estimate` position or heading: the start pose comes from ξ_{i,0}'s x. The operator is built from four parameters (s_kf, σ_xy^M04, σ_θ^M04 and c_ϱ), the same for every robot (II-1). m holds only M05 value types (dicts, tuples, numpy arrays, ints, floats).
+- **Pose graph.** A keyframe node at step 0 and at every multiple of s_kf, with node id = step. δ_k is composed from `Observation.odometry` with first-order covariance growth. At a keyframe it becomes the single odometry factor and restarts at the identity (§1.1). Closures follow rules 1 to 6. Each is stored once under its factor id (min, max, k) in min's orientation. The receiver of the inverse inverts it back, and the copy from min's own graph is preferred, because it is the original draw. A closure stays in m until both of its nodes are known (rule 4).
+- **Replication.** Robot j's graph (prior mean of T^{Wj}, node ids, odometry factors, the closures j received) travels as the map-channel payload `PoseGraph`. Any robot may relay it. A graph is append-only, so a receiver keeps the copy with the most nodes. `graph_payloads(m)` builds the payloads, and π^C decides when to send them. There is no master copy.
+- **CS-1 solve (D15 minimal variant)** [PROPOSED]. The variables are the world poses y(j, k) = T^{Wj} ⊕ x_node(j, k), so T^{Wj} = y(j, 0). The factors are a prior on each y(j, 0) with Σ_{Wj}^0, the odometry factors, and the attached closures. The solver is Gauss–Newton with equality constraints (KKT). It stops when the largest step component is at most √ε_mach · max(1, max |y|), a float64 setting, not a model value. The covariance is the top-left block of the KKT inverse. CS-1 is re-solved when a robot or an attached closure is new. Otherwise new nodes are leaves of their chain, and their mean and first-order covariance are composed exactly, which leaves every other node bit-for-bit unchanged.
+- **Robust kernel ϱ** [PROPOSED]. Truncated quadratic on the normalised inter-robot closure residual: a closure with r̃² > c_ϱ² gets zero weight. The active set is iterated to a fixed point, or to the first repeated set. Calibration method for c_ϱ: the smallest value that leaves every closure active at the CS-1 solution on outlier-free nominal pilot runs, so that there the robust solve equals the least-squares solve. It is re-estimated against the selected framework in P11. ISimulator 1.1 generates no outliers (Q-SL1), so the engineering runs may use c_ϱ = ∞.
+- **Read operations** as pure functions of m: `get_pose`, `get_transform`, `graph_updates`, `is_healthy`, and `derive_position`, which the anchored-position test needs (CS-3; the M04 row keeps its own CS-3 rows). `get_fused_map`, `get_submaps`, `get_frontiers` and `accessibility` are rows 3 to 5 and do not exist yet. `IMAPPROVIDER_VERSION = "1.0"`, pinned to §10 by a test.
+- **`graph_updates`.** Each node keeps the version of its last change of mean or covariance, and each robot the version of the last change of T^{Wj}. The history is therefore never truncated: complete is always true, and H_v (§1.4) needs no value.
+- **R5-20 read audit.** It has a dynamic part and a static part. The dynamic part records every attribute read of `Observation.estimate` by each SF-3 operator over a 60-step, three-robot episode on the simulator. The static part scans the source tree, default deny. It exempts the simulator, B1 (kept unchanged by DECISION_LOG 73 (c)) and the P2 `StubMap`, which this operator replaces. A direct read of a flag (`….estimate.range_ok`) is allowed.
+
+### 9.3 R5-48: exact-zero test
+
+A factor component is an equality constraint if and only if its diagonal variance is exactly 0.0, with no tolerance. A positive semi-definite matrix with a zero diagonal entry has a zero row and column, so the remaining components carry the inverse of their own block. Under ISimulator 1.1 that is the position block of a step without motion and the heading block of a step without a turn, and so of every keyframe interval without one (§9.1).
+
+### 9.4 Departures and wording points (for ROLE1 and ROLE5)
+
+1. **Blocker: `get_transform(i, j)` for a peer j that i has not yet heard from.** The pre-condition is j ∈ 𝒩, and the prior-only post-condition needs the prior mean of T^{Wj}. That mean reaches i only in j's graph on the map channel: the write path (§1.1) gives the operator its own start pose and no deployment plan. Until j's first graph arrives, no value exists. The build raises `LookupError` there. Options: (a) state the pre-condition "j known to i", as `derive_position` does with node-unknown; this is breaking under §10. (b) A status `unknown` with no transform; this is also breaking, because it adds a value to an output enum. (c) Give the operator factory the deployment plan, meaning every robot's approximate start pose, which COLLABORATIVE_SLAM §3 ("approximate initial relative poses") assumes is known. This is a write-path change, and the same plan for every robot keeps II-1. Recommended: (c), because it matches §3 and gives TR-4 a defined Σ_{T^{ij}} from k = 0.
+2. **`derive_position` covariance wording.** "…plus Σ_rel" is implemented as plus R(θ) Σ_rel R(θ)ᵀ, the first-order propagation of o_rel from the node frame into F_W. This is the same reading that R5-44 made explicit for `get_pose`. The literal sum differs from it whenever the node heading is not 0.
+3. **`graph_updates`, the "only if" direction.** A node whose world pose changes and later returns to exactly the same floats is still listed. Bitwise equality after a re-solve does not occur in practice. Over-listing only costs a re-derivation.
+4. **Closures at k = 0** reach a robot only in the `reset` observation, which the Core does not pass to `update`. Rendezvous closures at the start are therefore not used. They are redundant with the priors only if the priors are exact.
+
+### 9.5 Cost
+
+m after 60 steps (3 robots, s_kf = 10, 19 nodes held): about 17,000 characters in `repr`, measured in the integration test. That is dominated by the graphs and the per-node covariances, and it grows linearly with the nodes held. The CS-1 re-solve is a dense KKT solve, O((3N)³) per Gauss–Newton iteration, which is cheap at the ENG-0 s_kf = 10. It is marked as a shortcut in the code: it needs a sparse factorisation before runs at the §1.4 reference spacing s_kf = 1.
+
+### 9.6 Follow-ups outside ROLE3's file scope
+
+| Item | Owner | Action |
+|---|---|---|
+| R5-38 (b) | ROLE4 | Implement §9.1 in `simulator._odometry` and its entries; state it in SOFTWARE_INTERFACES §9; add the dt-invariance test |
+| `scenario.slam.lc_kernel` | ROLE4 | ENG-0 entry (class P) in the engineering configuration with the calibration method of §9.2. Merge `cslam.REQUIRED_ENTRIES` into the run registry when M02 is wired into `run_episode` (row 7) |
+| `PoseGraph` schema | ROLE4 | Move the registration from `cslam.py` into `messages.SCHEMAS` at the next edit of the messages module (marked as a shortcut in the code) |
+| NOTATION x_{i,t} | ROLE1 | §3 defines x_{i,t} "in its own frame F_i". Under §1.1 (R5-24 (c)) x is in F_W. This brief allows new symbols only |
+| CL-17 symbols | ROLE1 | d_f, r_o, E_i and the other CL-17 symbols, as listed in CL17_M22_CHECK, at the CL-17 record |
+| §9.4 item 1 | ROLE1, owners of the consumers | Decide among (a), (b) and (c) |
+| Logs and board | ROLE1 | DECISION_LOG, RESEARCH_PROGRESS_LOG, CONSISTENCY_AUDIT (E66 closed by the ROS2 §7.1 and NOTATION edits), OPEN_RESEARCH_QUESTIONS, PHASE-STATUS row 2, STATE.md. The M02 brief does not list them |

@@ -74,6 +74,8 @@ To decouple learning research from SLAM engineering, Phases 1–10 use an emulat
 - inter-robot loop closures generated when trajectories overlap within range and communication is available, with noisy transforms;
 - per-robot submaps from simulated range sensors, fused by CS-2.
 
+The 1.0 emulator generates inter-robot closures only, so the intra-LC sum of CS-1 is empty and a robot's own drift is corrected only through its peers ([SOFTWARE_INTERFACES](../implementation/SOFTWARE_INTERFACES.md) §1.1, closure rule 6; R5-36) [PROPOSED].
+
 Every intelligence-layer quantity that depends on SLAM uncertainty (TR-4, KR spatial test) receives realistic, nonzero uncertainty.
 
 ## 10. Computational Cost

@@ -180,18 +180,19 @@ Gazebo publishes sim time. One clock bridge per domain gives every robot the sam
 
 ### 7.1 IMapProvider on ROS 2 (map adapter node ⇄ intelligence node)
 
-Realises [SOFTWARE_INTERFACES](SOFTWARE_INTERFACES.md) §1. The map adapter node wraps the C-SLAM framework (M02) and runs M03.
+Realises [SOFTWARE_INTERFACES](SOFTWARE_INTERFACES.md) §1, IMapProvider 1.0 (frozen, DECISION_LOG 83). The map adapter node wraps the C-SLAM framework (M02) and runs M03. Every field carries the unit tag of SOFTWARE_INTERFACES §1.1: positions and lengths in metres, headings in radians (dimensionless), log-odds in nats, versions and counts as counts, step indices as steps. Every covariance over (x, y, θ) travels as the three blocks Σ_pp (2×2, m²), Σ_pθ (2×1, m) and Σ_θθ (rad²), not as one 3×3 matrix. Every map-dependent message carries the map version v (E66 (a)).
 
 | IMapProvider operation | ROS 2 realisation | QoS | Contract |
 |---|---|---|---|
-| `get_pose(robot)` | topic `/r<i>/map/pose`: pose in F_i, 3×3 covariance, pose-node id | Q-STATE | Node id valid until graph compaction. Serves the own robot only, as in SOFTWARE_INTERFACES §1. Peer poses come from heartbeats. |
-| `get_transform(i, j)` | topic `/r<i>/map/transforms`: list of (j, T^{ij} ∈ SE(2), covariance, status ∈ {prior-only, refined}) | Q-LATCHED | Covariance feeds TR-4 and the KR spatial test. |
-| `get_fused_map()` | topic `/r<i>/map/fused`: log-odds grid in F_W (float), map version, per-cell observation count | Q-LATCHED | Version strictly increasing. Fused by CS-2 from replicated submaps, never from peers' fused views. Nav2 receives a separate occupancy-probability grid derived from it, because the standard occupancy-grid message stores probabilities, not log-odds. |
-| `get_frontiers()` | topic `/r<i>/map/frontiers`: (cluster id, centroid, size, map version) | Q-LATCHED | Ids deterministic from content. |
-| `derive_position(anchor)` | service `/r<i>/map/derive_position`: batch of anchors → batch of (p_W, covariance) | service default | Consistent with the current graph (CS-3). Batched to keep the call count O(updated nodes) per update. |
-| `accessibility(a, b)` | service `/r<i>/map/accessibility` → (reachable, path length, path risk) | service default | Implemented by calling Nav2 `ComputePathToPose` (§7.2) and integrating the risk layer along the returned path. |
-| `on_graph_update(callback)` | topic `/r<i>/map/graph_updates`: (map version, changed node ids) | Q-EVENT | A version gap means missed updates: the intelligence node re-derives all anchors. |
-| `is_healthy()` | standard diagnostics topic of the adapter | Q-STATE | Unhealthy ⇒ health flag to M24. |
+| `get_pose(frame)` | topic `/r<i>/map/pose`: current pose at step k in F_i and in F_W, each with its covariance blocks; newest keyframe node id n; offset δ_k from node n with its covariance blocks; v; k | Q-STATE | The pose is the newest keyframe node composed with δ_k (SOFTWARE_INTERFACES §1.1). Node ids are step indices and stay valid for the whole episode, because 1.0 never compacts the graph. Serves the own robot only. Peer poses come from heartbeats. |
+| `get_transform(i, j)` | topic `/r<i>/map/transforms`: list of (j, T^{ij} ∈ SE(2), covariance blocks over (t_x, t_y, φ), status ∈ {prior-only, refined}, v) | Q-LATCHED | i is the publishing robot. Covariance feeds TR-4 and the KR spatial test. |
+| `get_fused_map()` | topic `/r<i>/map/fused`: log-odds grid in F_W (nats), per-cell observation count, v | Q-LATCHED | v strictly increasing. Fused by CS-2 from replicated submaps, never from peers' fused views, with ω^{map} ≡ 1 until P5 (§1.2). Nav2 receives a separate occupancy-probability grid derived from it, because the standard occupancy-grid message stores probabilities, not log-odds. |
+| `get_submaps()` | topic `/r<i>/map/submaps`: per robot j known to i, L_j^sub in F_j (nats) with cell size and origin (m), submap version | Q-LATCHED | The inputs of CS-2; a peer's submap is the latest delivered copy, never modified by i. |
+| `get_frontiers()` | topic `/r<i>/map/frontiers`: (cluster id, centroid in F_W, size in cells, v) | Q-LATCHED | The id is the SHA-256 of the cluster's sorted cell indices (§1.3), so equal cell sets give equal ids. Ids are not shared across robots; M22 relates frontier tasks across robots by centroid (CL-17). |
+| `derive_position(anchors)` | service `/r<i>/map/derive_position`: batch of anchors (robot j, node id, o_rel in m, Σ_rel in m²) → batch of (p_W, Σ_pp, status ∈ {ok, node-unknown}) and v | service default | CS-3 on the current graph at v. Batched to keep the call count O(updated nodes) per update. |
+| `accessibility(a, b, λ_path)` | service `/r<i>/map/accessibility` → (reachable, path length d(P) in m, path risk risk(P) in m with its three components, v) | service default | λ_path is required (§1.4). The path is the canonical path of SOFTWARE_INTERFACES §1.1, the one M23 executes; path risk is the sum Σ_m ℓ_m ρ(c_m) of the risk layer along it. Whether a Nav2 planner (`ComputePathToPose`, §7.2) can return exactly that path, or the adapter plans it and passes it to Nav2, is [OPEN] for P11. |
+| `graph_updates(since)` | topic `/r<i>/map/graph_updates`: (v, moved nodes as sorted (robot j, node id) pairs, moved transforms as robots j, complete) | Q-EVENT | Replaces the callback form `on_graph_update`. complete = false, or a version gap between received messages, means missed updates: the intelligence node re-derives all anchors. |
+| `is_healthy(k)` | standard diagnostics topic of the adapter: healthy, step of the last update, range sensor usable, covariance check, steps since the last closure per peer, v | Q-STATE | Unhealthy ⇒ health flag to M24. |
 
 ### 7.2 Nav2 action use (M23)
 
@@ -200,8 +201,8 @@ The action names below exist in the `nav2_msgs` package on the Nav2 `lyrical` br
 | Use | Interface | Contract |
 |---|---|---|
 | Execute the awarded goal (M22 → M23) | action `NavigateToPose` in `/r<i>` | One active goal. A new award or a macro-step interrupt cancels the active goal first. Result success ⇒ goal-reached event. Abort or cancel ⇒ goal-aborted event ⇒ macro-step interrupt ([MODULE_SPECIFICATIONS](../architecture/MODULE_SPECIFICATIONS.md) M23). Feedback (distance remaining) is logged for M25. |
-| Path length and risk for M09 features and `accessibility` | action `ComputePathToPose` | Planning only, no motion. Path risk = sum of the risk-layer cost along the path. |
-| Risk-aware cost (z^risk) | Nav2 costmap layer fed by the M03 risk/accessibility layer, its weight set through the layer's parameter interface when M08 selects a new z^risk | Weight changes take effect at macro-step boundaries only, so a running goal is not re-planned mid-step by a parameter change. |
+| Path length and risk for M09 features and `accessibility` | action `ComputePathToPose` | Planning only, no motion. Path risk = Σ_m ℓ_m ρ(c_m), the sum of the risk-layer cost along the path in metres, returned with its three components (SOFTWARE_INTERFACES §1.1, R5-35). |
+| Risk-aware cost | Nav2 costmap layer fed by the M03 risk layer, with the single weight λ_path = λ_r/λ_d (SOFTWARE_INTERFACES §1.4) at every z^risk level | The weight does not change when M08 selects a new z^risk: z^risk acts through the path-risk feature, the battery reserve and the caller's accessibility threshold, not through the path (R5-47 (b)). λ_path changes only when λ_d or λ_r are recalibrated. |
 | Safe stop (M04 critical condition) | cancel the active goal, then zero velocity command | Precedes the EMERGENCY frame. |
 
 ### 7.3 Other intra-robot topics

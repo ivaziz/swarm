@@ -28,9 +28,9 @@ Layers: **P** = Perception & Mapping · **I** = Individual Intelligence · **S**
 
 ### M03 Global Mapping (P)
 - **Responsibilities:** Compute the fused map from per-robot submaps without double counting. Extract frontiers. Maintain the risk/accessibility layer. Re-derive anchored positions after graph updates.
-- **Inputs:** submaps, transforms (M02).
+- **Inputs:** submaps, transforms (M02); map-context weights ω_{fi}^{map}, which M11 holds in ξ_i and the caller passes to every IMapProvider operation that reads L_W (SOFTWARE_INTERFACES §1.2; ω^{map} ≡ 1 until P5; R5-22).
 - **Outputs:** fused map m_i with version, frontier clusters, accessibility queries, derived positions p_W(e).
-- **Internal state:** fused occupancy log-odds, frontier list, map version, per-submap map-context weights ω_{fi}^{map} (from M11).
+- **Internal state:** fused occupancy log-odds, frontier list, map version. The weights ω_{fi}^{map} are not M03 state: they are an input, so `get_fused_map`, `get_frontiers` and `accessibility` always fuse with the same weights.
 - **Math:** CS-2 (ω-weighted fusion with per-submap and fused clamps [L_min, L_max]), CS-3.
 - **Connections:** M02, M09, M11, M21, M16, M18 (place-reference modification events).
 - **Comm:** none (local computation over map-channel data).
