@@ -382,3 +382,136 @@ $ python3 tools/doccheck.py
 ### 7.6 Can the row 7 entry condition be recorded?
 
 Yes, from the reviewer's side. R5-64 is closed and no Critical or Major finding is open. R5-72 to R5-76 are Low and block neither row 2 nor the row 7 entry. R5-63 (the M-MAPC measurement with and without the plan) is still due at row 7.
+
+## 8. Review of the M02-2 round (2026-12-10)
+
+**Overall verdict: PASS.** No Critical or Major finding. M02-2, R5-72, R5-73, R5-74, R5-75 (a) and R5-76 are closed. Three new Low findings: R5-77 to R5-79.
+
+**Reviewer:** ROLE5 Independent reviewer. **Date:** 2026-12-10. **Commits reviewed:** `01e389f` (ROLE3: `cslam.py`, `test_cslam_solver.py`, the plan audit comment, SOFTWARE_INTERFACES §1.1, §1.3 and §10, change note §9.9 and §9.11) and `b2793c3` (orchestrator, DECISION_LOG 97; logs and board only). **Mode:** A (code). Every mutation and probe ran on scratch copies of `git archive 01e389f code` in `/tmp/claude-501/r5v`, never on the working tree. The reviewer fixed nothing.
+
+### 8.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| 1. Every CS-1 loop terminates | **PASS**, with R5-77 | cslam.py has three `while` loops. (i) `_gauss_newton`: each pass either exits or increments n. After the first step, n_max is finite whenever τ_1 > 0, and `convergence_tol` returns √ε_mach · max(1, max \|y\|) ≥ 1.49e-8 for every y: for a NaN entry, Python's `max(1.0, nan)` returns 1.0, and for an inf entry τ = inf, so the step test exits. A NaN or inf step exits before it is applied. A singular KKT raises scipy's `RuntimeError`; it does not loop. So the loop runs at most n_max ≤ 1051 passes. (ii) The `solve_cs1` active-set loop: every pass that does not return adds the set it solved with to `seen`, and that set was not in `seen`, so `len(seen)` grows by one per pass and the cap `len(seen) >= len(loops)` returns by pass L + 1 (L = 0 returns at pass 1, because the empty set is its own fixed point). (iii) `_refined` is a graph search in which each robot is pushed at most once. Mutant NaN (the finiteness exit removed) no longer hangs: on the scripted NaN the cap code raises (`math.ceil(nan)`) or stops at n_max, and both NaN cases fail. Gap: a finite step can still overflow y to inf. Then τ = inf, the step test passes, and the solve returns converged = true with a non-finite y (probe E1, R5-77) |
+| 2. Gauss–Newton cap n_max = 1 + ⌈log2(s_1/τ_1)⌉ | **PASS**, with R5-78 | Soundness: with τ fixed at τ_1, a step that at least halves each pass reaches τ_1 within n_max passes, and the worst case 1 + ⌈1024 + 26⌉ = 1051 is right (√ε_mach = 2⁻²⁶). The cap is per solve and uses float64 quantities only, so no model constant and no ENG-0 key enters. Does it fire on healthy solves? No, in every case probed. CS-1, oracle and anchoring tests: 63 Gauss–Newton calls, all converged, at most 13 iterations against an n_max of 27. 3 × 61 and 3 × 200 `truth_graphs` (seeds 1 to 3, init noise 0.3): 5 or 6 iterations against n_max 24 or 25. From the odometry initialisation they take 1 iteration. 30 ENG-0 episodes (`engineering_v0`, `Scenario("train", 0)`, seeds 1 to 30, B1 controllers, each robot fed every peer graph every step, the largest solves the channel can produce): 3006 Gauss–Newton calls, all converged, at most 13 iterations, smallest margin n_max − n = 11 over calls with n ≥ 2, largest n/n_max = 13/25. Honesty of the argument: it is tagged [PROPOSED] and says the cap is not a model constant, which is true. But the observed solves converge linearly, not quadratically: per-step ratios are about 0.05 to 0.1 in typical episode solves and up to 0.40 in the 13-iteration solve, and the first ratio on the noisy-init graphs is up to 0.93. "Outside the fast local regime of Gauss–Newton" reads as a quadratic-rate claim. The 1/2 average rate is a chosen threshold, with a measured margin of about a factor 2 in iteration count (R5-78). The scripted cap test pins n_max = 27 exactly and kills the off-by-one mutant |
+| 3. The `tol > 0` guard | **Acceptable** | In production `convergence_tol` is always > 0 (item 1), so the guard never disables the cap there. It exists because `test_gauss_newton_stall_is_reported_by_is_healthy` and the R5-72 test patch τ to −1 to force the stall exit, and `log2` of a negative number raises. Mutant TOLG (guard removed) fails exactly those two tests. With a patched τ ≤ 0 the cap is off and only the stall exit remains, which ends those scripted runs. The comment states the reason. A test seam in production code is a mild smell, not a defect |
+| 4. Active-set cap at L + 1 passes | **PASS**, with R5-79 | The count is right: the cap returns on pass L + 1, and on that pass it still reports converged = true if the set is a fixed point. A sequence that only shrinks from the full set needs at most L + 1 passes, including the confirming pass. The returned set is the one y was solved with, as on the cycle exit. In the CS-1, oracle and anchoring tests at least one solve used exactly L + 1 passes and still returned converged = true (fixed point on the cap pass; 60 solves, none not converged). In the 30 episodes every solve took one pass (L up to 75, no closure truncated at c_ϱ = 6.5), so the cap never came near firing. The reasoning "a longer run re-admits a dropped closure, i.e. oscillates, which is the regime the cycle exit already reports" is not right as stated. A re-admission is not a repeated set. Probe E2 scripts {a, b} → {a} → {} → {b} → {b}: no set repeats, and a fixed point is reached at pass 4. The cap stops at pass 3 with {} and converged = false. The descent argument of R5-76 rules out repeats in the linear case. It does not bound the number of distinct sets by L + 1. The error is conservative (a false not-converged, never a false converged), so it is Low (R5-79) |
+| 5a. R5-72 test kills L1 | **PASS** | `test_leaf_extension_keeps_the_converged_flag_of_the_solve_it_extends` stalls the first solve, runs 6 leaf-only steps, and asserts no re-solve, an unchanged key, the flag false and healthy false. Mutant L1 fails exactly this test |
+| 5b. R5-74 test kills Z2 | **PASS** | `test_tiny_positive_variance_is_a_soft_factor_not_an_equality_constraint` checks a 6 × 6 KKT for a variance of 1e-12 and a 7 × 7 KKT for an exact zero. Mutant Z2 (`<= 1e-6`) fails exactly this test |
+| 5c. R5-73 limit statement | **PASS** | The audit comment and §1.1 now name the four forms: tuple-unpacking alias, helper parameter with another name, `__getitem__`, and an index renamed (`j = i`). §1.1 says "local aliases bound by a plain assignment". Re-run of the §7.5 probes on this export: the same six forms are flagged and the same four are not, and the `dict()` copy is covered by "a function's return value". The statement now matches the scan |
+| 5d. R5-76 block-coordinate-descent argument | **PASS** | §9.9 now gives the argument. It is correct. Write J*(w) = min_y J(y, w), which in the linear case the y step attains (a unique minimiser, because the priors make the system full rank). Then J*(w_{p+1}) ≤ J(y_p, w_{p+1}) < J(y_p, w_p) = J*(w_p) whenever the set step changes some w_c with r_c² ≠ c_ϱ². So J* strictly decreases along distinct sets, and a set can repeat only through an exact tie. The kernel keeps a closure at equality (`<= c2`), which the tie clause covers. It bounds repeats, not the pass count (see R5-79) |
+| R5-75 (a) | **PASS** | The §10 rule bullets now carry the DECISION_LOG 95 exception with both conditions and the precedent. (b) is still queued for P11 |
+| 6. DECISION_LOG 97: fold into 1.2 | **Acceptable** | Before this round a NaN step hung the episode, so no 1.2 output that was ever produced changes. The only observable tightening is that a solve needing more than n_max iterations, or more than L + 1 passes, now reports converged = false. That is the same kind of tightening that DECISION_LOG 95 accepted as MINOR, and both of its conditions still hold: it corrects a reviewed defect (M02-2), and `is_healthy` has no consumer in `code/src` outside `cslam.py`. 1.2 has not been pushed. §1.3 now names the non-finite and cap exits next to the stall. The version constant and the §10 row still read 1.2, and the version test passes. In the probes neither cap fired on a healthy solve. Whether it fires on the pinned seeds is measured at row 7, as DECISION_LOG 97 states |
+| Regressions | **PASS** | Repository (HEAD `b2793c3`, code as at `01e389f`): `613 passed, 1 skipped`. Code-only export of `01e389f`: `611 passed, 3 skipped`, the three skips as in §7.5. This matches DECISION_LOG 97. The six M02 and 1.2 files on the export: `47 passed, 1 skipped`. The 3 × 200 solve took 0.34 s. doccheck 10 of 10 PASS |
+
+### 8.2 Status of the findings in scope
+
+| ID | Status | Basis |
+|---|---|---|
+| M02-2 | closed | §8.1 items 1, 2 and 4. Both loops are bounded. NaN, NaN2, CAPGN and CAPAS (with their off-by-one and flag variants) are killed. The overflow gap is R5-77 |
+| R5-72 | closed | L1 killed |
+| R5-73 | closed | The limit names the four forms, and the probes confirm it |
+| R5-74 | closed | Z2 killed |
+| R5-75 | (a) closed; (b) open | (b), the ROS2_INTERFACE_CONTRACTS `is_healthy` row, is queued for P11 |
+| R5-76 | closed | The argument is correct. Its scope (repeats, not pass count) bears on R5-79 |
+| R5-63 | open | Unchanged: the M-MAPC measurement is due at row 7 |
+
+### 8.3 New findings
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-77 | 2026-12-10 | P3 M02 M02-2 round | Low | `_gauss_newton` checks that the step is finite but not that the new iterate is. Finite steps can overflow y to inf, and then `convergence_tol(y)` = inf, so `step <= tol` reports converged = true with a non-finite y. Probe E1 scripts two steps of 1e308 and gets `converged=True y finite=False`. The docstring and §9.11 say y keeps the last finite iterate. Reaching it needs steps near the float64 maximum, so it is contrived. `is_healthy` would still fail the covariance check if Σ is non-finite | ROLE3: also exit not converged when the updated y (or τ) is not finite, keeping the previous y, and add the scripted overflow case to the NaN test | open |
+| R5-78 | 2026-12-10 | P3 M02 M02-2 round | Low | The [PROPOSED] argument for n_max says that a solve contracting at an average rate above 1/2 is "outside the fast local regime of Gauss–Newton". The probed CS-1 solves converge linearly, not quadratically: per-step ratios are up to 0.40 in the slowest episode solve (13 iterations against n_max 25) and up to 0.93 on the first step from a noisy initialisation. The 1/2 rate is a chosen threshold with a measured margin of about a factor 2 in iteration count, not a property of Gauss–Newton. The argument also takes τ as fixed, although τ moves with max \|y\| | ROLE3: restate the argument as a chosen average-rate threshold, give the measured margin and its scope (30 ENG-0 seeds, `train` 0, full graph sharing), and note that τ_n can differ from τ_1. Wording only. Row 7 counts the cap exits on the pinned seeds | open |
+| R5-79 | 2026-12-10 | P3 M02 M02-2 round | Low | The [PROPOSED] argument for the L + 1 active-set cap (cslam.py docstring, change note §9.11) says that a run longer than L + 1 passes "re-admits a dropped closure, i.e. oscillates, which is the regime the cycle exit already reports". A re-admission is not a repeated set. Probe E2 scripts the non-repeating sequence {a, b} → {a} → {} → {b} → {b}, which reaches a fixed point at pass 4. The cap stops it at pass 3 and reports converged = false. The R5-76 descent argument excludes repeats only, not runs longer than L + 1. The error is conservative | ROLE3: state L + 1 as a chosen pass budget that can cut a non-repeating sequence and report it as not converged, and drop "i.e. oscillates". Row 7 counts the cap exits | open |
+
+### 8.4 Mutations, on `git archive 01e389f code`
+
+Each mutant changed one place in `cslam.py`. Each was run against the six M02 and 1.2 test files (47 tests plus 1 skip on the export), with a 300 s timeout to catch a hang.
+
+| Mutant | Result | Killed by |
+|---|---|---|
+| NaN: finiteness exit removed (`if False:`) | killed | both cases of `test_gauss_newton_non_finite_step_exits_not_converged_with_the_last_finite_iterate` |
+| NaN2: finiteness check moved after the step is applied | killed | the same two cases (y not finite) |
+| CAPGN: Gauss–Newton cap removed | killed | `test_gauss_newton_iteration_cap_stops_a_slowly_contracting_loop` |
+| CAPGN+1: `n > n_max` | killed | the same test |
+| CAPGN-flag: the cap exit reports converged = true | killed | the same test |
+| TOLG: `tol > 0` guard removed | killed | `test_gauss_newton_stall_is_reported_by_is_healthy`, the R5-72 test |
+| CAPAS: active-set cap removed | killed | `test_active_set_loop_is_capped_at_l_plus_one_passes` |
+| CAPAS+1: `len(seen) > len(loops)` | killed | the same test |
+| L1: the leaf path sets `m["converged"] = True` | killed | `test_leaf_extension_keeps_the_converged_flag_of_the_solve_it_extends` |
+| Z2: near-zero (≤ 1e-6) treated as exact zero | killed | `test_tiny_positive_variance_is_a_soft_factor_not_an_equality_constraint` |
+
+A tenth candidate, which returned `new` on the cap, was malformed by the reviewer's replacement (one `return` lost its fifth value). It was discarded and is not counted.
+
+### 8.5 Commands and output
+
+```
+$ cd code && PYTHONPATH=src .venv/bin/python -m pytest -q -p no:cacheprovider               # repository, HEAD b2793c3
+613 passed, 1 skipped in 78.29s (0:01:18)
+
+$ git archive 01e389f code | tar -x -C /tmp/claude-501/r5v/export                            # code-only export
+$ cd /tmp/claude-501/r5v/export/code && PYTHONPATH=src .venv-python -m pytest -q -p no:cacheprovider -rs
+SKIPPED [1] tests/unit/test_blas_pools.py:187: no live BLAS/OpenMP pool above one thread on this platform: []
+SKIPPED [1] tests/unit/test_cslam.py:96: design documents are not in this tree (reference container copies code/ only)
+SKIPPED [1] tests/unit/test_isimulator_1_1.py:81: design documents are not in this tree (reference container copies code/ only)
+611 passed, 3 skipped in 75.92s (0:01:15)
+
+$ PYTHONPATH=src .venv-python -m pytest -q -p no:cacheprovider <the six M02 and 1.2 files>
+47 passed, 1 skipped in 5.25s
+
+$ PYTHONPATH=src .venv-python -m pytest -q -s -p no:cacheprovider tests/unit/test_cslam_solver.py
+sparse vs dense: 33 Gauss-Newton solves, max |y_s - y_d| = 8.882e-16, max relative |Σ_s - Σ_d| = 2.220e-16
+CS-1 3 x 200 poses (600 nodes, 597 closures): one sparse solve 0.34 s
+10 passed in 1.50s
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5v/scripts/gn_trace.py tests
+CS-1 / oracle / anchoring tests: GN calls 63, iterations min/median/max 1/1/13, n_max min/median/max 1/1/27, min slack n_max - n over n >= 2 13, exits {'converged': 63}
+   tightest: n=13 n_max=27 s1=1.98 tau1=5.11e-08 rates=[0.334, 0.241, 0.161, 0.276, 0.177, 0.281, 0.202, 0.258, 0.212, 0.253, 0.214, 0.255]
+   solve_cs1 calls 60, passes max 3, L max 9, min slack (L+1) - passes 0, not converged 0
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5v/scripts/gn_trace.py timing             # one line per graph
+truth_graphs 3 x 61 seed 2, init noise 0.3: iterations 5, n_max 25, rates=[0.675, 0.083, 0.003, 0.0]
+truth_graphs 3 x 61 seed 3, init noise 0.3: iterations 5, n_max 24, rates=[0.849, 0.069, 0.008, 0.0]
+truth_graphs 3 x 200 seed 1, init noise 0.3: iterations 5, n_max 25, rates=[0.849, 0.11, 0.01, 0.0]
+truth_graphs 3 x 200 seed 2, init noise 0.3: iterations 5, n_max 25, rates=[0.721, 0.079, 0.008, 0.0]
+truth_graphs 3 x 200 seed 3, init noise 0.3: iterations 6, n_max 25, rates=[0.931, 0.356, 0.05, 0.001, 0.0]
+every odometry-initialised solve: 1 iteration, converged; every solve: 1 active-set pass
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5v/scripts/gn_trace.py episodes 30       # engineering_v0, train 0
+seed 1 calls 92 it 1/5/7 nmax 1/19/24 slack 12 {'converged': 92}
+seed 2 calls 96 it 1/5/13 nmax 1/20/25 slack 12 {'converged': 96}
+(seeds 3 to 30: every call converged; iterations at most 9; smallest slack 11, seed 30)
+total 3006 Gauss-Newton calls, all converged; every solve_cs1 call 1 pass (L up to 75), none not converged
+slowest: n=13 n_max=25 s1=5.91 tau1=7.01e-07 rates=[0.401, 0.133, 0.205, 0.268, 0.211, 0.239, 0.28, 0.206, 0.368, 0.224, 0.367, 0.262]
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5v/scripts/edge.py
+E1 overflow: GN calls 3 converged=True y finite=False y[0]=[inf  0. -0.]
+E2 capped: passes 3 active [] converged=False
+
+$ PYTHONPATH=src:. .venv-python /tmp/claude-501/r5w/scripts/probe_audit.py                 # on the 01e389f export
+(the six forms of §6.5 flagged; tuple-unpack alias, helper parameter, rebound j, __getitem__, dict() copy NOT flagged; attribute alias flagged)
+
+$ .venv-python /tmp/claude-501/r5v/scripts/mut.py
+NaN-finiteness-exit-removed: 2 failed, 45 passed, 1 skipped in 5.18s
+NaN2-check-after-apply: 2 failed, 45 passed, 1 skipped in 4.86s
+CAPGN-removed: 1 failed, 46 passed, 1 skipped in 5.05s
+CAPGN-off-by-one: 1 failed, 46 passed, 1 skipped in 5.01s
+CAPGN-exit-reports-converged: 1 failed, 46 passed, 1 skipped in 4.68s
+TOLG-guard-removed: 2 failed, 45 passed, 1 skipped in 4.57s
+CAPAS-removed: 1 failed, 46 passed, 1 skipped in 4.69s
+CAPAS-off-by-one: 1 failed, 46 passed, 1 skipped in 4.92s
+L1-leaf-resets-true: 1 failed, 46 passed, 1 skipped in 5.25s
+Z2-near-zero-equality: 1 failed, 46 passed, 1 skipped in 5.67s
+
+$ python3 tools/doccheck.py; echo "exit $?"
+files=135 reference_keys=67 labels_defined=83 catalogue_labels=83
+(ten lines, each "PASS  <check>: 0", from broken_link to undefined_label_reference)
+exit 0
+```
+
+`.venv-python` stands for `/Users/aziz/Desktop/swarm/code/.venv/bin/python`, as in §4. The probe outputs for `timing` and `episodes` are condensed from one report line per graph or seed. The episode probe gives every robot every peer graph at every step. That is an upper bound on the solve size, not the channel of a real run. The scripts are kept in `/tmp/claude-501/r5v/scripts` and are not committed.
+
+### 8.6 Can the row 7 entry condition be recorded?
+
+Yes, from the reviewer's side. M02-2 is closed: no CS-1 loop can hang, and neither cap fired on any healthy solve probed. R5-77 to R5-79 are Low and do not block the row 7 entry. R5-63 (the M-MAPC measurement) and the count of cap exits on the pinned seeds are due at row 7.
