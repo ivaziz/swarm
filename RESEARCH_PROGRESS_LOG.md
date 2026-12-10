@@ -84,6 +84,7 @@
 | 2026-12-10 | P3 CL-17 review | ROLE5 reviewed the final CL-17 text and gave PASS (`2f48742`). A message-passing simulation of 20 000 runs per setting showed no phantom blockers under the single-writer merge, against 7 084 to 10 920 under the max-bid merge. R5-51 to R5-55 are Minor or Low. ROLE2 rewrites rule 7 before the record. |
 | 2026-12-10 | P3 CL-17 recorded | ROLE2 rewrote CL-17 rule 7 (`cc4886e`). The orchestrator recorded CL-17 (DECISION_LOG 85; DESIGN_DECISIONS §3), updated the SOFTWARE_INTERFACES status texts and the M22 definition of done, and sent the M22 changes to ROLE2. |
 | 2026-12-10 | P3 M02 | ROLE3 built the M02 pose-graph estimator (`0e674e8`): CS-1, anchoring and the R5-20 read audit. The orchestrator re-ran its 24 tests, which pass. M02 is blocked on `get_transform` before a peer's graph arrives. The orchestrator decided a deployment-plan input as IMapProvider 1.1, and ROLE3 chose variance proportional to distance for R5-38 (DECISION_LOG 86). |
+| 2026-12-10 | P3 M22 and R5-38 | ROLE2 implemented CL-17 in M22 (`d608e14`; 32 tests; the mutation that restores the max-bid merge is caught). ROLE4 made the odometry variance proportional to distance, with a dt-invariance test (`f4cbada`). On a clean export the orchestrator found that the M02 version test fails without the design documents, as it would in the container (M02-1; DECISION_LOG 87, 88). |
 
 ## Verification Method for References
 

@@ -150,6 +150,40 @@ Under the frozen write path, j's prior mean of T^{Wj} reaches i only inside j's 
 
 (c) **Order.** ROLE2 has SOFTWARE_INTERFACES and NOTATION open, so ROLE3's §1 and §10 edit for 1.1 waits until ROLE2 commits. ROLE4 works in parallel on code and configuration only and returns its §9 wording in the hand-back.
 
-(d) ROLE5 reviews M02 after the 1.1 change | Re-run evidence; option (c) follows the approved prior of COLLABORATIVE_SLAM §3 and is additive | [D-8 change note](docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §9 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+(d) ROLE5 reviews M02 after the 1.1 change | Re-run evidence; option (c) follows the approved prior of COLLABORATIVE_SLAM §3 and is additive | [D-8 change note](docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md) §9 |
+| 87 | 2026-12-10 | DESIGN | **M22 with CL-17 returned by ROLE2 at `d608e14`.** The orchestrator re-ran the following from `code/`:
+- The M22 tests: `32 passed`. They cover u1 to u12, the integration counts, the Hypothesis property, RL-4 and A18 #42.
+- The full suite on a clean `git archive d608e14 code` export, because ROLE4 had uncommitted edits in the tree: `1 failed, 584 passed, 2 skipped`.
+  - The failure is `test_cslam.py::test_version_constant_matches_section_10_table`. It reads SOFTWARE_INTERFACES.md, and that file is absent when only `code/` is present.
+  - The reference container copies `code/` only, so the CI job `t18-container` would fail the same way.
+  - The equivalent ISimulator test skips in that case. This is finding **M02-1 (Major for CI, ROLE3)**: add the same skip guard.
+- The full suite in the repository at `f4cbada`: `588 passed, 1 skipped`.
+
+ROLE2 reports that a mutation restoring the max-bid merge fails 10 tests, the u7 phantom-chain test among them.
+
+Integration counts on test doubles, 180 rounds per setting:
+- d_f = 1.5 m and d_f = 4.0 m with a generous D_round: count (2) = 0 and count (5) = 0; count (4) = 29 and 37 robot-rounds. These d_f and D_round values are test inputs, not model values.
+- D_round = 2: 133 of 180 rounds did not converge, and count (2) stayed 0.
+
+IF-10 and IF-11 are addressed, and the CL-17 NOTATION row is added.
+
+Not yet closed. ROLE5 reviews M22 next, including the three CL-17 points left from entry 85.
+
+New: M22-1 (Low): NOTATION lacks c_{o,f} and the index symbols o and f. M22-2 (Low): count (4) starvation is real at these inputs; whether it needs a threshold is [OPEN] | Re-run evidence | [P3_BRIEFS](implementation/P3_BRIEFS.md) row 6 |
+| 88 | 2026-12-10 | DESIGN | **R5-38 implemented by ROLE4 at `f4cbada`.**
+
+What changed:
+- The odometry variance is now proportional to distance and to the angle turned. The entries are renamed `scenario.slam.odom_var_rate_xy` and `scenario.slam.odom_var_rate_theta`, so an old configuration fails validation instead of being read with the new meaning.
+- The ENG-0 values are 1.25e-3. They keep the old placeholder's variance at full speed.
+- A dt-invariance test uses the exact F(m, m) sampling distribution at the suite's level of 0.05. It has power against the old form: the old ratio is 1/2, and a mutation reinstating the old form fails the test.
+- The B1 content digest is unchanged at `498cdfe5…`.
+- The new entry `scenario.slam.lc_kernel` = 6.5 is ENG-0. Its justification is a linear-Gaussian union bound [HYPOTHESIS]. The per-episode 1e-3 target in that bound is ROLE4's own choice and is not sourced. It is recorded as finding **R4-1 (Low)**, and the §9.2 pilot calibration replaces the value.
+
+The orchestrator re-ran the full suite: `588 passed, 1 skipped`.
+
+Process notes:
+- ROLE4 also changed STATE.md against its brief. The change is kept, because it only touches ROLE4's own rows, and it is noted.
+- The `lc_kernel` declaration in `simulator.SLAM_ENTRIES` is a marked shortcut until M02 is wired into `run_episode`.
+- ROLE4's §9 wording goes to ROLE3, who applies it with the 1.1 edit, so that only one writer touches SOFTWARE_INTERFACES | Re-run evidence | [SOFTWARE_INTERFACES](implementation/SOFTWARE_INTERFACES.md) §9 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
