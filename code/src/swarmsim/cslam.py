@@ -1,5 +1,5 @@
-"""M02 C-SLAM emulator, estimator side (IMapProvider 1.0, SOFTWARE_INTERFACES §1; COLLABORATIVE_SLAM CS-1 and §9;
-D15 minimal variant; CL-16; P3_BRIEFS §5).
+"""M02 C-SLAM emulator, estimator side (IMapProvider 1.1, SOFTWARE_INTERFACES §1; COLLABORATIVE_SLAM CS-1 and §9;
+D15 minimal variant; CL-16; P3_BRIEFS §5). 1.1 adds the optional factory input ``deployment_plan`` (DECISION_LOG 86).
 
 The measurement generator runs in the simulator (ISimulator 1.1). This module is the robot-side part: the map
 operator 𝕌^map in the M05 operator form, and the read operations of IMapProvider 1.0 that row 2 delivers, as pure
@@ -37,9 +37,9 @@ from . import messages
 from .simulator import RelativePose, invert
 from .units import COUNT, DIMENSIONLESS, METRES, STEP, Quantity, UnitError
 
-IMAPPROVIDER_VERSION = "1.0"
+IMAPPROVIDER_VERSION = "1.1"
 
-# Configuration entries the operator factory reads. scenario.slam.lc_kernel has no ENG-0 entry yet (follow-up).
+# Configuration entries the operator factory reads; scenario.slam.lc_kernel is ENG-0, class P (DECISION_LOG 88).
 REQUIRED_ENTRIES = {
     "scenario.slam.s_kf": "int>=1",
     "scenario.slam.lc_kernel": ">0",
@@ -296,7 +296,9 @@ def solve_cs1(graphs, prior_cov, c2: Quantity, init=None):
 
 class CSlamMap:
     """𝕌^map for one robot. ``params``: s_kf (steps), pose_sigma_xy, pose_sigma_theta (Σ_{Wi}^0, §1.4) and
-    lc_kernel (c_ϱ). The same params give the same operator for every robot (II-1)."""
+    lc_kernel (c_ϱ). Optional (1.1): deployment_plan, robot id -> (x, y in METRES, θ DIMENSIONLESS) in F_W, the
+    approximate start pose of every robot; its covariance is Σ_{Wi}^0. The same params give the same operator for
+    every robot (II-1)."""
 
     def __init__(self, params: Mapping[str, Any]) -> None:
         self.s_kf = int(params["s_kf"])
@@ -307,12 +309,23 @@ class CSlamMap:
             raise ValueError("pose sigmas must be >= 0 and lc_kernel > 0")
         self.prior_cov = np.diag([sxy * sxy, sxy * sxy, sth * sth])
         self.c2 = Quantity(c * c, DIMENSIONLESS)
+        self.plan = None
+        if params.get("deployment_plan") is not None:
+            self.plan = {}
+            for j, p in params["deployment_plan"].items():
+                if not (isinstance(j, int) and not isinstance(j, bool) and j >= 0) or len(p) != 3:
+                    raise ValueError("deployment_plan maps a robot id (int >= 0) to (x, y, theta)")
+                q = np.array([_val(p[0], METRES), _val(p[1], METRES), _val(p[2], DIMENSIONLESS)], dtype=float)
+                if not np.all(np.isfinite(q)):
+                    raise ValueError(f"deployment_plan pose of robot {j} is not finite")
+                q[2] = wrap(q[2])
+                self.plan[j] = q
 
     @classmethod
-    def from_config(cls, config) -> "CSlamMap":
+    def from_config(cls, config, deployment_plan=None) -> "CSlamMap":
         return cls({"s_kf": config["scenario.slam.s_kf"], "lc_kernel": config["scenario.slam.lc_kernel"],
                     "pose_sigma_xy": config["scenario.robot.pose_sigma_xy"],
-                    "pose_sigma_theta": config["scenario.robot.pose_sigma_theta"]})
+                    "pose_sigma_theta": config["scenario.robot.pose_sigma_theta"], "deployment_plan": deployment_plan})
 
     def init(self):
         return {"m": {"v": 0, "k": None}}  # empty map state, v = 0, no x (§1.1 initialisation)
@@ -328,6 +341,8 @@ class CSlamMap:
             m.update(me=me, delta=np.zeros(3), delta_cov=np.zeros((3, 3)), last_lc={}, tf_v={}, solved=None,
                      active=(), graphs={me: {"prior": x0, "nodes": (0,), "odom": (), "odom_cov": (), "lc": {}}},
                      est={})
+            if self.plan is not None:  # 1.1: kept in m so the read operations stay pure functions of m
+                m.update(plan={j: q.copy() for j, q in self.plan.items()}, plan_cov=self.prior_cov.copy())
         elif obs.k != m["k"] + 1:
             raise ValueError(f"steps must be ingested in order: got {obs.k} after {m['k']}")
         me, k, graphs = m["me"], obs.k, m["graphs"]
@@ -520,7 +535,8 @@ def _refined(m, j) -> bool:
 
 
 def get_transform(m, i: int, j: int) -> Transform:
-    """T^{ij} = T^{iW} · T^{Wj} from i's solve, with its covariance and status (§1.3)."""
+    """T^{ij} = T^{iW} · T^{Wj} from i's solve, with its covariance and status (§1.3). 1.1: for j in the deployment
+    plan whose graph has not reached i, T^{Wj} is the plan pose with Σ_{Wj}^0, independent of i's solve."""
     _p0(m)
     if i != m["me"]:
         raise ValueError("get_transform: i must be the calling robot")
@@ -528,19 +544,27 @@ def get_transform(m, i: int, j: int) -> Transform:
     if j == i:
         z = Quantity(0.0, METRES)
         return Transform(z, z, Quantity(0.0, DIMENSIONLESS), _blocks(np.zeros((3, 3))), "refined", v)
-    if j not in m["graphs"]:
-        # departure from §1.3 (pre-condition j ∈ 𝒩): no prior mean of T^{Wj} has reached i yet (hand-back blocker)
-        raise LookupError(f"robot {j} is not yet known to robot {i}: no T^(W{j}) prior has been delivered")
     order = sorted(m["graphs"])
-    a, b = order.index(i), order.index(j)
-    t, ja, jb = between(m["est"][i]["mean"][0], m["est"][j]["mean"][0])
+    a = order.index(i)
     o = m["origins"]
+    oaa = o[3 * a:3 * a + 3, 3 * a:3 * a + 3]
+    if j in m["graphs"]:
+        b = order.index(j)
+        t, ja, jb = between(m["est"][i]["mean"][0], m["est"][j]["mean"][0])
+        joint = np.block([[oaa, o[3 * a:3 * a + 3, 3 * b:3 * b + 3]],
+                          [o[3 * b:3 * b + 3, 3 * a:3 * a + 3], o[3 * b:3 * b + 3, 3 * b:3 * b + 3]]])
+        status = "refined" if _refined(m, j) else "prior-only"
+    elif j in m.get("plan", {}):
+        t, ja, jb = between(m["est"][i]["mean"][0], m["plan"][j])
+        joint = np.block([[oaa, np.zeros((3, 3))], [np.zeros((3, 3)), m["plan_cov"]]])
+        status = "prior-only"
+    else:
+        # 1.0 behaviour without a deployment plan (change note §9.4 item 1): no prior mean of T^{Wj} has reached i
+        raise LookupError(f"robot {j} is not yet known to robot {i}: no T^(W{j}) prior has been delivered")
     jab = np.hstack([ja, jb])
-    joint = np.block([[o[3 * a:3 * a + 3, 3 * a:3 * a + 3], o[3 * a:3 * a + 3, 3 * b:3 * b + 3]],
-                      [o[3 * b:3 * b + 3, 3 * a:3 * a + 3], o[3 * b:3 * b + 3, 3 * b:3 * b + 3]]])
     s = jab @ joint @ jab.T
     return Transform(Quantity(float(t[0]), METRES), Quantity(float(t[1]), METRES), Quantity(float(t[2]), DIMENSIONLESS),
-                     _blocks(0.5 * (s + s.T)), "refined" if _refined(m, j) else "prior-only", v)
+                     _blocks(0.5 * (s + s.T)), status, v)
 
 
 def graph_updates(m, since: Quantity) -> GraphUpdates:

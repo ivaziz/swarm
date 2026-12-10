@@ -92,9 +92,11 @@ def truth_graphs(n_robots=3, nodes=(0, 2, 4, 6), seed=1):
 # ---------------------------------------------------------------- version (§10)
 
 def test_version_constant_matches_section_10_table():
+    if not INTERFACES.exists():
+        pytest.skip("design documents are not in this tree (reference container copies code/ only)")
     row = re.search(r"^\| IMapProvider \| ([0-9.]+) \|.*`IMAPPROVIDER_VERSION = \"([0-9.]+)\"`", INTERFACES.read_text(),
                     re.M)
-    assert row and row.group(1) == row.group(2) == cslam.IMAPPROVIDER_VERSION == "1.0"
+    assert row and row.group(1) == row.group(2) == cslam.IMAPPROVIDER_VERSION == "1.1"
 
 
 # ---------------------------------------------------------------- CS-1 rows (TEST_PLAN: CF, MR)
@@ -233,6 +235,52 @@ def test_prior_only_transform_is_the_composition_of_the_priors():
     assert t.status == "prior-only" and np.allclose([t.tx.value, t.ty.value, t.phi.value], mean)
     assert np.allclose(t.cov.pp.value, sig[:2, :2]) and math.isclose(t.cov.thetatheta.value, sig[2, 2])
     assert t.v == Quantity(b0.m["v"], COUNT)
+
+
+def plan_of(poses):
+    return {j: (Quantity(p[0], METRES), Quantity(p[1], METRES), Quantity(p[2], DIMENSIONLESS)) for j, p in poses.items()}
+
+
+def test_deployment_plan_gives_prior_only_transform_before_the_peer_graph_arrives():
+    """IMapProvider 1.1 (DECISION_LOG 86 (a)): T^{ij} = T^{iW}·T^{Wj} from the plan, before j's graph reaches i."""
+    poses = {0: (1.0, 2.0, 0.3), 1: (4.0, -1.0, -0.6), 2: (-3.0, 0.5, 2.0)}
+    b0 = Bot(0, poses[0], {**PARAMS, "deployment_plan": plan_of(poses)})
+    b0.step(np.zeros(3))
+    assert set(b0.m["graphs"]) == {0}  # no peer graph has arrived
+    p = np.diag([0.01, 0.01, 0.0025])
+    for j in (1, 2):
+        t = cslam.get_transform(b0.m, 0, j)
+        mean, ja, jb = cslam.between(np.array(poses[0]), np.array(poses[j]))
+        sig = ja @ p @ ja.T + jb @ p @ jb.T
+        assert t.status == "prior-only" and np.allclose([t.tx.value, t.ty.value, t.phi.value], mean)
+        assert np.allclose(t.cov.pp.value, sig[:2, :2]) and np.allclose(t.cov.ptheta.value, sig[:2, 2:])
+        assert math.isclose(t.cov.thetatheta.value, sig[2, 2])
+    with pytest.raises(LookupError):  # not in the plan, not delivered
+        cslam.get_transform(b0.m, 0, 3)
+    # once j's graph arrives, its own prior takes over, as in 1.0
+    b1 = Bot(1, (4.5, -1.2, -0.5))
+    b1.step(np.zeros(3))
+    b0.step(np.zeros(3), deliveries=b1.send())
+    t = cslam.get_transform(b0.m, 0, 1)
+    assert t.status == "prior-only"
+    assert np.allclose([t.tx.value, t.ty.value, t.phi.value], cslam.between(np.array(poses[0]), np.array([4.5, -1.2, -0.5]))[0])
+
+
+def test_without_deployment_plan_m_is_unchanged_from_1_0():
+    a, b = Bot(0, (1.0, 2.0, 0.3)), Bot(0, (1.0, 2.0, 0.3), {**PARAMS, "deployment_plan": None})
+    a.step(np.zeros(3))
+    b.step(np.zeros(3))
+    xi = {f: None for f in ("identity", "seed", "x", "b", "T", "K", "H", "Theta", "Lambda", "z")}
+    assert "plan" not in a.m and xi_hash({**xi, "m": a.m}) == xi_hash({**xi, "m": b.m})
+
+
+def test_deployment_plan_input_is_checked():
+    for bad in ({0: (1.0, 2.0, 0.3)}, {0: (Quantity(1.0, METRES), Quantity(2.0, METRES), Quantity(0.3, METRES))}):
+        with pytest.raises(UnitError):
+            cslam.CSlamMap({**PARAMS, "deployment_plan": bad})
+    for bad in ({-1: plan_of({0: (0.0, 0.0, 0.0)})[0]}, plan_of({0: (math.nan, 0.0, 0.0)})):
+        with pytest.raises(ValueError):
+            cslam.CSlamMap({**PARAMS, "deployment_plan": bad})
 
 
 def test_graph_updates_lists_exactly_the_moved_nodes():
