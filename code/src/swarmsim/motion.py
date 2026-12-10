@@ -44,10 +44,14 @@ def _val(q, unit):
 
 
 def _index(p: float, cell: float, n: int) -> int | None:
-    """Cell index of coordinate p; a point on a shared cell boundary goes to the lower index (§1.1 Endpoints)."""
-    if not (0.0 <= p <= n * cell):
+    """Cell index of coordinate p; a point on a shared cell boundary goes to the lower index (§1.1 Endpoints).
+
+    Decided on the exact values of the floats p and ℓ (R5-80), so no rounding of p/ℓ enters: p lies in cell k iff
+    k·ℓ < p ≤ (k+1)·ℓ, cell 0 also takes p = 0, and p outside [0, n·ℓ] gives None (never index n)."""
+    t = Fraction(p) / Fraction(cell)
+    if not (0 <= t <= n):
         return None
-    return max(math.ceil(p / cell) - 1, 0)
+    return max(math.ceil(t) - 1, 0)
 
 
 def plan(occupied, u, r, l, cell_size: Quantity, lambda_path: Quantity, a, b) -> PlanResult:

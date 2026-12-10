@@ -62,8 +62,19 @@ def brute(occ, u, r, l, s, g, lp):
     return min(out) if out else None
 
 
+def _layers(occ, rho, s, g, lp):
+    """A grid case from an occupancy and a ρ grid, with u = [ρ ≥ 1], r = [ρ ≥ 2], l = [ρ ≥ 3]."""
+    rho = np.array(rho)
+    return (np.array(occ, bool), *((rho >= k).astype(int) for k in (1, 2, 3)), s, g, lp)
+
+
 @settings(max_examples=300, deadline=None)
 @given(grids())
+# R5-81, ROLE5 review §4.3: kills a stop at f ≥ C* (mutant M2) and a float λ_path (mutant M3)
+@example(_layers([[0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 1]], [[2, 0, 2], [2, 0, 2], [2, 1, 2], [3, 1, 2]],
+                 (0, 0), (3, 0), 1.0))
+@example(_layers([[0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [1, 1, 0, 0]],
+                 [[2, 3, 2, 1], [1, 1, 2, 1], [3, 2, 1, 0], [1, 1, 2, 1]], (0, 0), (3, 3), 1 / 3))
 def test_matches_brute_force_and_risk_bounds(case):
     occ, u, r, l, s, g, lp = case
     res = plan(occ, u, r, l, M(ELL), lam(lp), centre(s), centre(g))
@@ -161,3 +172,17 @@ def test_mistagged_units_rejected():
         plan(occ, z, z, z, M(ELL), lam(-1), a, b)
     with pytest.raises(ValueError):
         plan(occ, z + 2, z, z, M(ELL), lam(1), a, b)
+
+
+def test_boundary_decided_on_exact_float_values():
+    """R5-80: the cell follows from the exact binary values of p and ℓ, never from the rounding of p/ℓ, and a point
+    beyond the outer edge is refused instead of raising IndexError."""
+    assert motion._index(0.3, 0.1, 9) == 2         # 0.3 < 3·0.1 exactly: cell 2
+    assert motion._index(3 * 0.1, 0.1, 9) == 3     # 0.30000000000000004 > 3·0.1 exactly: cell 3
+    assert motion._index(0.0, 0.1, 9) == 0
+    assert motion._index(0.5, 0.5, 1) == 0         # exact outer edge (dyadic ℓ) stays on the grid
+    for x, n in ((2.1, 7), (1.8, 6)):              # float x lies beyond n·ℓ, exactly, for ℓ = 0.3
+        assert motion._index(x, 0.3, n) is None
+        z = np.zeros((1, n), int)
+        res = plan(z.astype(bool), z, z, z, M(0.3), lam(0), (M(0.15), M(0.15)), (M(x), M(0.15)))
+        assert not res.reachable
