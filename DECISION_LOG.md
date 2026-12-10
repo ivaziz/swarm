@@ -254,6 +254,30 @@ ROLE3's commit covers four items:
 
 The orchestrator re-ran the full suite on a clean `git archive f6b5fa8` export: `600 passed, 3 skipped`. It then reverted the R5-61 fix in that export (shallow copy). The oracle file gave `1 failed, 5 passed`, so the new test catches the defect.
 
-ROLE5 re-reviews row 2 before anything is recorded. Entry 86 (a) called the plan prior "optimistic". Entry 92 (a) is the correction (conservative covariance), and entry 86 stays as history | Re-run evidence | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+ROLE5 re-reviews row 2 before anything is recorded. Entry 86 (a) called the plan prior "optimistic". Entry 92 (a) is the correction (conservative covariance), and entry 86 stays as history | Re-run evidence | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) |
+| 94 | 2026-12-10 | APPROVED | **M02 (P3 row 2) closed locally; CI is pending.**
+
+ROLE5's re-review at `2c0fb83` gives PASS, with no Critical or Major finding open:
+- R5-61 is closed. Four partial-copy mutants are also killed.
+- R5-62 is closed. ROLE5's mutants M1, M2 and M6 to M9 are now killed. M3 and M10 survive and are not defects.
+- R5-66 (a), (b) and (d) are closed.
+
+The orchestrator's own checks:
+- The full suite on the `f6b5fa8` export gave `600 passed, 3 skipped` (entry 93), and the R5-61 revert was caught.
+- `git diff f6b5fa8 2c0fb83 -- code` is empty, so the reviewed code is the code that was re-run.
+
+No P3 commit has run on CI, because pushing needs the owner. Row 2 therefore reads "PASS locally, CI OPEN (owner)", the same as row 6.
+
+Open findings that do not block row 2:
+- R5-64: the dense KKT solve, an entry condition for row 7.
+- New Low findings for ROLE3:
+  - R5-69: the stated limit of the static plan audit is inaccurate.
+  - R5-70: the [ESTABLISHED] tag on the NEES probe should be [HYPOTHESIS].
+  - R5-71: on an active-set cycle exit, the returned active set does not match the kernel. This is fixed together with R5-68.
+- R5-65, R5-67 and R5-68 (Low).
+- M05-2 (ROLE2).
+- R5-66 (c) and (e) (ROLE4).
+
+ROLE3's next round is R5-64, together with R5-68, R5-69, R5-70 and R5-71 | Re-run evidence; independent re-review PASS | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) §6; [P3_BRIEFS](implementation/P3_BRIEFS.md) row 2 | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
