@@ -131,3 +131,72 @@ plan(1 x 6 grid, ℓ = 0.3, b = (1.8, 0.15)) -> reachable False
 ### 4.4 Gap-table references
 
 Every test the gap table names exists: `test_derive_position_rotates_sigma_rel_into_world` and `test_get_pose_covariances_match_numeric_propagation` in `test_cslam_oracles.py`; `test_scn11_scripted_closure_moves_derived_positions_consistently` (parts (a) to (d) marked in the code) and `test_anchor_on_a_node_not_yet_received_is_node_unknown` in `test_cslam_anchoring.py`; `test_graph_updates_lists_exactly_the_moved_nodes` and `test_get_pose_world_frame_and_covariance_follow_section_1_3` in `test_cslam.py`; `test_command_limits_and_energy_formula` and `test_battery_death_and_failure_modes` in `test_robot.py`. `test_r5_20_read_audit.py` is in `tests/regression/`, and its `FLAGS` set is {battery, alive, mobile, range_ok, camera_ok}.
+
+## 5. Re-check of R5-86, R5-80 and R5-81 (commit `eb0df36`)
+
+**Overall verdict: PASS.** R5-86, R5-80 and R5-81 are fixed. CL-18 can be recorded. New findings: R5-88 Low, R5-89 Minor, R5-90 Low, R5-91 Low. None of them blocks CL-18. R5-89 is a symbol clash, and ROLE1 resolves it by renaming d_m when the symbols go into NOTATION.
+
+Scope: only the three findings named in the brief. Nothing else in `eb0df36` was reviewed.
+
+### 5.1 Verdicts
+
+| Item | Verdict | Evidence |
+|---|---|---|
+| **R5-86: CL-18 P11 rule** | **PASS**, with R5-88, R5-89, R5-90 | |
+| Same sentence in the §1.4 d_nar row, the CL-18 restoring rule and change note §10.3 | PASS | `grep -c` of the whole sentence: 2 in SOFTWARE_INTERFACES.md (lines 91 and 100) and 1 in the change note (line 365). `d_infl` and "inflation margin" no longer appear in either file. The only remaining use is DECISION_LOG 102 (b), which is the historical record of the FAIL |
+| Footprint counted once | PASS | d_nar = ℓ/2 + r_fp + d_m is measured from the centre of the occupied cell, which is what the r(c) test compares. ℓ/2 brings the measurement to the obstacle's side, r_fp is the only footprint term, and no costmap inflation radius is added. For an axis-aligned nearest occupied cell, r(c) = 1 exactly when the clearance between the robot body at the centre of c and the obstacle face is below d_m |
+| ℓ/2 term | PASS, with R5-88 | ℓ/2 is exact when the nearest occupied cell lies on the same row or column. Off axis, the nearest point of the occupied square is a corner or lies on a side. The distance from the centre of c to that square lies between D − ℓ/√2 and D − ℓ/2, where D is the distance between the centres. So every flagged cell is a true hazard, but a cell can miss the flag while its true clearance is as much as (√2 − 1)ℓ/2 ≈ 0.21 ℓ below r_fp + d_m, with the worst case at a diagonal. The rule errs on the side of not flagging, and the sentence does not say so (R5-88) |
+| d_m estimation method, no invented number | PASS, with R5-89, R5-90 | No number appears. "An upper quantile of the pose error perpendicular to the nearest obstacle, on P11 pilot runs" is a measurement, not a choice. Two gaps remain. The quantile level has no selection rule, and "pose error" leaves open whether the path-tracking error is included (R5-90). The symbol d_m is already the meeting-feature dimension, f_{i,t} ∈ [0,1]^{d_m}, in ADAPTIVE_MEETING_PROTOCOL and NOTATION (R5-89) |
+| Rest of CL-18 | PASS | The scope, the reason, r ≡ 0, risk(P) ∈ [0, 2 d(P)], the calibration consequence and the rule that the λ_path order is repeated from step 3 at P11 are unchanged from §3. λ_path still does not depend on d_nar. Change note §10.4 now asks ROLE1 for r_fp and d_m in NOTATION. The block is still tagged [PROPOSED]. R5-87 (pose-error risk in P3 to P10) is still open and outside this re-check |
+| **R5-80: exact cell index** | **PASS**, with R5-91 | |
+| Code matches the rule "exact binary value of p and ℓ" | PASS | `_index` computes t = Fraction(p) / Fraction(ℓ). Cell k is the k with k < t ≤ k + 1, and t = 0 gives cell 0. t outside [0, n] gives None. Against an independent exact reference, 48048 points gave 0 mismatches and 0 out-of-range indices. The points were: ℓ ∈ {0.1, 0.15, 0.2, 0.25, 0.3, 0.5, 0.7, 1.0}; n = 1 to 39; p = k·ℓ, the rounded decimal k·ℓ, their float neighbours, n·ℓ and the negative values −0.0 and −1e−300 |
+| 3 × 0.1 → 3; float 2.1 on a 1 × 7 grid with ℓ = 0.3 refused | PASS | `_index(3*0.1, 0.1, 9)` = 3 and `_index(0.3, 0.1, 9)` = 2. `_index(2.1, 0.3, 7)` = None, because Fraction(2.1) > 7·Fraction(0.3). `plan` returns reachable = False. The new test `test_boundary_decided_on_exact_float_values` asserts all of these, plus the dyadic outer edge 0.5 with ℓ = 0.5 |
+| No IndexError | PASS | `_index` never returns n. `plan` was called on the outer edge n·ℓ, on its two float neighbours and on the rounded decimal, for ℓ ∈ {0.1, 0.15, 0.3, 0.7} and n = 1 to 29: 464 calls, 0 IndexError. Non-finite endpoints now raise an exception instead of returning a result (R5-91) |
+| §1.1 "Endpoints" wording | One sentence needed (ROLE1, the R5-80 wording item) | The current text, "the cell that contains it, … lower index", is true of the exact value, but it does not say that the exact binary value is used, so a reader can expect 2.1 with ℓ = 0.3 to be on the grid. Proposed sentence to append: "Membership is decided on the exact values of the stored binary floating-point coordinate p and cell size ℓ, with no rounding of p/ℓ: p lies in cell k if k·ℓ < p ≤ (k + 1)·ℓ, cell 0 also takes p = 0, and a point whose exact value exceeds n·ℓ lies outside the grid, so the float 2.1 is outside a row of 7 cells of ℓ = 0.3." The CS-2 resampling rule (c) cites the same boundary rule, so M03 should use the same exact comparison when it implements CS-2 |
+| **R5-81: mutants M2 and M3** | **PASS** | On a scratch copy of HEAD with no `.hypothesis` directory (a fresh database), each mutant gives `1 failed, 8 passed`. In both cases the failure is "Failing explicit example … in explicit examples", so it comes from the new `@example` cases, does not depend on the random seed and fails on every run. The unmutated copy gives `9 passed` |
+
+### 5.2 New findings
+
+| ID | Raised | Stage | Severity | Finding | What remains | Status |
+|---|---|---|---|---|---|---|
+| R5-88 | 2026-12-10 | P3 CL-18 re-check | Low | The ℓ/2 term of the CL-18 P11 rule is exact only when the nearest occupied cell is on the same row or column. Off axis, a cell can stay unflagged while its true clearance to the occupied square is as much as (√2 − 1)ℓ/2 ≈ 0.21 ℓ below r_fp + d_m, worst at a diagonal, and the rule does not state this | ROLE3: add one clause to the sentence, identically in all three places. Either state the under-flag bound as an accepted [PROPOSED] limitation, or replace ℓ/2 with ℓ/√2, which flags every cell closer than r_fp + d_m and may over-flag axis neighbours. Not blocking for recording CL-18 | open |
+| R5-89 | 2026-12-10 | P3 CL-18 re-check | Minor | The CL-18 symbol d_m is already defined as the meeting-feature dimension (f_{i,t} ∈ [0,1]^{d_m}, ADAPTIVE_MEETING_PROTOCOL line 25, NOTATION line 208). Defining it again for the clearance margin breaks the single-source notation rule | ROLE1, when recording CL-18: choose an unused symbol for the clearance margin and define it in NOTATION. ROLE3 then applies the same rename in the three copies of the sentence. A mechanical rename needs no new review | open |
+| R5-90 | 2026-12-10 | P3 CL-18 re-check | Low | The d_m method gives no rule for choosing the quantile level, and "pose error" does not say whether the robot's deviation from the planned path (tracking error) is counted, although that deviation also brings the body closer to the obstacle | ROLE3 or ROLE1: name the quantity as the perpendicular distance between the true pose and the planned path, measured against the ground truth of the P11 pilot runs, or mark it [OPEN]. Tie the quantile level to a stated tolerated rate of contact, or mark it [OPEN] for P11. Give no number | open |
+| R5-91 | 2026-12-10 | P3 M23 re-check | Low | `motion._index` now raises on non-finite endpoints. Fraction(nan) raises `ValueError` and Fraction(inf) raises `OverflowError`. At `3eca007` both returned reachable = False. §1.1 says reachable = 0 for a point outside the grid, and an infinite coordinate is outside the grid | ROLE3: test `math.isfinite(p)` before building the Fraction, return None (reachable = False) for ±inf, and either reject NaN with a `ValueError` like the other input checks of `plan` or return None. Add one test for each case | open |
+
+Outside the scope of this re-check, observation only: `UrbanMap.to_cell` (`maps.py` line 79) uses `floor(p/ℓ)`, which sends a boundary point to the upper index. It is the simulator's ground-truth map and not the §1.1 planner, so this re-check makes no finding about it.
+
+### 5.3 Commands and output
+
+```
+$ cd code && .venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/test_motion.py
+9 passed in 1.31s
+$ cd code && .venv/bin/python -m pytest -q -p no:cacheprovider
+624 passed, 1 skipped in 74.12s (0:01:14)
+$ grep -c "<the P11 rule sentence>" implementation/SOFTWARE_INTERFACES.md docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md
+docs/handoffs/D8_IMAPPROVIDER_1_0_CHANGE_NOTE.md:1
+implementation/SOFTWARE_INTERFACES.md:2
+$ PYTHONPATH=src .venv/bin/python probe80.py        # scratch probe, not committed
+_index vs exact rule: 48048 points, mismatches or out-of-range 0
+plan on outer edges: 464 calls, IndexError 0
+0.3,0.1 -> 2 ; 3*0.1 -> 3 ; 2.1,0.3,n=7 -> None ; F(2.1) > 7*F(0.3): True
+plan 1x7, l=0.3, b=(2.1,0.15): False
+endpoint x = nan: ValueError: cannot convert NaN to integer ratio
+endpoint x = inf: OverflowError: cannot convert Infinity to integer ratio
+endpoint x = np.float32(0.15): True
+endpoint x = np.float64(0.15): True
+endpoint x = 1: True
+$ PYTHONPATH=<3eca007 src> .venv/bin/python -c "<same nan and inf endpoints>"
+nan False
+inf False
+$ bash mut.sh        # scratch copy of HEAD per mutant, no .hypothesis directory
+== M2   (f > best  ->  f >= best)
+FAILED tests/unit/test_motion.py::test_matches_brute_force_and_risk_bounds - ...
+1 failed, 8 passed in 1.03s
+== M3   (lam = Fraction(lam)  ->  lam = float(lam))
+FAILED tests/unit/test_motion.py::test_matches_brute_force_and_risk_bounds - ...
+1 failed, 8 passed in 0.86s
+== ORIG
+9 passed in 1.29s
+(with --tb=long, both failures read "Failing explicit example: test_matches_brute_force_and_risk_bounds(...) in explicit examples")
+```
