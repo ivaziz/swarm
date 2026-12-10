@@ -1,14 +1,14 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ffd52ea
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent ea6c16f
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
-| ROLE2 Swarm module owner | working | M22: R5-56 test, R5-59, R5-60 (DECISION_LOG 90); R5-1..R5-4 queued |
+| ROLE2 Swarm module owner | done | M22 PASS locally at ea6c16f (DECISION_LOG 91); R5-1..R5-4 queued |
 | ROLE3 SLAM / navigation owner | done | M02 + IMapProvider 1.1 at 1acc387 (DECISION_LOG 89); next: R5-45 CL, M03, M23 briefs |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
 | ROLE5 Independent reviewer | working | M02 + ISimulator 1.2 review (DECISION_LOG 90) |
@@ -22,11 +22,10 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
 | A | M02 + ISimulator 1.2 review (rows 1a, 2) | ROLE5 | on return |
-| C | M22 R5-56 test (row 6) | ROLE2 | on return; row 6 closes |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M22 review, commits 25b8203, ffd52ea (PASS)   Date: 2026-12-10
+From: ROLE2_SWARM_MODULE_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M22 R5-56/59/60, commit ea6c16f   Date: 2026-12-10
 
 ## Next action
 
