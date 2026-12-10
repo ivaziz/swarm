@@ -132,7 +132,8 @@ def test_dynamic_read_audit_detects_a_module_that_reads_estimate(eng_config):
     assert violations(log) == [("mem", "x")]
 
 
-ALLOWED = {"simulator.py", "baselines/b1.py", "core/stubs.py:StubMap.update"}
+# B2/B3 (row 7a): `_start` reads the estimate once, at k = 0 only (ξ_{i,0} x), which the read rule permits.
+ALLOWED = {"simulator.py", "baselines/b1.py", "core/stubs.py:StubMap.update", "baselines/b2.py:B2Controller._start"}
 
 
 FLAGS = {"battery", "alive", "mobile", "range_ok", "camera_ok"}

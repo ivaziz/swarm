@@ -480,3 +480,126 @@ procedure = "CAL-PSTAGE-1@calibration"
 value = 0.9770389814973887
 source = "P"
 procedure = "CAL-CLLR-1@pilot"
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Row 7a (P3_BRIEFS §9): class R values of DECISION_LOG 107 (a). Requirements, not calibrated; changed only through a
+# DECISION_LOG entry. eps_free, eps_occ: error bounds of the cell classes (SOFTWARE_INTERFACES §1.4), read by the
+# row 7b calibration of L_free and L_occ. count3_tolerance: H-CL17 (iii) is supported if the one-sided 95 %
+# Clopper-Pearson upper bound of the share of converged rounds with count (3) >= 1 is at most this value. D_round:
+# the CL-17 rule 8 deadline in exchanges (steps) from k_r. k_0 and k_spacing: the schedule k_r = k_0 + r * k_spacing
+# of CL-17 rule 5 (rule 8 requires k_spacing >= D_round; the B2 and B3 factories refuse a schedule that breaks it).
+[scenario.eval.eps_free]
+value = 0.01
+source = "R"
+procedure = "DECISION_LOG-107"
+
+[scenario.eval.eps_occ]
+value = 0.05
+source = "R"
+procedure = "DECISION_LOG-107"
+
+[scenario.eval.count3_tolerance]
+value = 0.05
+source = "R"
+procedure = "DECISION_LOG-107"
+
+[scenario.alloc.D_round]
+value = 20
+source = "R"
+procedure = "DECISION_LOG-107"
+
+[scenario.alloc.k_0]
+value = 0
+source = "R"
+procedure = "DECISION_LOG-107"
+
+[scenario.alloc.k_spacing]
+value = 20
+source = "R"
+procedure = "DECISION_LOG-107"
+
+# Row 7a: the M03 map entries of DECISION_LOG 104 (c). Engineering placeholders (ENG-0), NOT calibrated values. No new
+# number: each start value repeats an existing ENG-0 value, so that B2 and B3 can run before the calibrations exist.
+# The class and the calibration method of each are those of SOFTWARE_INTERFACES §1.4 and ERROR_CONFIG_LOGGING §3.3.
+# dl_hit, dl_miss (ΔL_hit, ΔL_miss; class P; method: the log-likelihood ratios of a hit and of a pass-through, occupied
+# against free, on simulated scans of training-seed maps): start values repeat B1's l_hit and l_miss (distinct symbols,
+# NOTATION; same numbers).
+[scenario.mapping.dl_hit]
+value = 0.85
+source = "P"
+procedure = "ENG-0"
+
+[scenario.mapping.dl_miss]
+value = -0.4
+source = "P"
+procedure = "ENG-0"
+
+# l_0 (L_0; class T by ERROR_CONFIG_LOGGING §3.3; §1.4 method: the log-odds of the occupied-cell fraction of
+# training-seed maps): start value 0, the prior log-odds of B1's GridMap. l_min, l_max (class T; §1.4 method: the
+# tightest bounds that keep the occupancy error of static cells at the unclamped level): start values -l_clamp and
+# +l_clamp of B1.
+[scenario.mapping.l_0]
+value = 0.0
+source = "T"
+procedure = "ENG-0"
+
+[scenario.mapping.l_min]
+value = -3.5
+source = "T"
+procedure = "ENG-0"
+
+[scenario.mapping.l_max]
+value = 3.5
+source = "T"
+procedure = "ENG-0"
+
+# l_free, l_occ (L_free, L_occ; class P; method: §1.4 bounded error rates against eps_free and eps_occ, then the
+# smallest uncertain class; row 7b, ROLE3): start values l_0 + dl_miss and l_0 + dl_hit, so that one pass-through
+# classes a cell free and one hit classes it occupied, as in B1. That is B1's classification rule under the strict
+# order L_free < L_0 < L_occ that M03 requires.
+[scenario.mapping.l_free]
+value = -0.4
+source = "P"
+procedure = "ENG-0"
+
+[scenario.mapping.l_occ]
+value = 0.85
+source = "P"
+procedure = "ENG-0"
+
+# q_comm (class P; §1.4 method: the value that minimises the disagreement between l(c) and the ground-truth link
+# state on training-seed pilot runs): start value 0, so that l(c) is 0 everywhere. It is inert in row 7a, because B2
+# and B3 plan with lambda_path = 0 (the MAV-6 prices that derive it have no values) and frontiers do not read l(c).
+[scenario.mapping.q_comm]
+value = 0.0
+source = "P"
+procedure = "ENG-0"
+
+# min_frontier (class P; §1.4 method: the largest value that does not lower M-COV on nominal pilot runs): start value
+# 1, the smallest value its domain allows, so every frontier cluster is kept, as B1 keeps every frontier cell.
+[scenario.mapping.min_frontier]
+value = 1
+source = "P"
+procedure = "ENG-0"
+
+# d_f, the CL-17 rule 3 gate (class P; owner M22, ROLE2; method: CL17_M22_CHECK "truly matched", the attained
+# centroid distance that minimises misses plus false conflicts on training-seed pilot runs). Start value: the
+# range-sensor r_max of 8 m (scenario.range_sensor.r_max), the radius within which [Burgard2005] discounts the
+# utility of targets near an assigned target, so B3's gate and B2's discount cover the same distance.
+[scenario.alloc.d_f]
+value = 8.0
+source = "P"
+procedure = "ENG-0"
+
+# B2 [Burgard2005] (class T, tuned with the equal tuning budget of EXPERIMENTAL_DESIGN §5.3). beta: the weight of the
+# normalised travel cost against the utility; start value 1, equal weights, the 1:1 ratio CL-17 adopts for d_f
+# because no other ratio has been set. discount_radius: start value r_max, as d_f above. B3 uses the same beta.
+[scenario.b2.beta]
+value = 1.0
+source = "T"
+procedure = "ENG-0"
+
+[scenario.b2.discount_radius]
+value = 8.0
+source = "T"
+procedure = "ENG-0"

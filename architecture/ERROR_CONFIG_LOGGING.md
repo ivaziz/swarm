@@ -112,6 +112,25 @@ The table assigns the source class of the main parameters of each group. Where a
 | PSEUDOCODE / ALGORITHM | T_hb | — | D_G, η_init | — |
 | EXPERIMENTAL_DESIGN, EVALUATION_METRICS | E_train, E_test, p_loss, p_fault, L_drop, T_end | — | — | — |
 
+**Row 7a entries in `code/configs/engineering_v0.toml` (P3_BRIEFS §9).** The table lists each entry with its class, its procedure and its source. ENG-0 marks an engineering start value, refused by the validator in an evaluation configuration (§3.4 check 4). No entry carries a new number. Each ENG-0 value repeats an existing ENG-0 value, and the configuration file states which one. Details are in the [row 7a change note](../docs/handoffs/ROW7A_B2_B3_CHANGE_NOTE.md) §2.
+
+| Entry | Symbol | Class | Procedure | Source of the class or value; calibration method |
+|---|---|---|---|---|
+| `scenario.eval.eps_free`, `scenario.eval.eps_occ` | ε_free, ε_occ | R | DECISION_LOG-107 | [DECISION_LOG](../DECISION_LOG.md) 107 (a). Read by the row 7b calibration of L_free and L_occ, never by a controller |
+| `scenario.eval.count3_tolerance` | tolerance of CL-17 count (3) | R | DECISION_LOG-107 | 107 (a): one-sided 95 % Clopper–Pearson upper bound ≤ 0.05 |
+| `scenario.alloc.D_round` | D_round | R | DECISION_LOG-107 | 107 (a); CL-17 rule 8 |
+| `scenario.alloc.k_0`, `scenario.alloc.k_spacing` | (k_r): k_r = k_0 + r · spacing | R | DECISION_LOG-107 | 107 (a); CL-17 rule 5. The B2 and B3 factories refuse spacing < D_round (rule 8) |
+| `scenario.mapping.dl_hit`, `scenario.mapping.dl_miss` | ΔL_hit, ΔL_miss | P | ENG-0 | SOFTWARE_INTERFACES §1.4 (log-likelihood ratios on simulated scans of training-seed maps) |
+| `scenario.mapping.l_0` | L_0 | T | ENG-0 | Class from the COLLABORATIVE_SLAM row above; §1.4 method (occupied fraction of training-seed maps) |
+| `scenario.mapping.l_min`, `scenario.mapping.l_max` | L_min, L_max | T | ENG-0 | Class from the COLLABORATIVE_SLAM row above; §1.4 method |
+| `scenario.mapping.l_free`, `scenario.mapping.l_occ` | L_free, L_occ | P | ENG-0 | §1.4, bounded error rates against ε_free and ε_occ; row 7b (ROLE3) |
+| `scenario.mapping.q_comm` | q_comm | P | ENG-0 | §1.4. Inert in row 7a, because λ_path = 0 |
+| `scenario.mapping.min_frontier` | minimum frontier size | P | ENG-0 | §1.4 |
+| `scenario.alloc.d_f` | d_f | P | ENG-0 | CL17_M22_CHECK, "truly matched" (ROLE2) |
+| `scenario.b2.beta`, `scenario.b2.discount_radius` | β and the utility-discount radius of [Burgard2005] | T | ENG-0 | Equal tuning budget per baseline (BASELINE_COMPARISONS, fairness rules). B3 uses the same β |
+
+Robot-side view (E15). The B2 and B3 controllers receive `scenario.mapping.*`, `scenario.alloc.*` and `scenario.b2.*`. They also receive `scenario.slam.s_kf` and `scenario.slam.lc_kernel`, which the M02 estimator reads. The simulator's drift and closure-noise entries and `scenario.eval.*` never reach a controller.
+
 ### 3.4 Configuration validator
 
 Before any run, a validator (documentation-level rule, implemented in Phase 1) checks:
@@ -158,7 +177,7 @@ Each log record carries: run id, configuration hash, robot id, simulation time t
 
 **Phase 1 record schemas (QA finding F-8) [APPROVED] (owner, DECISION_LOG 45).** These are the record types the Phase 1 code writes (`monitoring.RECORD_SCHEMAS`, `GT_SCHEMAS`, the `run` module, the `simulator` and the B1 baseline). Field names come from `monitoring.FIELD_REGISTRY`. The writer rejects a payload whose key set differs from its schema, and it checks no type or value range. Validating the meaning of a record against the public surface is QA finding F-17, which stays open.
 
-- **Envelope** (every record): `run_id` (string), `config_hash` (string, hex), `robot` (integer robot id, or −1 = SYSTEM for records of no robot), `t` (simulated seconds), `k` (integer step), `module` (`B1`, `M25` or `SIM`), `type`, `payload`. A robot-side record carries the t and k of the observation the controller acted on. A ground-truth record carries the t and k at the end of the simulator call that emitted it: 0 and 0 for `reset`, otherwise the new step. A transmission sent at step k therefore carries k + 1, with its own send time in `t_send`.
+- **Envelope** (every record): `run_id` (string), `config_hash` (string, hex), `robot` (integer robot id, or −1 = SYSTEM for records of no robot), `t` (simulated seconds), `k` (integer step), `module` (`B1`, `B2`, `B3`, `M25` or `SIM`), `type`, `payload`. A robot-side record carries the t and k of the observation the controller acted on. A ground-truth record carries the t and k at the end of the simulator call that emitted it: 0 and 0 for `reset`, otherwise the new step. A transmission sent at step k therefore carries k + 1, with its own send time in `t_send`.
 - **Main stream:**
 
   | Type | Emitted | Fields (type, unit) |
@@ -167,6 +186,10 @@ Each log record carries: run id, configuration hash, robot id, simulation time t
   | `detection` | B1, robot i: one per camera detection in the observation, in detection order | `det_index` (int, index within the observation). `hyp` (int, robot-local hypothesis id). `scores` (4 floats: det, plate, app, trk). `llr` (float, LLR_e of MAV-2a with c_LLR). `Lambda_ig` (float). In B1 it equals `llr` of this one detection and is not cumulative (single-detection rule, BASELINE_COMPARISONS B1). `state` (`Detected` or `Confirmed`, after this detection; never reverts). `viewpoint_bin` ([range bin, bearing bin], int) |
   | `map_merge` | B1, robot i: one per delivered map message, logged in the step i processes it, alive or not | `sender` (int robot id). `cells_changed` (int, cells whose planning view changed) |
   | `episode` | M25, SYSTEM: once, after the last step | `coverage` (float in [0, 1]: reachable cells known free in the union of the robots' maps, over reachable cells). `n_confirmed` (int, distinct (robot, hypothesis) pairs ever logged Confirmed). `n_confirmed_real`, `n_confirmed_decoy` (int, distinct objects linked to the first Confirmed detection of such a pair). `n_real`, `n_decoy` (int, objects placed). `distance_total` (float, m), `energy_total` (float): sums over `pose` records. `msgs_sent` (int, `transmission` records, one per (message, receiver) attempt). `msgs_delivered`, `msgs_dropped_receiver_dead` (int, `delivery` records by outcome) |
+  | `cbba_round` | M25, SYSTEM: B3 only, once per CL-17 round r, logged at the round's convergence point (rule 8) or, if the round has not converged, at exchange D_round. With spacing = D_round, exchange D_round falls on step k_{r+1}, after the merges and before `set_tasks` ([DECISION_LOG](../DECISION_LOG.md) 107 (b)) | `round` (int, r). `converged` (bool: at an exchange x ≤ D_round no live robot's replica changed, and every live robot received a round-r table from every other live robot). `exchanges` (int x, or null if not converged). `awards` (one entry per live robot: [robot, o, f, c_x, c_y] of its frontier award, centroid in F_W as frozen at k_r, or null). `count2` (int, CL-17 integration count (2): pairs of held awards of different robots within d_f) |
+  | `episode_map` | M25, SYSTEM: B2 and B3, once, after `episode` | `mapc_a` (float, M-MAPC (a): for each robot, the share of the cells its fused map classes occupied or free whose class agrees with ground-truth occupancy, compared cell by cell in the robot's believed F_W, then averaged over robots; null if no robot classes a cell). `cap_exit_steps` (int: robot-steps at which the last CS-1 solve reports converged = false. That covers the iteration cap, the active-set pass cap, the cycle exit and a non-finite step (M02-2), so 0 means that no cap exit occurred). `map_bytes_mean`, `map_bytes_max` (float, int: map-channel bytes sent by all robots in one step, the mean and the maximum over steps (R5-99)) |
+
+  B2 and B3 write the `step` and `detection` records of B1 under their own module ids (`B2`, `B3`). They write no `map_merge` record. Their map is the M02 + M03 operator, which reports no per-merge cell count. The fields above are registered by `swarmsim.run` (shortcut: `monitoring.py` was outside the row 7a brief).
 
 - **Ground-truth stream** (module `SIM`):
 
