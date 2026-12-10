@@ -243,6 +243,17 @@ Remaining, none blocking:
 - The plan-use rule from (a) goes to ROLE3 as wording in §1, fixed with R5-61.
 - The gap where the M05 write audit misses in-place writes belongs to ROLE2 (M05) and is queued.
 
-Row 2 is re-reviewed after ROLE3's fix | Independent review FAIL, verified in code; 1.2 review PASS | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+Row 2 is re-reviewed after ROLE3's fix | Independent review FAIL, verified in code; 1.2 review PASS |
+| 93 | 2026-12-10 | DESIGN | **M02 fix round returned (`f6b5fa8`); it is not recorded yet.**
+
+ROLE3's commit covers four items:
+- **R5-61:** `update` now copies m with `fresh`. A new test checks that the input snapshot is unchanged across closures and peer graphs.
+- **R5-62:** five oracle tests use anisotropic covariances. ROLE3 reports all six mutants killed.
+- **R5-66 (a), (b) and (d):** fixed.
+- **Plan-use rule:** added to §1.1, with a syntactic static audit. Its limit is the same as R5-65's.
+
+The orchestrator re-ran the full suite on a clean `git archive f6b5fa8` export: `600 passed, 3 skipped`. It then reverted the R5-61 fix in that export (shallow copy). The oracle file gave `1 failed, 5 passed`, so the new test catches the defect.
+
+ROLE5 re-reviews row 2 before anything is recorded. Entry 86 (a) called the plan prior "optimistic". Entry 92 (a) is the correction (conservative covariance), and entry 86 stays as history | Re-run evidence | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md) | [M02 review](docs/qa/P3_M02_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) rows 1a, 2, 7 | Independent review FAIL; a reversal gets its own entry | [P3 D-8 review](docs/qa/P3_D8_INDEPENDENT_REVIEW_2026-12-10.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

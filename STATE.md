@@ -1,7 +1,7 @@
 # STATE
 
 Updated: 2026-12-10 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 9459928
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent f6b5fa8
 
 ## Seats
 
@@ -9,9 +9,9 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 |---|---|---|
 | ROLE1 Orchestrator | working | P3 integration; briefs for M02–M04, M23 after row 1a |
 | ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | working | M02 R5-61 Major + R5-62, R5-66, plan-use rule (DECISION_LOG 92) |
+| ROLE3 SLAM / navigation owner | done | M02 fix round at f6b5fa8 (DECISION_LOG 93); next: R5-64 dense KKT before row 7, R5-45 CL, M03/M23 |
 | ROLE4 Simulation / infra owner | done | ISimulator 1.2 at 1ea3731 (DECISION_LOG 90); R4-1; R5-13 owner |
-| ROLE5 Independent reviewer | done | M02 FAIL / ISimulator 1.2 PASS at 9459928 (DECISION_LOG 92); next: M02 re-review |
+| ROLE5 Independent reviewer | working | M02 re-review at f6b5fa8 (DECISION_LOG 93) |
 | ROLE6 Findings owner | done | register 4347813; next: close R5-56/59/60 (DECISION_LOG 91); queued R5-9, R5-5, IF-7 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
@@ -21,15 +21,15 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| A | M02 R5-61 fix (row 2) | ROLE3 | on return; then ROLE5 re-review |
+| A | M02 re-review (row 2) | ROLE5 | on return |
 
 ## Last completed handoff
 
-From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: M02 + ISimulator 1.2 review, commit 9459928 (FAIL / PASS)   Date: 2026-12-10
+From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M02 fix round, commit f6b5fa8   Date: 2026-12-10
 
 ## Next action
 
-ROLE3_SLAM_NAVIGATION_OWNER: hand back the M02 fix for R5-61 (deep copy of m and a snapshot-unchanged test) with R5-62 tests.
+ROLE5_INDEPENDENT_REVIEWER: hand back the M02 re-review at f6b5fa8.
 
 ## Blocked
 
