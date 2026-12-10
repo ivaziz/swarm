@@ -33,7 +33,10 @@ CONFIG = Path(__file__).resolve().parents[2] / "configs" / "engineering_v0.toml"
 # carries the environment block, so the key includes the Python version. The reference-platform value is printed by
 # the CI main step "B1 seed 1 content digest of the ISimulator 1.0 code", which runs d5e0bb5's code/ in the container.
 B1_SEED1_CONTENT_1_0 = {("Darwin", "arm64", "3.14.0", "2.5.5"):
-                        "498cdfe5e9890bcb6bef5ff02ab2c22e13877d72a5daa06737b812120ff912bc"}
+                        "498cdfe5e9890bcb6bef5ff02ab2c22e13877d72a5daa06737b812120ff912bc",
+                        # printed by the 1.0 tree (d5e0bb5) in the reference container, CI run 48557059081
+                        ("Linux", "x86_64", "3.14.10", "2.5.5"):
+                        "117a781d37a939868d3f59b206dd5dba1fff8243a3c8229c2113901403a604c8"}
 
 
 def raw_config(**slam):

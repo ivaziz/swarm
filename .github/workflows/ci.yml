@@ -46,27 +46,6 @@ jobs:
           grep -q '^# CAL-PSTAGE-1' calibration_block.toml
           grep -q '^\[MULTI_AGENT_VERIFICATION.p_stage\]' calibration_block.toml
           grep -q '^\[MULTI_AGENT_VERIFICATION.c_LLR\]' calibration_block.toml
-      - name: B1 seed 1 content digest of the ISimulator 1.0 code (d5e0bb5) in the container (CL-16, DECISION_LOG 76)
-        # Runs the exported 1.0 code/ tree with the content_digest of test_isimulator_1_1.py and prints the value with
-        # its platform key, from which B1_SEED1_CONTENT_1_0 is recorded for this platform.
-        run: |
-          v10=d5e0bb5c0a9b3faefff17a49b8170125d5bf3dc2
-          git fetch --no-tags --depth=1 origin "$v10"
-          mkdir -p "$RUNNER_TEMP/v10" && git archive "$v10" code | tar -x -C "$RUNNER_TEMP/v10"
-          docker run --rm -i --platform linux/amd64 -v "$RUNNER_TEMP/v10/code:/v10:ro" \
-            -v "$PWD/code/tests/unit/test_isimulator_1_1.py:/t.py:ro" -w /v10 -e PYTHONPATH=/v10/src \
-            swarm-ref python - /t.py <<'PY'
-          import ast, hashlib, json, platform, sys, numpy
-          ns = {"hashlib": hashlib, "json": json}
-          body = [n for n in ast.parse(open(sys.argv[1]).read()).body if getattr(n, "name", "") == "content_digest"]
-          exec(compile(ast.Module(body, []), "content_digest", "exec"), ns)
-          from swarmsim.config import Config
-          from swarmsim.run import run_episode
-          from swarmsim.simulator import Scenario
-          key = (platform.system(), platform.machine(), platform.python_version(), numpy.__version__)
-          r = run_episode(Config.load("configs/engineering_v0.toml"), 1, Scenario("train", 0))
-          print("ISimulator 1.0 B1 seed 1 content digest", key, ns["content_digest"](r.monitor))
-          PY
       - name: Full test suite inside the container (exact-match assertions active, no skips allowed)
         run: |
           docker run --rm --platform linux/amd64 swarm-ref python -m pytest -q -rs -p no:cacheprovider tests | tee pytest.log
