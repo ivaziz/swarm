@@ -86,7 +86,7 @@ All from `code/` unless stated, items 1 to 3 and 6 re-run at HEAD `49902bf`, on 
    32 passed in 2.08s
    ```
 
-3. Full suite: `.venv/bin/python -m pytest -q` gives `588 passed, 1 skipped in 65.18s` at `6059d99` and `591 passed, 1 skipped in 71.99s` at `49902bf`. SOFTWARE_INTERFACES §8: the `## 8.` section extracted with `awk` from `git show 6059d99:` and from the tree at `49902bf` has the same MD5, `79b33ced31c6f308652eb5ed0c282ec7`.
+3. Full suite: `.venv/bin/python -m pytest -q` gives `588 passed, 1 skipped in 65.18s` at `6059d99` and `591 passed, 1 skipped in 71.99s` at `49902bf`. The working tree held another role's uncommitted changes, so the run was repeated on `git archive 49902bf` in the scratchpad: `591 passed, 1 skipped in 73.81s`, and the M22 files `32 passed in 2.09s`. SOFTWARE_INTERFACES §8: the `## 8.` section extracted with `awk` from `git show 6059d99:` and from the tree at `49902bf` has the same MD5, `79b33ced31c6f308652eb5ed0c282ec7`.
 4. Mutations M1 to M12 (run at `6059d99`; the module and its tests are unchanged since): a reviewer script in the session scratchpad, run as `.venv/bin/python mut.py <scratch>/code`. Output lines are summarised in §3, for example `== M1 rule7 one-shot delete (no filter on receipt): 1 failed, 31 passed in 1.72s` / `tests/unit/test_allocation_cl17.py::test_u9a_failed_originator_filter`, and `== M3 filter not cleared at k_r+1: 32 passed in 1.76s`, ending `restored: True`. M13 was applied with `sed` on the copy and run with the integration counts: `8 failed, 58 passed in 6.11s` (the 58 include the other regression tests); `cmp` against the tree printed `restored`.
 5. Reviewer probes at `6059d99`, written from CL-17 §2 (`PYTHONPATH=src .venv/bin/python probe.py`):
 
