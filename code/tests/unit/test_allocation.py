@@ -1,12 +1,13 @@
 """M22 CBBA (L_b = 1): conflict-freedom on connected graphs, RL-4 common shift, analytic bids from an
 IMapProvider 1.0 test double, unit tags, and per-component behaviour on a disconnected graph (P3_BRIEFS §4)."""
+import math
 from collections import deque
 from types import SimpleNamespace
 
 import pytest
 from hypothesis import given, settings, strategies as st
 
-from swarmsim.allocation import Cbba, analytic_bids, shifted_bid
+from swarmsim.allocation import Cbba, FrontierKey, analytic_bids, shifted_bid
 from swarmsim.units import COUNT, DIMENSIONLESS, METRES, REWARD, Quantity, UnitError
 
 # Test inputs only, not model parameters: RL-4 needs some w_max, d_q, ε_b to exercise the shift.
@@ -149,62 +150,77 @@ def test_disconnected_components_allocate_separately_then_merge():
     assert awards[2] == "a" and awards.count("a") == 1 and awards[0] == "b"
 
 
-class MapDouble:
-    """IMapProvider 1.0 test double (SOFTWARE_INTERFACES §1.3): only the operations the bids need, with the
-    §1.1 unit tags. It has no ground-truth tap, and any other attribute access fails the test (E2)."""
+def M(v):
+    return Quantity(float(v), METRES)
 
-    def __init__(self):
-        self.calls = []
-        self.frontiers = [
-            SimpleNamespace(id="f-near", centroid=(Quantity(3.0, METRES), Quantity(0.0, METRES)), size=Quantity(10, COUNT),
-                            v=Quantity(1, COUNT)),
-            SimpleNamespace(id="f-far", centroid=(Quantity(9.0, METRES), Quantity(0.0, METRES)), size=Quantity(10, COUNT),
-                            v=Quantity(1, COUNT)),
-            SimpleNamespace(id="f-wall", centroid=(Quantity(0.0, METRES), Quantity(5.0, METRES)), size=Quantity(40, COUNT),
-                            v=Quantity(1, COUNT)),
-        ]
+
+def frontier(fid, x, y, size=10):
+    """One `get_frontiers` record of IMapProvider 1.0 §1.3: id (label), centroid in F_W (METRES), size, v."""
+    return SimpleNamespace(id=fid, centroid=(M(x), M(y)), size=Quantity(size, COUNT), v=Quantity(1, COUNT))
+
+
+class MapDouble:
+    """IMapProvider 1.0 test double, as frozen at 7f5dbe5 (SOFTWARE_INTERFACES §1.3): the operations the bids
+    need, with the §1.1 unit tags, over a fixed frontier set. It has no ground-truth tap, and any other attribute
+    access fails the test (E2). `blocked`: centroids with no path (reachable = 0)."""
+
+    def __init__(self, pose=(1.0, 0.0), frontiers=None, blocked=((0.0, 5.0),)):
+        self.calls, self.lambda_paths = [], []
+        self.pose = pose
+        self.blocked = set(blocked)
+        self.frontiers = sorted(frontiers if frontiers is not None else
+                                [frontier("f-near", 3, 0), frontier("f-far", 9, 0), frontier("f-wall", 0, 5, 40)],
+                                key=lambda f: f.id)  # §1.3: the list is sorted by id
 
     def __getattr__(self, name):
         raise AssertionError(f"allocation read {name!r}, which is not an IMapProvider 1.0 operation")
 
-    def get_pose(self):
-        self.calls.append("get_pose")
-        return SimpleNamespace(node="n7", v=Quantity(1, COUNT))
-
-    def derive_position(self, anchors):
-        self.calls.append("derive_position")
-        return [SimpleNamespace(status="ok", p_W=(Quantity(1.0, METRES), Quantity(0.0, METRES)),
-                                v=Quantity(1, COUNT)) for _ in anchors]
+    def get_pose(self, frame="own"):
+        self.calls.append(("get_pose", frame))
+        assert frame in ("own", "W")
+        # the double's own frame coincides with F_W; only frame = W is a world position (§1.3)
+        return SimpleNamespace(x=M(self.pose[0]), y=M(self.pose[1]), theta=Quantity(0.0, DIMENSIONLESS), node=7,
+                               v=Quantity(1, COUNT), k=0)
 
     def get_frontiers(self):
-        self.calls.append("get_frontiers")
-        return self.frontiers
+        self.calls.append(("get_frontiers",))
+        return list(self.frontiers)
 
-    def accessibility(self, a, b):
-        self.calls.append("accessibility")
-        if b[1].value > 0:
+    def accessibility(self, a, b, lambda_path):
+        self.calls.append(("accessibility",))
+        assert lambda_path.unit == DIMENSIONLESS and lambda_path.value >= 0  # §1.3 pre-condition
+        self.lambda_paths.append(lambda_path)
+        if (b[0].value, b[1].value) in self.blocked:
             return SimpleNamespace(reachable=0, v=Quantity(1, COUNT))
-        length = abs(b[0] - a[0])
-        return SimpleNamespace(reachable=1, length=length, risk=Quantity(0.1 * length.value, DIMENSIONLESS),
-                               v=Quantity(1, COUNT))
+        length = M(math.hypot((b[0] - a[0]).value, (b[1] - a[1]).value))
+        return SimpleNamespace(reachable=1, length=length, risk=M(0.1 * length.value), v=Quantity(1, COUNT))
 
 
 W0 = {"ig": R(1.0), "travel": R(-1.0), "risk": R(-0.5)}
-NORM = dict(range_max=Quantity(10.0, METRES), risk_max=Quantity(2.0, DIMENSIONLESS), ig_max=Quantity(20, COUNT),
-            w_max=W_MAX, d_q=D_Q, eps_b=EPS_B)
+NORM = dict(lambda_path=Quantity(0.5, DIMENSIONLESS), range_max=M(10.0), risk_max=M(2.0),
+            ig_max=Quantity(20, COUNT), w_max=W_MAX, d_q=D_Q, eps_b=EPS_B)
 
 
 def test_analytic_bids_use_only_imapprovider_outputs():
     m = MapDouble()
     bids = analytic_bids(m, 0, W0, **NORM)
-    assert set(m.calls) <= {"get_pose", "derive_position", "get_frontiers", "accessibility"}
-    assert set(bids) == {"f-near", "f-far"}  # unreachable frontier excluded
-    # hand values: ψ_ig = 0.5; near: d = 2 m → ψ_t = 0.2, risk 0.2 → ψ_r = 0.1; far: d = 8 m, ψ_t 0.8, ψ_r 0.4
+    assert {c[0] for c in m.calls} <= {"get_pose", "get_frontiers", "accessibility"}
+    assert ("get_pose", "W") in m.calls  # world position from §1.3 get_pose(frame = W)
+    assert m.lambda_paths and all(lp == NORM["lambda_path"] for lp in m.lambda_paths)  # IF-10
+    near, far = FrontierKey(0, "f-near"), FrontierKey(0, "f-far")
+    assert set(bids) == {near, far}  # unreachable frontier excluded; keys are (robot, f.id), CL-17 rule 1
+    # hand values: ψ_ig = 0.5; near: d = 2 m → ψ_t = 0.2, risk 0.2 m → ψ_r = 0.1; far: d = 8 m, ψ_t 0.8, ψ_r 0.4
     shift = W_MAX * D_Q + EPS_B
-    assert abs((bids["f-near"] - shift).value - (0.5 - 0.2 - 0.05)) < 1e-12
-    assert abs((bids["f-far"] - shift).value - (0.5 - 0.8 - 0.2)) < 1e-12
+    assert abs((bids[near] - shift).value - (0.5 - 0.2 - 0.05)) < 1e-12
+    assert abs((bids[far] - shift).value - (0.5 - 0.8 - 0.2)) < 1e-12
     assert all(b.unit == REWARD and b >= EPS_B for b in bids.values())
-    assert bids["f-near"] > bids["f-far"]
+    assert bids[near] > bids[far]
+
+
+def test_analytic_bids_refuse_risk_normaliser_not_in_metres():
+    """§1.3 gives risk(P) in METRES; a DIMENSIONLESS risk_max (the pre-freeze double) is refused."""
+    with pytest.raises(UnitError):
+        analytic_bids(MapDouble(), 0, W0, **{**NORM, "risk_max": Quantity(2.0, DIMENSIONLESS)})
 
 
 def test_analytic_bids_refuse_mismatched_normaliser_units():

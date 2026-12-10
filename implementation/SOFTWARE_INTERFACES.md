@@ -165,6 +165,12 @@ CS-2 uses ω_{fi}^{map}(c), which M11 supplies through TR-5. M11 is built in P5.
 
 `set_tasks(list)`; `set_bids(bids)`; `on_cbba_message(msg)`; `current_award() → task`; `conflicts() → count`.
 
+CL-17 (DECISION_LOG 85; rules 1–9 in [CL17_M22_CHECK](../docs/handoffs/CL17_M22_CHECK.md) §2) [PROPOSED]:
+
+- **Inputs.** `set_tasks(list, frontiers)` starts round r at step k_r. `list` holds the content task ids (verify, assist, relay). `frontiers` is the own `get_frontiers` list of IMapProvider 1.0 §1.3 (id, centroid in F_W, `METRES`), frozen for the round. A frontier task is keyed (o, f). `set_bids(bids)` maps content ids and own keys (i, f) to `REWARD` bids. The gate d_f (`METRES`) is a construction argument with no default, required when the robot has frontier tasks. `on_failed(o)` and `on_alive(o)` take the "failed" DECIDE and the "recovered" DECIDE or heartbeat of rule 7. M24 calls them from P5.
+- **Outgoing.** `message() → msg` returns the sender's whole table for the current round. Each entry carries the key, winning bid y and winner z. A frontier entry also carries (r_o, s_o, c_{o,f}). The caller passes `msg` to the CONTROL channel. Its schema is registered by M19 in P5, not by M22. `winners() → {task: robot or none}` returns this replica's view of every task it knows.
+- **Metrics (`COUNT`).** `conflicts()` counts the keys on which a neighbour's latest message names a different winner. `frontier_conflicts()` counts the pairs of held frontier awards of different robots in this replica that conflict under rule 3; at convergence on a connected graph it equals integration count (2).
+
 ## 9. ISimulator (Phase 1)
 
 `reset(seed, scenario) → full step result at k = 0 (time, step index, initial observations, empty deliveries, ground-truth tap)`; `step(commands, messages) → full step result (time, step index, observations, deliveries, ground-truth tap for M25 only)`; `inject(fault)`. The ground-truth tap is accessible only to M25 (metric isolation). Both `reset` and `step` return the same step-result type (`StepResult` in `code/src/swarmsim/simulator.py`).
