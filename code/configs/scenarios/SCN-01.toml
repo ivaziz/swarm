@@ -1,0 +1,22 @@
+# SCN-01 Nominal (implementation/TEST_PLAN.md §4): 3 robots, connected, nominal loss, few decoys.
+# The scenario runs the shipped engineering configuration unchanged (ENG-0 values, including the drift rates).
+# Read by the row 8 runner and its test under code/tests/validation; not by run_episode or a controller.
+
+[meta]
+scenario_id = "SCN-01"
+config = "../engineering_v0.toml"
+
+[scenario]
+family = "train"
+index = 0
+seeds = [1, 2, 3]  # row 7a pinned list (test_baselines_b2_b3.PINNED_SEEDS); seed 1 is the P1 command's seed
+
+# mapc_a_level (the P3 level of M-MAPC (a); class P; procedure CAL-MAPC-1 [PROPOSED], P3_BRIEFS row 8): B1 on
+# train/0, seeds 1, 2, 3, shipped configuration; each run scored with run.map_metrics on B1's own map classes;
+# the level is the minimum over the three runs. SCN-01 passes when M-MAPC (a) is above it. B1 values 0.99298,
+# 0.99225, 0.99593, identical at the P1 commit 1e32ad1 and at the row 8 commit. Re-run the procedure when B1, the
+# map generator or the sensor model change. Record: docs/handoffs/P3_MMAPC_LEVEL_NOTE.md.
+[scenario.eval.mapc_a_level]
+value = 0.9922524744841691
+source = "P"
+procedure = "CAL-MAPC-1@train"
