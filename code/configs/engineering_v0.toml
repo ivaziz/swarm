@@ -554,10 +554,14 @@ source = "T"
 procedure = "ENG-0"
 
 # l_free, l_occ (L_free, L_occ; class P; method: SOFTWARE_INTERFACES §1.4, bounded error rates against eps_free and
-# eps_occ, then the smallest uncertain class). Calibrated in row 7b (CAL-LTHR-1) on the final fused maps of B2 and B3
-# runs on train/1..10, ground truth offline, in the zero-drift pose regime; under the ENG-0 drift rates no attained
-# value meets either bound. The values sit on the lattice of the ENG-0 dl_hit and dl_miss, so they are re-run when
-# those are calibrated. Record, n and bounds: docs/handoffs/ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md.
+# eps_occ: (i) the cumulative rate and (ii) the margin condition of R5-125 option A, a one-sided 95 % Clopper-Pearson
+# bound on a window of at least n_eps cells from the threshold outward; then the smallest uncertain class).
+# Calibrated in row 7b (CAL-LTHR-1) on the final fused maps of B2 and B3 runs on train/1..10, ground truth offline, in
+# the zero-drift pose regime; under the ENG-0 drift rates no attained value meets either bound. (ii) moves l_occ from
+# 0.05 to 0.85 (the 5 cells at 0.05 and 0.45 are free in ground truth) and leaves l_free at -0.35. eps_free and
+# eps_occ are team-proposed and provisional (DECISION_LOG 110), so these values are too. The values sit on the
+# lattice of the ENG-0 dl_hit and dl_miss, so they are re-run when those are calibrated. Record, n and bounds:
+# docs/handoffs/ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md.
 # (Correction, R5-114: the row 7a start values -0.4 and 0.85 meant one pass-through classes a cell free and one hit
 # classes it occupied. They were not B1's rule: B1 classes every seen cell by the sign of L, and combines classes
 # across robots, whereas M03 leaves L_free < L < L_occ uncertain and CS-2 sums log-odds across robots.)
@@ -567,7 +571,7 @@ source = "P"
 procedure = "CAL-LTHR-1@train"
 
 [scenario.mapping.l_occ]
-value = 0.05
+value = 0.85
 source = "P"
 procedure = "CAL-LTHR-1@train"
 

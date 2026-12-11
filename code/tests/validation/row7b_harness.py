@@ -48,20 +48,45 @@ def levels(L, occ, digits=9):
     return [(float(v), int(c), int(o)) for v, c, o in zip(vals, np.bincount(inv), np.bincount(inv, weights=occ))]
 
 
+MARGIN_LEVEL = 0.10  # clopper_pearson level of a one-sided 95 % bound (DECISION_LOG 107 (a)); its default is two-sided
+
+
+def n_eps(eps):
+    """Smallest n at which zero errors give a one-sided 95 % Clopper-Pearson upper bound <= eps (§1.4 (ii))."""
+    return math.ceil(math.log(0.05) / math.log(1 - eps))
+
+
+def margin_ok(window, eps):
+    """§1.4 (ii): fill the window level by level, from the threshold outward, to at least n_eps(eps) cells (or all
+    levels), then require the one-sided 95 % upper bound of its error rate <= eps. window yields (cells, errors)."""
+    from swarmsim.experiments import clopper_pearson
+
+    n = k = 0
+    for c, err in window:
+        n, k = n + c, k + err
+        if n >= n_eps(eps):
+            break
+    return n > 0 and clopper_pearson(k, n, level=MARGIN_LEVEL)[1] <= eps
+
+
 def select(lv, eps_free, eps_occ, l_0, l_min, l_max):
-    """SOFTWARE_INTERFACES §1.4: L_free is the largest attained value in [L_min, L_0) whose false-free rate
-    (occupied share of cells with L_W ≤ t) is ≤ eps_free; L_occ the smallest attained value in (L_0, L_max] whose
-    false-occupied rate (free share of cells with L_W ≥ t) is ≤ eps_occ. Each is (t, k, n), or None if no attained
-    value meets its bound."""
+    """SOFTWARE_INTERFACES §1.4: L_free is the largest attained value in [L_min, L_0) that meets (i) its false-free
+    rate (occupied share of cells with L_W ≤ t) is ≤ eps_free, and (ii) the margin condition (margin_ok); L_occ the
+    smallest attained value in (L_0, L_max] that meets (i) its false-occupied rate (free share of cells with
+    L_W ≥ t) is ≤ eps_occ, and (ii). Each is (t, k, n) with the counts of (i), or None if no attained value meets
+    both."""
+    lv = sorted(lv)
     free = occ = None
-    for t, _, _ in lv:
+    for i, (t, _, _) in enumerate(lv):
         n = sum(c for v, c, _ in lv if v <= t)
         k = sum(o for v, _, o in lv if v <= t)
-        if l_min <= t < l_0 and n and k / n <= eps_free:
+        if (l_min <= t < l_0 and n and k / n <= eps_free
+                and margin_ok(((c, o) for _, c, o in reversed(lv[:i + 1])), eps_free)):
             free = (t, k, n)
         n = sum(c for v, c, _ in lv if v >= t)
         k = sum(c - o for v, c, o in lv if v >= t)
-        if occ is None and l_0 < t <= l_max and n and k / n <= eps_occ:
+        if (occ is None and l_0 < t <= l_max and n and k / n <= eps_occ
+                and margin_ok(((c, c - o) for _, c, o in lv[i:]), eps_occ)):
             occ = (t, k, n)
     return free, occ
 

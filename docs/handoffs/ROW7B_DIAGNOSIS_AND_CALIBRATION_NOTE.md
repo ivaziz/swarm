@@ -4,7 +4,7 @@ ROLE3 wrote this note for row 7b of Phase 3 ([P3_BRIEFS](../../implementation/P3
 
 ## 1. What changed
 
-- `code/configs/engineering_v0.toml`: `scenario.mapping.l_free` = −0.35 and `scenario.mapping.l_occ` = 0.05, class P, procedure `CAL-LTHR-1@train` (§3). Their comment no longer calls the row 7a start values "B1's rule" (R5-114, §4).
+- `code/configs/engineering_v0.toml`: `scenario.mapping.l_free` = −0.35 and `scenario.mapping.l_occ` = 0.05, class P, procedure `CAL-LTHR-1@train` (§3). After R5-125 option A, `l_occ` = 0.85 (§7.4). Their comment no longer calls the row 7a start values "B1's rule" (R5-114, §4).
 - `code/tests/validation/row7b_harness.py`: the harness for both parts. It is not collected by pytest. It wraps the shipped B2 and B3 controllers and reads ground truth offline only.
 - `code/tests/validation/test_row7b_map_thresholds.py`: the §1.4 selection rule on synthetic cases, and a check that the configured values are the rule applied to the calibration record.
 - `cslam.py` is unchanged. Part 1 found no cause of the low coverage in M02 or M03 (§2.3). One defect found on the way is reported in §5.
@@ -126,7 +126,7 @@ The attained-value table of the zero-drift record is pinned in `test_row7b_map_t
 
 ### 3.4 The calibrated values on the pinned seeds
 
-Seeds 1 / 2 / 3, `train`/0, shipped configuration with the new values (variant `eng0`, and `drift0` for zero drift):
+Seeds 1 / 2 / 3, `train`/0, shipped configuration with the values of rule (i) alone, L_free = −0.35 and L_occ = 0.05 (variant `eng0`, and `drift0` for zero drift). The recorded L_occ is 0.85 (§7.4), which re-runs the zero-drift rows:
 
 | Baseline | Regime | M-COV | M-MAPC (a) | Final pose error, max (m) |
 |---|---|---|---|---|
@@ -177,11 +177,11 @@ Seeds 1 / 2 / 3, `train`/0, shipped configuration with the new values (variant `
 2. **ERROR_CONFIG_LOGGING §3.3**, row `l_free, l_occ`, still reads "P | ENG-0". It should read `CAL-LTHR-1@train`, with a pointer to this note. Row 7a change note §2 still carries the "B1's rule" sentence (§4). Both are outside the row 7b files.
 3. **Calibration regime.** The calibration uses the zero-drift regime, not the ENG-0 rates the shipped configuration runs at (§3.1). Under ENG-0 drift, §1.4 finds no value, and that is raised here.
 4. **Harness location.** The harness is a non-test module under `code/tests/validation/`, so that the evidence can be reproduced from the repository. It is not part of `code/src`.
-5. **Training seeds.** The calibration seeds are `train`/1 to `train`/10, not the pinned `train`/0 list.
+5. **Training seeds.** The calibration seeds are `train`/1 to `train`/10, not the pinned `train`/0 list. No list was given. `train`/0 stays the diagnosis list, so calibration and diagnosis do not share a map.
 
-## 7. Draft: a margin condition for §1.4 (R5-125) [PROPOSED]
+## 7. A margin condition for §1.4 (R5-125), recorded as option A [PROPOSED]
 
-This section is a draft for ROLE5 review and the orchestrator's record. SOFTWARE_INTERFACES §1.4 and the toml values stay as they are until it is reviewed and recorded.
+This section was a draft for ROLE5 review and the orchestrator's record. Option A is now recorded in SOFTWARE_INTERFACES §1.4, the toml, the harness and its test (§7.4). §7.1 to §7.3 keep the draft as reviewed.
 
 ### 7.1 The defect
 
@@ -232,4 +232,26 @@ Add a second condition to each threshold. The current condition becomes (i).
 - A cell with one hit and two pass-throughs is classed occupied. On this record, 5 of 5 such marginal cells are free.
 - The R5-34 frontier rule for uncertain neighbours never fires on this regime.
 
-**Recommendation.** Option A. It keeps the two ε bounds as the only requirements, uses the 107 (a) confidence argument for its minimum n, and removes the defect that R5-125 found without a new constant. No list was given. `train`/0 stays the diagnosis list, so calibration and diagnosis do not share a map.
+**Recommendation.** Option A. It keeps the two ε bounds as the only requirements, uses the 107 (a) confidence argument for its minimum n, and removes the defect that R5-125 found without a new constant.
+
+### 7.4 Recorded (option A)
+
+- **Decision.** The orchestrator chose option A. ROLE5 gave it PASS ([review of 6888d63](../qa/P3_6888D63_REVIEW_2026-12-11.md) §4).
+- **Recorded in:**
+  - SOFTWARE_INTERFACES §1.4: the L_free, L_occ row now names (i) and (ii), and the margin condition follows the table [PROPOSED]. The text adds R5-139: the level is the one-sided 95 % of DECISION_LOG 107 (a), `level=0.10`, and it says why (i) stays a raw rate. ε_free and ε_occ are team-proposed and provisional (DECISION_LOG 110).
+  - `code/configs/engineering_v0.toml`: `l_occ` = 0.85, procedure `CAL-LTHR-1@train`. `l_free` stays −0.35.
+  - `row7b_harness.select()`: the window, through `n_eps` and `margin_ok`, with `MARGIN_LEVEL = 0.10`.
+  - `test_row7b_map_thresholds.py`: synthetic cases for both directions, for a level shorter than n_ε (the window extends outward) and for a total shorter than n_ε (it never passes), a test that pins the level, and a test that (i) still binds outer levels. Recomputed on `RECORD`, the rule gives (−0.35, 0 of 90 551) and (0.85, 5 of 25 883).
+- **Zero-drift M-COV on the pinned seeds at the recorded values.** Seeds 1 / 2 / 3, `train`/0, variant `drift0` (L_free = −0.35, L_occ = 0.85):
+
+| Baseline | M-COV | M-MAPC (a) | Final pose error, max (m) | Idle | Stalls |
+|---|---|---|---|---|---|
+| B2 | 1.000 / 1.000 / 0.987 | 1.000 / 1.000 / 1.000 | 0.12 / 0.06 / 0.17 | 0.16 / 0.22 / 0.03 | 0 / 0 / 0 |
+| B3 | 0.999 / 0.988 / 0.996 | 1.000 / 1.000 / 1.000 | 0.22 / 0.08 / 0.19 | 0.21 / 0.33 / 0.21 | 0 / 0 / 5 |
+
+- **Reading.**
+  - M-COV and M-MAPC (a) are the same to the printed digit as at L_occ = 0.05 (§3.4).
+  - The one difference from the row 7a values (−0.4 / 0.85, §2.2) is B3 seed 2, 0.988 against 1.000, so the L_free change from −0.4 to −0.35 moves that seed and the L_occ change does not.
+  - Only the B2 seed 1 final error differs from §3.4 (0.12 against 0.33 m).
+- **ENG-0 drift.** Not re-run. (i) fails at every level there (§3.3), so the rule is unchanged in that regime.
+- **Still open.** R5-127 (the counting unit) and R5-137 (the closure gate) are not touched here.

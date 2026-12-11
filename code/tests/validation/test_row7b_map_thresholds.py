@@ -12,7 +12,7 @@ import pytest
 from swarmsim.experiments import clopper_pearson
 
 from ..conftest import ENGINEERING_CONFIG
-from .row7b_harness import levels, select
+from .row7b_harness import MARGIN_LEVEL, levels, n_eps, select
 
 pytestmark = pytest.mark.gate("P3")
 
@@ -32,14 +32,46 @@ def entries():
     return raw["scenario"]["mapping"], raw["scenario"]["eval"]
 
 
-def test_rule_takes_largest_free_and_smallest_occupied_value_within_bounds():
-    # levels: -2 (10 cells, 0 occ), -1 (10, 1 occ), 1 (10, 9 occ), 2 (10, 10 occ)
-    lv = [(-2.0, 10, 0), (-1.0, 10, 1), (1.0, 10, 9), (2.0, 10, 10)]
-    free, occ = select(lv, 0.01, 0.05, 0.0, -3.0, 3.0)
-    assert free == (-2.0, 0, 10)          # at -1 the false-free rate is 1/20 > 0.01
-    assert occ == (1.0, 1, 20)            # at 1 the false-occupied rate is 1/20, within 0.05 (bound inclusive)
-    free, occ = select(lv, 0.05, 0.04, 0.0, -3.0, 3.0)
-    assert free == (-1.0, 1, 20) and occ == (2.0, 0, 10)
+def test_n_eps_is_the_smallest_window_that_can_pass():
+    assert (n_eps(0.01), n_eps(0.05)) == (299, 59)
+    for eps in (0.01, 0.05):
+        assert clopper_pearson(0, n_eps(eps), level=0.10)[1] <= eps < clopper_pearson(0, n_eps(eps) - 1, level=0.10)[1]
+
+
+def test_margin_moves_free_threshold_outward():
+    # at -1 (i) holds (6 of 10 600) but its own window, 300 >= n_eps = 299 cells, has 6 errors; at -2, 0 of 300
+    lv = [(-3.0, 10000, 0), (-2.0, 300, 0), (-1.0, 300, 6), (3.0, 10000, 10000)]
+    free, occ = select(lv, 0.01, 0.05, 0.0, -3.5, 3.5)
+    assert free == (-2.0, 0, 10300) and occ == (3.0, 0, 10000)
+
+
+def test_margin_moves_occupied_threshold_outward():
+    # at 1 (i) holds (6 of 10 120) but its own window, 60 >= n_eps = 59 cells, has 6 free; at 2, 0 of 60
+    lv = [(-3.0, 10000, 0), (1.0, 60, 54), (2.0, 60, 60), (3.0, 10000, 10000)]
+    free, occ = select(lv, 0.01, 0.05, 0.0, -3.5, 3.5)
+    assert free == (-3.0, 0, 10000) and occ == (2.0, 0, 10060)
+
+
+def test_short_level_window_extends_outward_and_short_total_never_passes():
+    # 5 cells at -1 and at 1: each window takes the next level outward, which brings it to n_eps
+    lv = [(-3.0, 10000, 0), (-1.0, 5, 0), (1.0, 5, 5), (3.0, 10000, 10000)]
+    assert select(lv, 0.01, 0.05, 0.0, -3.5, 3.5) == ((-1.0, 0, 10005), (1.0, 0, 10005))
+    # all levels hold fewer than n_eps cells: (i) holds with zero errors, but (ii) cannot
+    assert select([(-1.0, 298, 0), (1.0, 58, 58)], 0.01, 0.05, 0.0, -3.5, 3.5) == (None, None)
+    assert select([(-1.0, 299, 0), (1.0, 59, 59)], 0.01, 0.05, 0.0, -3.5, 3.5) == ((-1.0, 0, 299), (1.0, 0, 59))
+
+
+def test_margin_level_is_one_sided_95_not_the_two_sided_default():
+    # DECISION_LOG 107 (a): one-sided 95 %, clopper_pearson level=0.10. The default (two-sided 95 %) would reject
+    # a 59-cell window with zero errors at eps = 0.05.
+    assert MARGIN_LEVEL == 0.10
+    assert clopper_pearson(0, 59)[1] > 0.05 >= clopper_pearson(0, 59, level=0.10)[1]
+    assert select([(1.0, 59, 59)], 0.01, 0.05, 0.0, -3.5, 3.5)[1] == (1.0, 0, 59)
+
+
+def test_cumulative_condition_still_binds_outer_levels():
+    # the window at -2 passes (0 of 1000), but (i) counts the outer level: 50 of 1100 > 0.01
+    assert select([(-3.0, 100, 50), (-2.0, 1000, 0)], 0.01, 0.05, 0.0, -3.5, 3.5) == (None, None)
 
 
 def test_rule_reports_no_value_and_respects_the_domain():
@@ -61,5 +93,5 @@ def test_configured_thresholds_are_the_rule_applied_to_the_record():
     up_free = clopper_pearson(free[1], free[2], level=0.10)[1]
     up_occ = clopper_pearson(occ[1], occ[2], level=0.10)[1]
     print(f"\nL_free {free} CP95 upper {up_free:.6f}; L_occ {occ} CP95 upper {up_occ:.6f}")
-    assert (free[1:], occ[1:]) == ((0, 90551), (10, 25888))
+    assert (free, occ) == ((-0.35, 0, 90551), (0.85, 5, 25883))
     assert up_free <= e["eps_free"]["value"] and up_occ <= e["eps_occ"]["value"]
