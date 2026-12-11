@@ -194,3 +194,118 @@ None. The next free ID stays R5-146.
 ## 5. Can P3 close on these items?
 
 Yes for these six findings: R5-91, R5-135, R5-141, R5-142, R5-143 and R5-144 can close, which the orchestrator records in the register through ROLE6. This re-check does not replace the CI run on the final head that DECISION_LOG 112 and 113 require.
+
+## 6. Re-check of the remaining fixed rows
+
+**Reviewer:** ROLE5 Independent reviewer. **Date:** 2026-12-11. **Head checked:** `74b1094`. **Fix commits checked:** `d7fd8e0` (R5-108, R5-114, R5-130, R5-132), `c96a597` (R5-110), `e90db7a` (R5-122 to R5-124), `f4dca71` (line 126 again, R5-130).
+
+**Reference reviews.** [P3_ROW7A_INDEPENDENT_REVIEW](P3_ROW7A_INDEPENDENT_REVIEW_2026-12-10.md) (R5-108, R5-110, R5-114), [CL17_RULE8_AMENDMENT_REVIEW](CL17_RULE8_AMENDMENT_REVIEW_2026-12-11.md) R.3 (R5-122 to R5-124), [P3_ROW7B_INDEPENDENT_REVIEW](P3_ROW7B_INDEPENDENT_REVIEW_2026-12-11.md) (R5-130), [P3_RULE8_G_REVIEW](P3_RULE8_G_REVIEW_2026-12-11.md) (R5-132), [FINDINGS_REGISTER](FINDINGS_REGISTER.md) rows of the same IDs.
+
+The reviewer wrote none of the work under review and fixed nothing. Every run used an unmodified `git archive 74b1094` export under `/tmp/claude-501/r5_rest/` and the interpreter `/Users/aziz/Desktop/swarm/code/.venv/bin/python`. Only the tests and runs named below were run, not the full suite.
+
+**Result: all eight findings PASS (close). Three new Low findings: R5-146, R5-147, R5-148 (the R5-132 remainder, carried to P4).**
+
+### 6.1 Verdicts
+
+| Finding | Commit | Verdict | Evidence |
+|---|---|---|---|
+| R5-108 (Minor): B2/B3 gap not diagnosed; §4 pose error understated | `d7fd8e0` (note), `e12ba59` (diagnosis, PASS at `89a0acd`) | **PASS (close)**. Change note §4 (line 49) and §3 departure 5 (line 40) now give the full-episode final pose error, 5.02 m (B2) and 2.22 m (B3), with a pointer to row 7b note §2. Both maxima were regenerated (§6.3.1): B2 seed 2 robot 2 = 5.02 m, B3 seed 1 robot 0 = 2.22 m, and B2 seed 1 robot 2 = 4.67 m as in the original finding. Comparator use of B2/B3 stays gated by R5-126, not by this row | §6.2.1, §6.3.1 |
+| R5-110 (Low): truncated last round not logged | `c96a597` | **PASS (close)**. B3 seed 1 on `train`/0 logs 30 `cbba_round` records, rounds 1 to 30. Round 30 is the cut-off round: `truncated` True, 19 exchange digests (k = 581 to 599) against 20 for every full round, `converged` False. `round_counts` leaves it out (`rounds` 29). The pinned-seed test asserts exactly one truncated record, the last, and the unit test covers `finish()` | §6.2.2, §6.3.2, §6.3.3 |
+| R5-114 (Low): "B1's rule" claim | `e12ba59` (toml), `d7fd8e0` (note §2) | **PASS (close)**. Line 26 now says "one pass-through classes a cell free and one hit classes it occupied. This is not B1's rule", with the reason the finding gave. Its last sentence went stale after DECISION_LOG 111: R5-146 | §6.2.3 |
+| R5-122 (Minor): writer-connectivity not necessary for content claimants | `e90db7a` | **PASS (close)**. E (CL17_M22_CHECK line 131) is the wording specified, except "some bidder" for "some live bidder". The delivery graph is defined on the live set, and DECISION_LOG 109 records the difference: a bidder that dies is a failure event, so its round is flagged and excluded. The upper-bound sentence is restricted to "this form only". The form is necessary: the final winner is a bidder, and R.3 measured 0 agreeing rounds in which the final content winners did not reach every live robot, so 0 in which no bidder did | §6.2.4 |
+| R5-123 (Minor): every periodic heartbeat flags | `e90db7a` | **PASS (close)**. C.2 (line 110) and E (line 136) say "a heartbeat from o that lifts an active rule 7 filter on o". G has no heartbeat wording, so nothing to replace there. DECISION_LOG 109 carries the same condition. The code flags from an active filter (`any(c.cbba._failed ...)`), not from heartbeat receipt | §6.2.4 |
+| R5-124 (Low): flagged rounds in or out of the counts | `e90db7a` | **PASS (close)**. E: flagged rounds are "excluded from the main count (1), from counts (2) to (5), and from the converged-round denominator of the count (3) statistic". F follows ("unflagged ones only"). `round_counts` does the same: `main` drops flagged rounds before `conv`, (1a), (1b) and count (2) | §6.2.4 |
+| R5-130 (Low): four stale places | `d7fd8e0`, line 126 again at `f4dca71` | **PASS (close)**. Line 126: class P, procedure `CAL-LTHR-1@train`, current values −0.35 and 0.85 under (i) and (ii), matching the toml (`l_free` −0.35, `l_occ` 0.85, both `CAL-LTHR-1@train`). Change note line 26 (R5-114), line 40 and line 49 corrected as above. New staleness in line 26 and an untagged causal claim in line 49: R5-146 | §6.2.1, §6.2.3 |
+| R5-132 (Low): `writer_connected` row silent on the omitted clause | `d7fd8e0` | **PASS (close)** for the §4.2 sentence: "The content-bidder clause of amendment E is not evaluated, because B3 auctions no content tasks; it is added at P4" (ERROR_CONFIG_LOGGING line 189). The remainder (the clause in `writer_connected` and its test, when M22 rounds carry content tasks) is recorded nowhere else in the tree, so it should stay open as a separate carried item: R5-148 | §6.2.5 |
+| Targeted tests, clean export | `74b1094` | **PASS**: 3 passed, 8 deselected | §6.3.3 |
+| doccheck | `74b1094` | **PASS**: 10 of 10 | §6.3.4 |
+
+### 6.2 Detail
+
+#### 6.2.1 R5-108 and R5-130, pose error
+
+- Change note line 40 (departure 5): "Final pose errors on the pinned seeds reach 5.02 m (B2) and 2.22 m (B3)". Line 49 (§4, ROLE3): the same figures, B1 at the 0.05 m noise level, and "Row 7b separated them: the odometry drift is the cause (row 7b note §2)".
+- The figures are the maxima over seeds and robots of the "row 7a as shipped" rows of row 7b note §2.2, which use the row 7a thresholds (−0.4, 0.85). The change note describes row 7a, so the thresholds match. All six runs were regenerated (§6.3.1) and agree with §2.2 to the printed digit, M-COV and M-MAPC (a) included.
+- Line 49 states the cause without a tag, where row 7b note §2.3 tags it [HYPOTHESIS, supported on 3 seeds × 2 baselines]: R5-146 (b).
+
+#### 6.2.2 R5-110
+
+- `RoundMonitor.finish()` writes the record of the round in progress, and `run_episode` calls it once after the last step (line 163 of the run module). `truncated` is `len(digests) < spacing`.
+- §4.2 of ERROR_CONFIG_LOGGING (line 189) specifies the extra record "once more after the episode's last step for the round it cuts off" and the field `truncated` (bool: the episode ended before k_{r+1}). The run in §6.3.2 matches that.
+- `round_counts` leaves the truncated round out of every count. The specification does not say so anywhere: E, DECISION_LOG 109 and §4.2 are silent. On seed 1 a reader who applies E to the log as written would count round 30 (not converged, not writer-connected) in (1b), giving 30 rounds and (1b) = 10 instead of 29 and 9: R5-147.
+- Edge case, a note only: if the last step were exactly k_r, round r would have no exchange and no record. With T_end and the spacing configured this does not occur.
+
+#### 6.2.3 R5-114 and the change note §2
+
+Line 26 ends: "Row 7b replaced both values by CAL-LTHR-1 ([row 7b note] §3)". At HEAD the toml has `l_occ` = 0.85 = L_0 + ΔL_hit (`dl_hit` = 0.85, `l_0` = 0.0), the row 7a value, re-selected under (i) and (ii) by DECISION_LOG 111 (row 7b note §7.4). The L_occ of note §3 is 0.05, now superseded. So "replaced both values" is no longer true of L_occ, and the pointer goes to the superseded section. `d7fd8e0` predates DECISION_LOG 111, and `f4dca71` fixed line 126 for 111 but not this line. The R5-114 claim of equality with B1 is gone, so R5-114 closes. The new staleness is R5-146 (a).
+
+#### 6.2.4 R5-122 to R5-124
+
+Read on the `e90db7a` diff and on HEAD (`docs/handoffs/CL17_M22_CHECK.md` lines 110, 131, 134, 136, 144, 173 to 175). The R5-122 necessity argument: agreement means every live replica holds the winning entry of each content task with a bid, an entry only its writer creates, so the winner, a bidder, reaches every live robot through deliveries. The time-order caveat of the upper-bound sentence still applies, and is kept.
+
+#### 6.2.5 R5-132 remainder
+
+The shortcut comment of `b3.writer_connected` and the §4.2 sentence both say "added at P4". Neither PHASE-STATUS.md, nor the roadmap, nor any other register row carries it. If R5-132 closes on the sentence alone, the obligation lives only in a code comment. R5-148 carries it.
+
+### 6.3 Commands and real output
+
+#### 6.3.1 R5-108 pose errors regenerated
+
+```
+cd /tmp/claude-501/r5_rest/code && export PYTHONPATH=src
+for b in b2 b3; do for s in 1 2 3; do
+  /Users/aziz/Desktop/swarm/code/.venv/bin/python -m tests.validation.row7b_harness run $b $s row7a > .../r108_$b$s.json & done; done; wait
+b2 1 row7a cov 0.566 mapc_a 0.789 final_err {'0': 1.69, '1': 0.44, '2': 4.67} max 4.67
+b2 2 row7a cov 0.371 mapc_a 0.737 final_err {'0': 0.6, '1': 1.64, '2': 5.02} max 5.02
+b2 3 row7a cov 0.169 mapc_a 0.82 final_err {'0': 0.28, '1': 0.33, '2': 2.41} max 2.41
+b3 1 row7a cov 0.207 mapc_a 0.696 final_err {'0': 2.22, '1': 1.3, '2': 1.66} max 2.22
+b3 2 row7a cov 0.303 mapc_a 0.844 final_err {'0': 1.98, '1': 0.32, '2': 1.1} max 1.98
+b3 3 row7a cov 0.328 mapc_a 0.845 final_err {'0': 0.11, '1': 1.44, '2': 1.57} max 1.57
+```
+
+#### 6.3.2 R5-110, the cut-off round on B3 seed 1
+
+Script `/private/tmp/claude-501/s/486439386332/scratchpad/r110.py`: `run_episode(Config.load(configs/engineering_v0.toml), 1, Scenario("train", 0), BASELINES["b3"])`, then the `cbba_round` payloads.
+
+```
+cd /tmp/claude-501/r5_rest/code && OMP_NUM_THREADS=1 ... PYTHONPATH=src .../python .../r110.py configs/engineering_v0.toml
+records 30 rounds [1, 2, 3] ... [28, 29, 30]
+truncated flags True at [30]
+last: {'round': 30, 'converged': False, 'exchanges': None, 'count2': 0, 'flagged': False, 'writer_connected': False, 'truncated': True, 'self_check': None} n_digests 19
+full round n_digests [20]
+round_counts {'rounds': 29, 'flagged': 0, 'converged': 10, 'count1a': 10, 'count1b': 9, 'count2': 0, 'self_check_failures': 0}
+```
+
+#### 6.3.3 Targeted tests
+
+```
+cd /tmp/claude-501/r5_rest/code && OMP_NUM_THREADS=1 ... /Users/aziz/Desktop/swarm/code/.venv/bin/python -m pytest -q -p no:cacheprovider \
+  tests/integration/test_baselines_b2_b3.py -k "unconverged_round_at_exchange_d_round or counts_logged_on_the_pinned_seeds"
+3 passed, 8 deselected in 152.34s (0:02:32)
+```
+
+The pinned-seed test asserts `[x["truncated"] for x in rounds] == [False] * (len(rounds) - 1) + [True]`, so an episode without the `finish()` record fails it.
+
+#### 6.3.4 doccheck
+
+```
+cd /tmp/claude-501/r5_rest && python3 tools/doccheck.py | tail -11
+files=129 reference_keys=67 labels_defined=83 catalogue_labels=83
+PASS  broken_link: 0  ...  PASS  undefined_label_reference: 0   (10 of 10, all PASS)
+```
+
+Abbreviated as in §3.6.
+
+### 6.4 New findings
+
+| ID | raised | stage | severity | finding | what remains | status |
+|---|---|---|---|---|---|---|
+| R5-146 | 2026-12-11 | P3 close re-check (remaining fixed rows) | Low | Row 7a change note: (a) §2 line 26 says "Row 7b replaced both values by CAL-LTHR-1 (row 7b note §3)", but at HEAD L_occ = 0.85, the row 7a value, re-selected under (i) and (ii) (DECISION_LOG 111, note §7.4), and note §3's L_occ = 0.05 is superseded; (b) §4 line 49 states "the odometry drift is the cause" untagged, where row 7b note §2.3 tags it [HYPOTHESIS] | ROLE4: line 26 to "Under CAL-LTHR-1, (i) and (ii), L_free becomes −0.35 and L_occ stays 0.85 (row 7b note §7.4, DECISION_LOG 111)"; line 49 adds [HYPOTHESIS, 3 seeds × 2 baselines] | open (ROLE4) |
+| R5-147 | 2026-12-11 | P3 close re-check (remaining fixed rows) | Low | The truncated last round is left out of every count only in the code (`round_counts`). Amendment E, DECISION_LOG 109 and the ERROR_CONFIG_LOGGING §4.2 `truncated` field do not say so. On B3 seed 1 a reader applying E to the log would count round 30 in (1b): 30 rounds and (1b) = 10, against 29 and 9 | ROLE4: one clause in the §4.2 `truncated` field ("excluded from counts (1) to (5) and from the count (3) denominator"); ROLE1 copies it into E or DECISION_LOG 109 at the next record | open (ROLE4, ROLE1) |
+| R5-148 | 2026-12-11 | P3 close re-check (remaining fixed rows) | Low | Remainder of R5-132, carried: `writer_connected` evaluates only the frontier-writer clause of E. The content-bidder clause and its test are owed when M22 rounds carry content tasks, and no plan or register row other than R5-132 records the obligation | ROLE4 at P4: the content-bidder clause in `b3.writer_connected` (or its M22 successor), one test with an outbid content claimant that reaches no one (agreement holds, bit True) and one with no bidder reaching every robot (bit False), and the §4.2 sentence removed | open, carried to P4 (ROLE4) |
+
+The next free ID is R5-149.
+
+### 6.5 Can P3 close on these items?
+
+Yes for these eight findings: R5-108, R5-110, R5-114, R5-122, R5-123, R5-124, R5-130 and R5-132 can close, which the orchestrator records in the register through ROLE6. R5-146 and R5-147 are Low wording items that do not change a figure. R5-148 is a P4 obligation, not a P3 defect. None of the three blocks the P3 close. The CI run on the final head of DECISION_LOG 112 and 113 is still required.
