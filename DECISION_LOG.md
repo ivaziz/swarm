@@ -690,5 +690,46 @@ D_round stays 20 in the configuration until the owner answers.
   - ROLE5 reviewed it (FAIL on R5-86, then PASS, 102), and re-checked M03 (PASS at `632909e`);
   - the decisions were recorded in 103 and 106, on CI run 48609169044.
 - DESIGN_DECISIONS §3 keeps its heading as history. Its note (line 98) states the rule. | Owner correction, 2026-12-11. Values unchanged. Status and records corrected | `code/configs/engineering_v0.toml` (unchanged); [G review](docs/qa/P3_RULE8_G_REVIEW_2026-12-11.md); [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) |
+| 111 | 2026-12-11 | DESIGN | **Row 7 work items accounted for. Row 7b, section G and R5-125 option A are recorded. CAL-MAPC-1 sets the M-MAPC (a) level. B2 and B3 fail that level at the ENG-0 drift rates. Rows 7 and 8 do not close until a CI run is read.**
+
+**(a) The row 7 items, one by one.**
+
+| Item | State | Evidence |
+|---|---|---|
+| Map configuration entries | done (row 7a); `l_occ` is 0.85 since `3921eb6` | 108; `engineering_v0.toml` `scenario.mapping.*` |
+| B2 and B3 end to end through `run_episode` | done (row 7a); not yet comparators (108 (c)) | 108; ROLE5 `9398c75` |
+| R5-63, M-MAPC with and without the plan | done: 0.6956 both, identical by construction | row 7a change note §5 |
+| CS-1 cap exits | done: 0 on every pinned seed, both baselines | row 7a change note §5; R5-129 re-run, no cap exits |
+| Map-channel load (R5-99) | done: 5–9 kB per step mean, 92–124 kB peak, three robots together | row 7a change note §5 |
+| L_free, L_occ (row 7b) | recorded: −0.35, 0.85 under §1.4 (i) and (ii), zero-drift regime, provisional (110 (a)) | ROLE5 `89a0acd`, `d102f6b`, `2bb7365` |
+| M-MAPC (a) level | recorded below [PROPOSED] | ROLE5 `c523758` |
+
+**(b) Recorded.**
+- **Row 7b.** ROLE5 gave PASS at `89a0acd`. R5-128 and R5-129 closed at `d102f6b`.
+- **R5-125, option A.** The orchestrator chose A, ROLE5 gave PASS, and ROLE3 recorded it at `3921eb6`. ROLE5 re-checked it at `2bb7365`: PASS, 4 of 4 mutants killed. R5-125, R5-138 and R5-139 are closed.
+- **Section G of the CL-17 rule 8 amendment.** ROLE5 gave PASS at `066ea1d`. The R5-135 tests are at `3dfe16e`, and their re-check is pending.
+- **CAL-MAPC-1 [PROPOSED].**
+  - The level is the minimum of B1's M-MAPC (a) over a selection of P1-code B1 runs, `train`/0 seeds 1, 2 and 3. ROLE5 reproduced those runs bit for bit at the P1 commit `1e32ad1` (R5-143).
+  - The level is **0.9922524744841691**, stored as `scenario.eval.mapc_a_level` in `code/configs/scenarios/SCN-01.toml`. SCN-01 passes when M-MAPC (a) is strictly above it.
+  - Re-run when B1, the map generator or the sensor model changes.
+
+**(c) Result, and the comparison route.**
+- **The result.**
+  - At zero drift, B2 and B3 score 1.000 on all three seeds: above the level.
+  - At the ENG-0 drift rates, they score 0.600 to 0.855: below the level on every seed. ROLE5 measured that this shortfall comes from pose error, not from cells left unclassed.
+- **The route [PROPOSED].** The orchestrator picks route 1 of the [row 7b note](docs/handoffs/ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md) §2.4: a common pose regime.
+  - The P3 M-MAPC (a) gate is judged in the zero-drift M02 regime, the regime in which B1's 0.05 m estimate is comparable.
+  - The ENG-0 rates are placeholders with no calibration until P11. The failure of B2 and B3 at those rates stays an open result. It is reported beside every gate figure, never hidden.
+  - The owner may replace this choice by a new entry.
+- **R5-145.** SCN-01 reports M-COV beside M-MAPC (a), with no floor. No new number enters.
+
+**(d) Not closed, and why.**
+- **No CI result has been read since run 48655020847.** `gh` fails TLS in the sandbox. Rows 7 and 8 close only on a green CI run of the recorded commit, read by the orchestrator or pasted by the owner.
+- **Re-run by the orchestrator** on a clean `git archive d68e50a` export: `684 passed, 1 skipped`; doccheck 10 of 10.
+- **Before the row 8 level counts, these fixes are owed:**
+  - R5-142 (Minor, ROLE4): the "strictly above" pass rule is untested.
+  - R5-141 (Low): stale l_occ = 0.05 text.
+  - R5-143 (wording) and R5-144 (Low, ROLE4).
+- **Owed by ROLE6:** register rows for R5-137 to R5-145. R5-80 to R5-102 are missing from the register altogether. | ROLE5 reviews PASS; orchestrator re-run | [L_free/L_occ review](docs/qa/P3_6888D63_REVIEW_2026-12-11.md); [CAL-MAPC-1 review](docs/qa/P3_MMAPC_LEVEL_REVIEW_2026-12-11.md); [level note](docs/handoffs/P3_MMAPC_LEVEL_NOTE.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

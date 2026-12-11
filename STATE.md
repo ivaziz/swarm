@@ -1,18 +1,18 @@
 # STATE
 
 Updated: 2026-12-11 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent e90db7a
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent c523758
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | working | row 7a closed (108); lanes 7b and CL-17 rule 8 out |
-| ROLE2 Swarm module owner | done | M22 PASS locally (DECISION_LOG 91); queued: M05 audit misses in-place writes (92), R5-1..R5-4 |
-| ROLE3 SLAM / navigation owner | idle | M03 PASS (DECISION_LOG 106); next: row 7 wiring when unblocked |
-| ROLE4 Simulation / infra owner | done | row 7a PASS (108); next: RoundMonitor after the rule 8 amendment |
-| ROLE5 Independent reviewer | done | M03 re-check PASS at 632909e (106) |
-| ROLE6 Findings owner | done | register 2531805 (M02 rounds); queued R5-9, R5-5, IF-7 |
+| ROLE1 Orchestrator | working | rows 7 and 8 recorded (DECISION_LOG 110, 111); waiting on a CI read |
+| ROLE2 Swarm module owner | idle | queued: R5-1..R5-4 |
+| ROLE3 SLAM / navigation owner | done | R5-125 option A `3921eb6`; queued: R5-137 (Low), R5-141 note pointers |
+| ROLE4 Simulation / infra owner | done | CAL-MAPC-1 `d68e50a`; queued: R5-142 (Minor), R5-144, R5-143 wording, R5-141 ERROR_CONFIG_LOGGING line 126 |
+| ROLE5 Independent reviewer | done | CAL-MAPC-1 PASS `c523758`; queued: R5-135 re-check |
+| ROLE6 Findings owner | done | register `87e485e`; queued: R5-137..R5-145, missing R5-80..R5-102 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -21,16 +21,15 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 | Lane | Module | Owner | Hand-back due |
 |---|---|---|---|
-| 7b | B2/B3 diagnosis, then L_free/L_occ calibration (P3_BRIEFS §10) | ROLE3 | on hand-back |
-| G | CL-17 rule 8 amendment, section G (RoundMonitor, round tags, digests) | ROLE4 | on hand-back |
+| none | | | |
 
 ## Last completed handoff
 
-From: ROLE3_SLAM_NAVIGATION_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: M23 29732bd, M04 + CL-18 draft 2d91225   Date: 2026-12-10
+From: ROLE5_INDEPENDENT_REVIEWER   To: ROLE1_ORCHESTRATOR   Artifact: c523758 (CAL-MAPC-1 review PASS)   Date: 2026-12-11
 
 ## Next action
 
-PROJECT_OWNER: D_round (proposal 30, k_r every 30) and the H-CL17 (i) basis (writer-connected rounds), DECISION_LOG 109. ROLE3 row 7b and ROLE4 section G in flight.
+ROLE4: fix R5-142 (one tested `scn01_mapc_pass` rule), R5-144 and R5-141 line 126, then ROLE5 re-check, then rows 7 and 8 close on a green CI run.
 
 ## Blocked
 
@@ -42,9 +41,10 @@ PROJECT_OWNER: D_round (proposal 30, k_r every 30) and the H-CL17 (i) basis (wri
 
 | Decision | Blocks | Raised |
 |---|---|---|
-| T1-3: option A is provisional, orchestrator-recommended, not read by the owner (DECISION_LOG 107 (c)); options in reports/T1_3_OWNER_OPTIONS.md | P4 results (A may be configured, flagged unconfirmed) | open since Phase 0 |
+| Class R set (ε_free, ε_occ, D_round, count (3) tolerance, k_r): team-proposed, adopted provisionally, not owner-approved (DECISION_LOG 110 (a)) | finality of every result that rests on them | 2026-12-11 |
+| Comparison route: P3 M-MAPC (a) gate judged at zero drift, ENG-0 reported beside it (111 (c)) | P3 close | 2026-12-11 |
+| T1-3: option A is provisional, orchestrator-recommended, not read by the owner (DECISION_LOG 110 (c)); options in reports/T1_3_OWNER_OPTIONS.md | P4 results (A may be configured, flagged unconfirmed) | open since Phase 0 |
 | T1-4, cost ratios and decoy budget | P8 | open since Phase 0 |
-| IF-8 severity (closed; register says not rated) | nothing | 2026-12-09 |
 | CI dev job now on macos-15-intel: arm64 not covered by CI. Keep it, or restore an arm64 job | nothing yet | 2026-12-09 |
 
 ## Pointer

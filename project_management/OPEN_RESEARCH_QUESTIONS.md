@@ -20,6 +20,7 @@ Triaged into three tiers, as required. IDs are referenced from the design files.
 |---|---|---|
 | Q-A2 | CBBA with bundle length > 1 using learned bids: is a diminishing-marginal-gain correction needed? | TASK_ALLOCATION §3 |
 | Q-K2 | Compaction of evidence sets concurrent with late-arriving evidence: exact semantics | PRIVATE_SHARED_KNOWLEDGE §6 |
+| Q-P3-DRIFT | At which calibrated M02 odometry drift rates do B2 and B3 meet the CAL-MAPC-1 M-MAPC (a) level? At the ENG-0 placeholder rates they fail it on every pinned seed (0.600 to 0.855 against 0.99225), and at zero drift they pass. The rates are calibrated from the platform specification, then in Gazebo in P11 (DECISION_LOG 111 (c)) | [P3_MMAPC_LEVEL_NOTE](../docs/handoffs/P3_MMAPC_LEVEL_NOTE.md) |
 | Q-SLAM | Final C-SLAM framework choice (ROS 2 support, sensors, compute, licence), jointly with the SLAM sub-team | COLLABORATIVE_SLAM §8 |
 | Q-F1 | Feature sets φ (bandit) and ψ (RL): final lists and normalisation | CONTEXTUAL_BANDITS §4, REINFORCEMENT_LEARNING §3 |
 | Q-SIM1 | *Resolved by the team, provisional (DECISION_LOG 25):* energy form, continuous distance factor, view-quality-dependent stage scores. Open: calibration data for their parameters | P1_ENGINEERING_DECISIONS P1–P3 |
