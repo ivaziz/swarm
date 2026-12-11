@@ -105,6 +105,8 @@ The `xy0` rows (q_xy = 0, q_θ at ENG-0) were run after the R5-128 fix (§5). Th
 
 ### 3.2 Result
 
+This table and §3.3 give the result of rule (i) alone. Under the recorded rule, (i) and (ii), L_occ is 0.85 and L_free stays −0.35 (§7.4). The L_occ value 0.05 below is superseded.
+
 | Quantity | Zero drift (calibration) | ENG-0 drift (same seeds) |
 |---|---|---|
 | Robot maps, observed cells, attained values | 60, 116 439, 41 | 60, 46 508, 141 |
@@ -118,7 +120,7 @@ The attained-value table of the zero-drift record is pinned in `test_row7b_map_t
 
 ### 3.3 What the values mean, and their limits
 
-- **Both bounds hold at every attained value of the zero-drift record.** The second criterion of §1.4, the fewest uncertain cells, therefore decides. It picks the innermost attained values, and the uncertain class is empty. Only 7 observed cells lie between −0.4 and 0.85, so the move from 0.85 to 0.05 rests on 7 cells [PROPOSED].
+- **Both bounds hold at every attained value of the zero-drift record.** The second criterion of §1.4, the fewest uncertain cells, therefore decides. It picks the innermost attained values, and the uncertain class is empty. Only 7 observed cells lie between −0.4 and 0.85, so the move from 0.85 to 0.05 rests on 7 cells [PROPOSED]. R5-125 found this defect, and the margin condition (ii) returns L_occ to 0.85 (§7.4).
 - **The values are lattice points of the ENG-0 ΔL_hit = 0.85 and ΔL_miss = −0.4.** Every sum is a multiple of 0.05. They are valid only for those increments. When ΔL_hit, ΔL_miss, L_0, L_min or L_max are calibrated (§1.4), CAL-LTHR-1 is re-run.
 - **n counts cells, not independent trials.** The cells of one map, and the maps of the three robots of one run, share scans. The bounds are therefore optimistic in their n. They are reported as §1.4 and 107 (a) define them [OPEN: an effective n per run is not defined in §1.4].
 - **The calibration runs used the row 7a thresholds.** The classes steer exploration, so the observed cells depend on them. The method is applied once and not iterated.
