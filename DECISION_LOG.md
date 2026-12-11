@@ -731,5 +731,50 @@ D_round stays 20 in the configuration until the owner answers.
   - R5-141 (Low): stale l_occ = 0.05 text.
   - R5-143 (wording) and R5-144 (Low, ROLE4).
 - **Owed by ROLE6:** register rows for R5-137 to R5-145. R5-80 to R5-102 are missing from the register altogether. | ROLE5 reviews PASS; orchestrator re-run | [L_free/L_occ review](docs/qa/P3_6888D63_REVIEW_2026-12-11.md); [CAL-MAPC-1 review](docs/qa/P3_MMAPC_LEVEL_REVIEW_2026-12-11.md); [level note](docs/handoffs/P3_MMAPC_LEVEL_NOTE.md) |
+| 112 | 2026-12-11 | APPROVED | **CI green on `2aaa958`. The repository is now public. Rows 7 and 8 are closed.**
+
+**(a) CI evidence.**
+- Run 48788333133 on `2aaa958`. All six jobs passed:
+
+  | Job | Time |
+  |---|---|
+  | doc | 4 s |
+  | security | 11 s |
+  | ros-floor | 44 s |
+  | reference-platform (main) | 6 min 11 s |
+  | dev | 19 min 56 s |
+  | t18-container | 7 min 23 s |
+
+- The run was reported by the owner. It was not read in the sandbox, because `gh` still fails TLS there.
+- Orchestrator re-run on a clean export of `d68e50a` (code identical to `2aaa958`): `684 passed, 1 skipped`; doccheck 10 of 10.
+- `49edb70` (ROLE3, R5-141 note part) came after this run and changes one Markdown file. It is not covered by this run.
+
+**(b) Environment facts, 2026-12-11.**
+- **The repository ivaziz/swarm is now public.** Making it public is what let GitHub Actions run again after the billing block.
+- **Consequence:** the code and the full git history, every earlier commit included, are readable by anyone.
+- **The reference-platform (main) job ran for real for the first time** in this run.
+- The orchestrator role file still describes the repository as "private". That text is in `.claude/roles/`, which is not tracked, and it is not changed here.
+
+**(c) Row 7 (baselines B2 and B3): closed.**
+- **Definition of done.** B2 and B3 run end to end through the same `run_episode` path as B1, on the pinned seed list, with digests stable across two runs.
+- **Evidence for each part:**
+  - the end-to-end run and the digests: row 7a (108, ROLE5 `9398c75`);
+  - the work items: 111 (a);
+  - row 7b and R5-125 option A: ROLE5 `89a0acd`, `d102f6b` and `2bb7365`;
+  - CI: run 48788333133.
+
+**(d) Row 8 (engineering runs and the M-MAPC (a) level): closed under route 111 (c).**
+- **Definition of done, part by part:**
+  - B1, B2 and B3 are evaluated from a committed command (`tests.validation.row8_mapc_level`) and a stored log (`code/results/ROW8-MAPC-LEVEL.log`). ROLE5 reproduced the log byte for byte.
+  - The level, 0.99225 (CAL-MAPC-1), is in the SCN-01 fixture.
+  - The TESTING_STRATEGY §7 P3 gate is green in CI: the CS-1, CS-2 and CS-3 tests, CBBA conflict-freedom, RL-4, and M-MAPC (a) on the nominal scenario.
+- **Verdict on M-MAPC (a).** B2 and B3 score 1.000 at zero drift, above the level. They score 0.600 to 0.855 at ENG-0 drift, below it, and that result is reported beside the verdict (Q-P3-DRIFT). The route stays [PROPOSED] and open with the owner.
+- **R5-142 is carried, and this reverses the ordering in 111 (d).** 111 (d) said R5-142 should land before the level counts. It does not have to, because no observed value comes near the boundary: the closest is 1.000 against 0.99225. The untested strict comparison therefore cannot change any verdict here. R5-142 stays Minor and open with ROLE4, as a P3 close condition. R5-144, the rounding fix, is carried for the same reason.
+
+**(e) Still open, kept so they are not lost:**
+- R5-142 (Minor, ROLE4): the strictly-above rule has no test;
+- R5-141: the line 126 part with ROLE4; the note part is at `49edb70`, re-check pending;
+- R5-144 (Low, ROLE4);
+- the ROLE6 register: add R5-137 to R5-145, and R5-80 to R5-102, which are missing altogether (R5-101 has no row; it stays Low and open). | Owner CI report; orchestrator clean-export re-run | [CAL-MAPC-1 review](docs/qa/P3_MMAPC_LEVEL_REVIEW_2026-12-11.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) §1 |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
