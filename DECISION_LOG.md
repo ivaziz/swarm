@@ -776,5 +776,35 @@ D_round stays 20 in the configuration until the owner answers.
 - R5-141: the line 126 part with ROLE4; the note part is at `49edb70`, re-check pending;
 - R5-144 (Low, ROLE4);
 - the ROLE6 register: add R5-137 to R5-145, and R5-80 to R5-102, which are missing altogether (R5-101 has no row; it stays Low and open). | Owner CI report; orchestrator clean-export re-run | [CAL-MAPC-1 review](docs/qa/P3_MMAPC_LEVEL_REVIEW_2026-12-11.md); [P3_BRIEFS](implementation/P3_BRIEFS.md) §1 |
+| 113 | 2026-12-11 | APPROVED | **Three owner decisions: the comparison route, the class R values, and moving the d_f calibration to P4.**
+
+**(a) The comparison route of 111 (c) is final.**
+- The owner confirmed it exactly as recorded. The P3 M-MAPC (a) gate is judged in the zero-drift M02 regime.
+- The ENG-0 failure figures, B2 and B3 at 0.600 to 0.855 against the level 0.99225, appear beside the gate wherever the gate appears.
+- The report for the professor carries them as an explicit limitation, not as a footnote. For P3 that report is the close report, `reports/PHASE_P3_CLOSE_REPORT.md`.
+- The route is no longer [PROPOSED].
+
+**(b) The class R values are approved as final [APPROVED].**
+- **The values:**
+  - ε_free = 0.01;
+  - ε_occ = 0.05;
+  - D_round = 20 steps;
+  - count (3) tolerance = 0.05, by the one-sided 95 % Clopper–Pearson upper bound;
+  - k_r: k_0 = 0, then every 20 steps.
+- **What the owner saw.** The owner confirmed these values after seeing the values, the ranges and the reasoning, which are the justification and range lines of 110 (a). Those lines are kept unchanged as the record of the reasons.
+- **What the owner did not see.** The owner has not read the options report. This approval does not imply a review of the options.
+- **What this replaces.** It removes the provisional marker of 110 (a). The [OPEN] caveat on D_round in 110 (a) stays as a measured fact. On the lossy ENG-0 channel, 115 of 377 unflagged rounds converge by 20, and it is reported beside every count (1) figure. It does not change the value.
+- **What inherits the status.** L_free and L_occ (row 7b) and any later H-CL17 verdict now rest on approved values.
+
+**(c) The d_f calibration for count (3) and H-CL17 (iii) moves to P4.**
+- It is not part of the P3 acceptance, and the owner does not widen P3 at the close.
+- It is written into [PHASE_READINESS](implementation/PHASE_READINESS.md) P4 as an entry condition, owned by ROLE2:
+  1. calibrate d_f;
+  2. then evaluate count (3) against the 0.05 tolerance on converged rounds.
+
+**(d) The CI rule for the close.** The owner set this rule:
+1. finish every remaining P3 commit first;
+2. run CI once on the final head;
+3. cite that run in the close report. Run 48788333133 does not include `49edb70`, so it is not the run that the close report cites. | Owner decisions, 2026-12-11 | [PHASE_READINESS](implementation/PHASE_READINESS.md) P4; `engineering_v0.toml` class R entries (unchanged) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

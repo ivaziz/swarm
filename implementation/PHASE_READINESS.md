@@ -177,6 +177,8 @@ Groups A–F are disjoint folders; 4.4 and 4.5 share the RL folder and go to one
 
 **Modules and labels:** M06, M07, M08, M09; RW-1 … RW-7, CB-1 … CB-4, RL-1 … RL-5, HL-1, HL-2, BD-1 … BD-5, SF-4.
 
+**Entry condition carried from P3 (DECISION_LOG 113 (c)):** ROLE2 calibrates d_f, then evaluates CL-17 count (3) and H-CL17 (iii) against the approved tolerance of 0.05 (one-sided 95 % Clopper–Pearson upper bound on the share of converged rounds with count (3) ≥ 1). Neither was part of the P3 acceptance.
+
 **Dependencies:** P2, P3. **Supervisor input (1)**, the reward-term ordering (T1-3), is needed for RW-6; until then the proposed ordering conf ≻ rej ≻ cov ≻ E ≻ t is configured as source class R and flagged as unconfirmed. RW-7 needs α_W, hence inputs (2) and (3) (T1-4); in P4 κ_fp is computed for each candidate pair of the MAV-9 grid, not fixed.
 
 **Acceptance (IMPLEMENTATION_ROADMAP):** learning curves increase on training maps in pilots, or the absence is reported as a finding; bandit sanity regret test; weights bounded; AB1 and AB5 runnable.
