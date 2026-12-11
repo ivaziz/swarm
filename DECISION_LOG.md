@@ -630,5 +630,65 @@ Where A is implemented: nowhere. No file in `code/` contains the ordering or the
 D_round stays 20 in the configuration until the owner answers.
 
 **NOTATION.** The TASK_ALLOCATION row gains: live set, convergence exchange, writer-connected, flagged round | Independent review PASS (two rounds); orchestrator diff check | [CL17_M22_CHECK](docs/handoffs/CL17_M22_CHECK.md) "Rule 8 amendment"; [review](docs/qa/CL17_RULE8_AMENDMENT_REVIEW_2026-12-11.md) |
+| 110 | 2026-12-11 | CLARIFICATION | **Corrections to 107 (a), (c) and (d): the class R set is team-proposed and adopted provisionally, not owner-approved. T1-3 A and the M03 closure rule are restated. The stale-key question is answered again on the current code.**
+
+**(a) Status of the class R set. This corrects 107 (a).**
+- 107 is typed APPROVED and says that the values were "set by the owner" and that "the owner accepted the orchestrator's proposed set". Both statements are wrong.
+- The owner states (2026-12-11) that they have not read the options report and have not personally signed off on the numbers. The set is **team-proposed and adopted provisionally [PROPOSED]**: the orchestrator proposed it, and the owner instructed the team to use it. It is not owner-approved.
+- 107 is not edited. Its type and its wording are superseded by this entry. The same applies to PHASE-STATUS round-log row 19 ("owner; orchestrator ... Class R set"), which is history.
+- The values, unchanged, are the configured ones (`engineering_v0.toml`, `scenario.eval.*` and `scenario.alloc.*`, procedure `DECISION_LOG-107`). For each value, line 1 is the justification and line 2 gives the effect at each end of the range of 107 (a):
+  - **ε_free = 0.01** (range 0.001 to 0.05).
+    - Why: a false-free cell is a planned path through an obstacle, so it gets the tighter bound. Zero errors in 299 labelled cells show it at one-sided 95 %.
+    - Ends: at 0.001 few cells are free, frontiers shrink, and 2995 error-free cells are needed. At 0.05, M23 plans through walls often enough to distort path risk and M-MAPC.
+  - **ε_occ = 0.05** (range 0.01 to 0.10).
+    - Why: a false-occupied cell costs a detour or lost coverage, never a collision, so a looser bound keeps the uncertain class small.
+    - Ends: at 0.01 the uncertain class grows and frontier extraction slows. At 0.10 narrow passages close spuriously and M23 reachability drops.
+  - **D_round = 20 steps** (range 12 to 40).
+    - Why: every round of the lossless CL-17 test doubles converged within 11 exchanges, which leaves a 9-exchange margin.
+    - Ends: at 12, one delayed message puts a round into count (1). At 40 the deadline never binds, and rule 8 doubles the round spacing and the age of the frozen frontier sets.
+    - **Caveat [OPEN], unchanged from 108 (a) and 109.** That basis does not hold on the lossy ENG-0 channel. Under the amended criterion in the row 8 regime, 115 of 377 unflagged rounds converge by 20, and so do 115 of 144 writer-connected rounds ([G review](docs/qa/P3_RULE8_G_REVIEW_2026-12-11.md) §3.2).
+    - The owner's instruction keeps 20. The orchestrator's proposal of 30 in 109 is withdrawn. Every count (1) figure is reported next to these measured figures.
+  - **Count (3) tolerance = 0.05**, judged by the one-sided 95 % Clopper–Pearson upper bound (range 0.01 to 0.10).
+    - Why: one duplicate pursuit in twenty rounds is the largest rate that stays a minor share of M-TAE (a). Zero events in 59 converged rounds show it.
+    - Ends: at 0.01, 299 clean rounds are needed, more than P3 supplies. At 0.10, 29 rounds suffice, but the bound no longer separates the centroid gate from no matching.
+  - **k_r: k_0 = 0, then every 20 steps** (spacing range 20 to 60).
+    - Why: 20 is the smallest spacing that rule 8 allows with D_round = 20, so frozen sets and bids are at most 20 steps old.
+    - Ends: at 20, a round that does not converge gets no slack. At 60, frozen sets are up to 60 steps stale and the M-TAE (b) idle waits triple.
+- **Consequence.** Every result that rests on these values is provisional. The owner may replace any of them by a new entry. Row 7b's L_free and L_occ (calibrated against ε_free and ε_occ) and any H-CL17 verdict inherit this status.
+
+**(b) Stale-key question, with D_round = k_r spacing = 20. Answer: no stale key survives a round. The spacing stays at 20 (justified, not lowered).**
+- Staleness is decided by the round tag, not by elapsed time. At `6888d63`:
+  - `Cbba.on_cbba_message` drops a message whose round differs from the receiver's (`allocation.py` line 205). It drops a relayed frontier entry whose `e.r` differs (line 210).
+  - `set_tasks` clears the tables at k_r.
+  - `RoundMonitor` (section G) judges agreement only on round-r tagged records.
+- At the shared step k_{r+1} = k_r + D_round, the order is fixed: round-r delivery and merge, then the M25 round check, then `set_tasks` (`run.py` line 149).
+- Re-run by the orchestrator on the clean `git archive 6888d63` export:
+  - `test_u6_rounds_are_not_mixed`, `test_step_order_at_k_r_plus_1_with_spacing_equal_to_d_round` and `test_r5_103_stale_table_after_a_release_is_not_agreement`: `3 passed in 1.53s`;
+  - the full suite: `678 passed, 1 skipped`.
+- A spacing below D_round is not available. Rule 8 requires k_{r+1} − k_r ≥ D_round, and the B2 and B3 factories refuse such a schedule. Lowering it would reopen CL-17 rule 8.
+- The only age that depends on the spacing is the frozen frontier set of rule 5, which is at most 20 steps older than the map. It is by design, and count (4) and M-TAE (b) measure it.
+
+**(c) T1-3 option A: orchestrator-recommended and provisional, not owner-approved (restates 107 (c)).**
+- Option A: conf ≻ rej ≻ cov ≻ E ≻ t, shares 0.4567, 0.2567, 0.1567, 0.0900, 0.0400.
+- **Recorded in:**
+  - DECISION_LOG 99 (b), written there as an owner decision and corrected by 107 (c) and this entry;
+  - [OPEN_RESEARCH_QUESTIONS](project_management/OPEN_RESEARCH_QUESTIONS.md) row T1-3;
+  - [HYBRID_REWARD_MODEL §9.1](mathematical_model/HYBRID_REWARD_MODEL.md) and CL-12, as [PROPOSED];
+  - the options report [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md);
+  - the descriptive mentions found by `grep -rl '0\.4567\|conf ≻ rej'` (DESIGN_DECISIONS, PROJECT-OVERVIEW, PILOT_PROTOCOLS, TEST_PLAN, PHASE_READINESS, T1_DECISION_BRIEF, DESIGN_REVIEW_CHECKLIST, SUPERVISOR_HANDOFF, MATH_DESIGN_PACKAGE).
+- **Implemented in:** nothing. The same search finds no file under `code/`.
+- It stays an open owner decision on the board. It blocks only the finality of the P4 results that depend on the weights.
+
+**(d) M03: the supervisor acceptance criterion is void. The replacement rule is the only one in force.**
+- There is no supervisor on this project. The criterion of R5-45, a clarification "for supervisor approval", was never met and cannot be met. M03 and CL-18 did not close under it, and no record may be read as if they had.
+- **Replacement rule, for M03 and for every row and clarification:**
+  1. findings are opened at ROLE3 (the owning seat);
+  2. fixes are reviewed by ROLE5;
+  3. the decision goes in this log.
+- M03 closed under this rule:
+  - ROLE3 opened CL-18 for R5-45;
+  - ROLE5 reviewed it (FAIL on R5-86, then PASS, 102), and re-checked M03 (PASS at `632909e`);
+  - the decisions were recorded in 103 and 106, on CI run 48609169044.
+- DESIGN_DECISIONS §3 keeps its heading as history. Its note (line 98) states the rule. | Owner correction, 2026-12-11. Values unchanged. Status and records corrected | `code/configs/engineering_v0.toml` (unchanged); [G review](docs/qa/P3_RULE8_G_REVIEW_2026-12-11.md); [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.
