@@ -4,7 +4,7 @@ ROLE4 wrote this note for the M-MAPC (a) part of row 8 of Phase 3 ([P3_BRIEFS](.
 
 ## 1. What was run
 
-- **The P1 B1 runs.** P1 committed one B1 command, `python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0` ([P1_ACCEPTANCE](../../implementation/P1_ACCEPTANCE.md), row 2 evidence). Its seed list is {1}, and P1 stored no log of it. The row 7a pinned seed list (1, 2, 3) on the same scenario `train`/0 extends it, and it is the list on which B2 and B3 are scored. The level uses that list.
+- **The P1 B1 runs.** P1 ran B1 more widely than one command: [P1_ACCEPTANCE](../../implementation/P1_ACCEPTANCE.md) cites the B1 command `python -m swarmsim.run --config configs/engineering_v0.toml --seed 1 --family train --index 0` (row 2), a container determinism run of seed 2 (row 1), and B1 on four families with 12 invariant runs and 150 + 80 experiment runs (row 5). The level uses a selection of these P1-code B1 runs: `train`/0, seeds 1, 2 and 3, which is the row 7a pinned list on which B2 and B3 are scored. The three values are reproduced at the P1 commit `1e32ad1` (below, "P1 check") (R5-143).
 - **Command.** From `code/`:
 
   ```
@@ -31,7 +31,7 @@ The fixture carries the level as `scenario.eval.mapc_a_level`, class P, procedur
 
 ## 3. B2 and B3 against the level
 
-Same seeds and scenario. ENG-0 drift is the shipped configuration (harness variant `eng0`). Zero drift is `scenario.slam.odom_var_rate_xy = odom_var_rate_theta = 0` (variant `drift0`, [row 7b note](ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md) §3.4). The harness rounds `mapc_a` to three decimals.
+Same seeds and scenario. ENG-0 drift is the shipped configuration (harness variant `eng0`). Zero drift is `scenario.slam.odom_var_rate_xy = odom_var_rate_theta = 0` (variant `drift0`, [row 7b note](ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md) §3.4). The harness rounds `mapc_a` to three decimals for display. The verdict is taken on the unrounded value with `scn01_mapc_pass` (strictly above; a missing value fails), which `test_row8_mapc_level.py` tests (R5-142, R5-144).
 
 | Baseline | Regime | M-MAPC (a), seeds 1 / 2 / 3 | Above 0.99225 |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Same seeds and scenario. ENG-0 drift is the shipped configuration (harness varia
 - **Unequal pose sources.** B1 reads the 0.05 m `Observation.estimate` and has no accumulating drift. B2 and B3 use the M02 pose. The level therefore sets a standard that only a drift-free pose currently meets (row 7b note §2, the B1–B2/B3 gap) [OPEN: the comparison route is the orchestrator's call, row 7b note §2].
 - **Unequal class rules.** B1 classes every seen cell by the sign of its log-odds and has no uncertain class. M03 leaves L_free < L_W < L_occ uncertain. The metric counts only classed cells, so the two are scored on different cell sets.
 - **Three seeds, one scenario.** The minimum of three runs is a small-sample statistic. It must be re-run whenever B1, the map generator or the sensor model changes.
-- **Seed list.** P1's committed command covers seed 1 only. Seeds 2 and 3 come from the row 7a pinned list, not from P1.
+- **Seed list.** The seeds are a selection from P1's B1 runs, not P1's whole set: `train`/0, seeds 1 to 3 (the row 7a pinned list), with the values reproduced on P1 code at `1e32ad1`. The orchestrator records the selection with CAL-MAPC-1 (R5-143).
 - **L_occ.** Section 3 must be re-run whenever L_occ or L_free change. The level is not affected, because B1 does not read the M03 thresholds.
 - **Fixture location.** No scenario fixtures existed. `code/configs/scenarios/` is new, and SCN-01 is its only file. `run_episode` does not read it.
 - **Logs and board not updated.** The row 8 brief excludes DECISION_LOG, PHASE-STATUS, STATE and the findings register. CAL-MAPC-1 needs a DECISION_LOG entry from the orchestrator before it counts as recorded.

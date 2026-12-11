@@ -221,6 +221,7 @@ def run(name, seed, variant, family="train", index=0, dump=None):
            "stalls": sum(stalls.values()), "cap_exit_steps": r.metrics["cap_exit_steps"]}
     out["final_err_max"] = max(out["final_err"].values())
     print(json.dumps(out), flush=True)
+    out["mapc_a_raw"] = r.metrics["mapc_a"]  # unrounded, for pass rules; "mapc_a" is for display (R5-144)
     if dump:  # Part 2: per robot, the final fused L_W and n_W, and GT occupancy from a fresh reset (offline)
         sim = Simulator(cfg)
         sim.reset(seed, Scenario(family, index))

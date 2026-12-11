@@ -123,7 +123,7 @@ The table assigns the source class of the main parameters of each group. Where a
 | `scenario.mapping.dl_hit`, `scenario.mapping.dl_miss` | ΔL_hit, ΔL_miss | P | ENG-0 | SOFTWARE_INTERFACES §1.4 (log-likelihood ratios on simulated scans of training-seed maps) |
 | `scenario.mapping.l_0` | L_0 | T | ENG-0 | Class from the COLLABORATIVE_SLAM row above; §1.4 method (occupied fraction of training-seed maps) |
 | `scenario.mapping.l_min`, `scenario.mapping.l_max` | L_min, L_max | T | ENG-0 | Class from the COLLABORATIVE_SLAM row above; §1.4 method |
-| `scenario.mapping.l_free`, `scenario.mapping.l_occ` | L_free, L_occ | P | CAL-LTHR-1@train | §1.4, bounded error rates against ε_free and ε_occ, applied on `train`/1 to `train`/10 in the zero-drift regime; values −0.35 and 0.05, valid only for the ENG-0 ΔL_hit, ΔL_miss (DECISION_LOG 110 draft; [row 7b note](../docs/handoffs/ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md) §3) |
+| `scenario.mapping.l_free`, `scenario.mapping.l_occ` | L_free, L_occ | P | CAL-LTHR-1@train | §1.4, conditions (i) bounded error rates against ε_free and ε_occ and (ii) the margin condition (R5-125 option A, DECISION_LOG 111), applied on `train`/1 to `train`/10 in the zero-drift regime; current values −0.35 and 0.85, valid only for the ENG-0 ΔL_hit, ΔL_miss ([row 7b note](../docs/handoffs/ROW7B_DIAGNOSIS_AND_CALIBRATION_NOTE.md) §7.4; the L_occ value 0.05 of note §3 is the result of (i) alone and is superseded) |
 | `scenario.mapping.q_comm` | q_comm | P | ENG-0 | §1.4. Inert in row 7a, because λ_path = 0 |
 | `scenario.mapping.min_frontier` | minimum frontier size | P | ENG-0 | §1.4 |
 | `scenario.alloc.d_f` | d_f | P | ENG-0 | CL17_M22_CHECK, "truly matched" (ROLE2) |

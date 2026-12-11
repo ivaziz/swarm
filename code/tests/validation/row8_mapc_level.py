@@ -24,6 +24,11 @@ def load_fixture():
         return tomllib.load(f)
 
 
+def scn01_mapc_pass(m, level):
+    """SCN-01 M-MAPC (a) pass rule (CAL-MAPC-1): strictly above the level. A missing value (None) fails."""
+    return m is not None and m > level
+
+
 def b1_mapc_a(seed, family, index):
     """M-MAPC (a) of one B1 run. B1 classes every seen cell of its combined grid (own and peers) occupied or free."""
     from swarmsim.baselines import b1
@@ -57,8 +62,9 @@ def main():
     for name in ("b2", "b3"):
         for variant in ("eng0", "drift0"):
             for s in seeds:
-                m = run(name, s, variant, family, index)["mapc_a"]
-                print(f"SCORE {name} {variant} seed {s} mapc_a {m} {'above' if m > level else 'NOT above'} {level!r}")
+                out = run(name, s, variant, family, index)
+                verdict = "above" if scn01_mapc_pass(out["mapc_a_raw"], level) else "NOT above"
+                print(f"SCORE {name} {variant} seed {s} mapc_a {out['mapc_a']} {verdict} {level!r}")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ seeds = [1, 2, 3]  # row 7a pinned list (test_baselines_b2_b3.PINNED_SEEDS); see
 
 # mapc_a_level (the P3 level of M-MAPC (a); class P; procedure CAL-MAPC-1 [PROPOSED], P3_BRIEFS row 8): B1 on
 # train/0, seeds 1, 2, 3, shipped configuration; each run scored with run.map_metrics on B1's own map classes;
-# the level is the minimum over the three runs. SCN-01 passes when M-MAPC (a) is above it. B1 values 0.99298,
+# the level is the minimum over the three runs. SCN-01 passes when M-MAPC (a) is strictly above it. B1 values 0.99298,
 # 0.99225, 0.99593, identical at the P1 commit 1e32ad1 and at the row 8 commit. Re-run the procedure when B1, the
 # map generator or the sensor model change. Record: docs/handoffs/P3_MMAPC_LEVEL_NOTE.md.
 [scenario.eval.mapc_a_level]
