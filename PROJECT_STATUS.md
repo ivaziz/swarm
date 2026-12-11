@@ -6,16 +6,16 @@
 
 | Item | State |
 |---|---|
-| Current phase | **P1 in progress.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). **MS1 recorded 2026-12-07 with open findings** (DECISION_LOG 49; [P1_ACCEPTANCE MS1 record](implementation/P1_ACCEPTANCE.md#ms1-record-2026-12-07)). **Phase 2 COMPLETE 2026-12-10, with carried items** (DECISION_LOG 68; [close report](reports/PHASE_P2_CLOSE_REPORT.md)). |
+| Current phase | **P3 COMPLETE 2026-12-11, with carried items (DECISION_LOG 115); P4 not started.** MS0 recorded 2026-11-28 on the user's confirmation of supervisor approval (DECISION_LOG 23). Code: [code/README.md](code/README.md). **MS1 recorded 2026-12-07 with open findings** (DECISION_LOG 49; [P1_ACCEPTANCE MS1 record](implementation/P1_ACCEPTANCE.md#ms1-record-2026-12-07)). **Phase 2 COMPLETE 2026-12-10, with carried items** (DECISION_LOG 68; [close report](reports/PHASE_P2_CLOSE_REPORT.md)). |
 | Completed | P0a closure; mathematical design package (CL-11…CL-13); **pre-implementation preparation** (architecture, environment, ROS 2, tests, pilots, phase readiness), independently reviewed |
-| Blocked | Nothing on the P3 path. D-8 is internal since 2026-12-10: ROLE3 freezes IMapProvider 1.0 as the P3 gate (DECISION_LOG 69). T1-3 blocks P4; its options are in [T1_3_OWNER_OPTIONS](reports/T1_3_OWNER_OPTIONS.md). |
+| Blocked | P4 not started (owner instruction, 2026-12-11). P4 entry condition: d_f calibration, then count (3) (DECISION_LOG 113 (c)). T1-3 A is provisional and blocks only the finality of weight-dependent P4 results. |
 
 | Progress dimension | Honest estimate |
 |---|---|
 | Documentation | Phase 0 complete. Supervisor PDFs are **outdated** (2026-11-18) and not regenerated. |
 | Mathematical design | Complete as a proposal; supervisor inputs pending |
 | Implementation preparation | Complete for everything that can be decided before approval. The remaining inputs are the supervisor's (handoff §2). |
-| Implementation | P1: 14 of 15 tasks done with tests (1.1–1.13 and 1.15); 1.14 tests exist but are not independent QA. P2: complete (M05 core with stub operators; F-20, F-15 closed). P3–P11: 0 %. |
+| Implementation | P1: 14 of 15 tasks done with tests (1.1–1.13 and 1.15); 1.14 tests exist but are not independent QA. P2: complete (M05 core with stub operators; F-20, F-15 closed). P3: complete with carried items (M02, M03, M04, M22, M23; B2, B3; DECISION_LOG 115). P4–P11: 0 %. |
 | System testing | 386 tests pass on the development machine (2026-12-07), including 167 by a QA agent of the same model family (provisional QA). CI run 47579430994 (2026-12-05, commit `31db2b7`): reference container `386 passed` with bit-identical digests for one seed in two runs; `dev` `386 passed`; `ros-floor` `137 passed, 1 skipped`; `doc` and `security` green. Acceptance matrix: [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md); MS1 **not** achieved (row 2). Independent QA: OpenAI GPT-6 review accepted by the owner (DECISION_LOG 36). |
 | Final-product readiness | About 6–8 % of the roadmap by weight. Only P0 is done. |
 
@@ -29,7 +29,7 @@
 | P0b Supervisor approval | **MS0 RECORDED** 2026-11-28 | User confirmation (DECISION_LOG 23). Signed checklist and individual T1 outcomes not provided. |
 | P1 Simulation foundation | **DONE (MS1 recorded 2026-12-07, with open findings)** | [code/README §3](code/README.md); [P1_ACCEPTANCE](implementation/P1_ACCEPTANCE.md) all rows PASS (row 14 by owner acceptance); open findings carried into Phase 2 ([register](docs/qa/FINDINGS_REGISTER.md#findings-carried-into-phase-2)) (DECISION_LOG 49) |
 | P2 Independent robot intelligence | **COMPLETE 2026-12-10, with carried items** | [P2 close report](reports/PHASE_P2_CLOSE_REPORT.md); [PHASE-STATUS](PHASE-STATUS.md) round 13; M05 ([review](docs/qa/P2_M05_INDEPENDENT_REVIEW_2026-12-09.md)), F-20, F-15 with IF-5 closed (DECISION_LOG 57, 60, 66, 68) |
-| P3 | IN PROGRESS | D-8 closed: IMapProvider 1.0 frozen, ISimulator 1.1 recorded (DECISION_LOG 83). M02 in flight (ROLE3); M22 held for CL-17 (ROLE2). [P3_BRIEFS](implementation/P3_BRIEFS.md) |
+| P3 | COMPLETE 2026-12-11, with carried items | DECISION_LOG 115; [close report](reports/PHASE_P3_CLOSE_REPORT.md). M-MAPC (a) gate judged at zero drift; ENG-0 limitation stated. d_f calibration and count (3) are a P4 entry condition. [P3_BRIEFS](implementation/P3_BRIEFS.md) |
 | P4–P11 | NOT STARTED | P4 needs T1-3 |
 
 ## 3. Test Results (first run 2026-11-22; re-run 2026-12-05)

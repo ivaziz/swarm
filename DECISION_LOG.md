@@ -842,6 +842,19 @@ D_round stays 20 in the configuration until the owner answers.
 | Low | 74 | 33 | 38 | 3 |
 
 - Every finding still open at the P3 close is carried into P4 with the owner named in its register row: the 49 open rows and the 3 labelled carried. Five of the open rows are partly closed: R5-28, R5-37, R5-53, R5-66 and R5-75.
-- None of them is Critical or Major, so none blocks the close. | ROLE5 re-checks; ROLE6 register | [P3 close re-checks](docs/qa/P3_CLOSE_RECHECKS_2026-12-11.md); [FINDINGS_REGISTER](docs/qa/FINDINGS_REGISTER.md) |
+- None of them is Critical or Major, so none blocks the close. | ROLE5 re-checks; ROLE6 register |
+| 115 | 2026-12-11 | APPROVED | **Phase 3 COMPLETE, with carried items.**
+- **CI.**
+  - Run 48805879489 on `98f703a`, all six jobs green, owner-reported. Times: doc 10 s, security 10 s, ros-floor 53 s, reference-platform (main) 5 min 47 s, t18-container 7 min 33 s, dev 24 min 40 s.
+  - The orchestrator re-ran the suite on a clean `98f703a` export: `685 passed, 1 skipped`; doccheck 10 of 10.
+  - This run, not 48788333133, is the close evidence, because it includes every commit up to the final head (113 (d)). The commit that carries this entry changes Markdown only.
+- **Verdicts.**
+  - A1 is PASS, judged at zero drift (113 (a)). The ENG-0 failure is stated beside it as an explicit limitation: B2 and B3 score 0.600 to 0.855 against 0.99225.
+  - A2, A3, C1, D1 and G1 are PASS.
+- **Findings.**
+  - 133 findings: 0 Critical; 9 Major, all closed; 52 Minor or Low, open and carried to P4 with their owners.
+  - Two of the 52 are register-stale (R5-45 and R5-63, CONSISTENCY_AUDIT E85).
+- **Carried decision.** The d_f calibration and count (3) are a P4 entry condition (113 (c)).
+- **No P4 work starts** on this entry (owner instruction). | Owner CI report; orchestrator clean-export re-run | [PHASE_P3_CLOSE_REPORT](reports/PHASE_P3_CLOSE_REPORT.md) | [P3 close re-checks](docs/qa/P3_CLOSE_RECHECKS_2026-12-11.md); [FINDINGS_REGISTER](docs/qa/FINDINGS_REGISTER.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

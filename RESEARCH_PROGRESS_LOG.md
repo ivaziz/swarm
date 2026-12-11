@@ -110,6 +110,7 @@
 | 2026-12-11 | P3 rows 7 and 8 | Closure | CI run 48788333133 on `2aaa958` green on all six jobs; the repository is now public and reference-platform ran for real for the first time; rows 7 and 8 closed (DECISION_LOG 112) |
 | 2026-12-11 | P3 close | Owner decisions (DECISION_LOG 113) | The comparison route is final, with ENG-0 as an explicit limitation. The class R values are approved as final; the owner saw the values, the ranges and the reasoning, but not the options report. The d_f calibration and count (3) move to P4 as an entry condition |
 | 2026-12-11 | P3 close | Last fix and re-check round (DECISION_LOG 114) | ROLE4 `f4dca71`, ROLE3 `49edb70`. The ROLE5 re-checks `79d1113` and `f33faee` close 14 findings. The register is complete through R5-148. R5-146 to R5-148 (Low) are carried to P4 |
+| 2026-12-11 | P3 close | Phase 3 COMPLETE with carried items (DECISION_LOG 115) | CI run 48805879489 on `98f703a`, all six jobs green. [Close report](reports/PHASE_P3_CLOSE_REPORT.md) written. P4 not started |
 
 ## Verification Method for References
 

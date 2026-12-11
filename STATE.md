@@ -1,18 +1,18 @@
 # STATE
 
-Updated: 2026-12-11 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 731cf0d
+Updated: 2026-12-11 by ORCHESTRATOR   |   Phase: P3 COMPLETE (P4 not started)
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 98f703a
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | blocked | P3 close: needs the CI run ID on the head that carries this file (113 (d)) |
-| ROLE2 Swarm module owner | idle | queued: R5-1..R5-4; P4 entry: d_f calibration, count (3) (113 (c)) |
-| ROLE3 SLAM / navigation owner | done | R5-141 note part `49edb70`; carried: R5-137 (Low) |
-| ROLE4 Simulation / infra owner | done | fixes `f4dca71`; carried to P4: R5-146, R5-147, R5-148 (Low) |
-| ROLE5 Independent reviewer | done | P3 close re-checks `79d1113`, `f33faee` |
-| ROLE6 Findings owner | done | register `731cf0d`, complete through R5-148 |
+| ROLE1 Orchestrator | idle | P3 COMPLETE (DECISION_LOG 115); P4 not started |
+| ROLE2 Swarm module owner | idle | P4 entry: d_f calibration, then count (3) (113 (c)); R5-1..R5-4 |
+| ROLE3 SLAM / navigation owner | idle | R5-141 note part `49edb70`; carried: R5-137 (Low) |
+| ROLE4 Simulation / infra owner | idle | fixes `f4dca71`; carried to P4: R5-146, R5-147, R5-148 (Low) |
+| ROLE5 Independent reviewer | idle | P3 close re-checks `79d1113`, `f33faee` |
+| ROLE6 Findings owner | idle | register `731cf0d`; queued: R5-45, R5-63 register-stale (E85) |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -25,11 +25,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 ## Last completed handoff
 
-From: ROLE6_FINDINGS_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: register 731cf0d   Date: 2026-12-11
+From: PROJECT_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: CI run 48805879489 on 98f703a   Date: 2026-12-11
 
 ## Next action
 
-PROJECT_OWNER: report the CI run on the head that carries this file; then ROLE1 writes PHASE_P3_CLOSE_REPORT and the COMPLETE row.
+PROJECT_OWNER: say when P4 starts; ROLE1 then writes the P4 briefs, with ROLE2's d_f calibration as the entry condition.
 
 ## Blocked
 
