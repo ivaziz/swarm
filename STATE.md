@@ -1,18 +1,18 @@
 # STATE
 
 Updated: 2026-12-11 by ORCHESTRATOR   |   Phase: P3
-Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 49edb70
+Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`); parent 731cf0d
 
 ## Seats
 
 | Seat | Status | Holding |
 |---|---|---|
-| ROLE1 Orchestrator | working | owner decisions recorded (113); P3 close after the last commits and one CI run on the final head |
+| ROLE1 Orchestrator | blocked | P3 close: needs the CI run ID on the head that carries this file (113 (d)) |
 | ROLE2 Swarm module owner | idle | queued: R5-1..R5-4; P4 entry: d_f calibration, count (3) (113 (c)) |
-| ROLE3 SLAM / navigation owner | done | R5-141 note part `49edb70`; queued: R5-137 (Low) |
-| ROLE4 Simulation / infra owner | done | CAL-MAPC-1 `d68e50a`; queued: R5-142 (Minor), R5-144, R5-143 wording, R5-141 ERROR_CONFIG_LOGGING line 126 |
-| ROLE5 Independent reviewer | done | CAL-MAPC-1 PASS `c523758`; queued: R5-135 re-check |
-| ROLE6 Findings owner | done | register `87e485e`; queued: R5-137..R5-145, missing R5-80..R5-102 |
+| ROLE3 SLAM / navigation owner | done | R5-141 note part `49edb70`; carried: R5-137 (Low) |
+| ROLE4 Simulation / infra owner | done | fixes `f4dca71`; carried to P4: R5-146, R5-147, R5-148 (Low) |
+| ROLE5 Independent reviewer | done | P3 close re-checks `79d1113`, `f33faee` |
+| ROLE6 Findings owner | done | register `731cf0d`, complete through R5-148 |
 | ROLE7 Experiments / statistics | idle | not needed until P10 |
 | ROLE8 ROS 2 / Gazebo | idle | not needed until P11 |
 | ROLE9 Research / citations | idle | not needed until P10 |
@@ -25,11 +25,11 @@ Commit: the commit that carries this file (`git log -1 --format=%h -- STATE.md`)
 
 ## Last completed handoff
 
-From: PROJECT_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: CI run 48788333133 on 2aaa958, owner-reported   Date: 2026-12-11
+From: ROLE6_FINDINGS_OWNER   To: ROLE1_ORCHESTRATOR   Artifact: register 731cf0d   Date: 2026-12-11
 
 ## Next action
 
-ROLE4: fix R5-142 (one tested `scn01_mapc_pass` rule), R5-144 and R5-141 line 126, for ROLE5 re-check before the P3 close.
+PROJECT_OWNER: report the CI run on the head that carries this file; then ROLE1 writes PHASE_P3_CLOSE_REPORT and the COMPLETE row.
 
 ## Blocked
 

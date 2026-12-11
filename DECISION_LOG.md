@@ -806,5 +806,42 @@ D_round stays 20 in the configuration until the owner answers.
 1. finish every remaining P3 commit first;
 2. run CI once on the final head;
 3. cite that run in the close report. Run 48788333133 does not include `49edb70`, so it is not the run that the close report cites. | Owner decisions, 2026-12-11 | [PHASE_READINESS](implementation/PHASE_READINESS.md) P4; `engineering_v0.toml` class R entries (unchanged) |
+| 114 | 2026-12-11 | APPROVED | **Last P3 fix and re-check round recorded. No P3 finding is left "fixed, re-check pending". The next push is the final P3 head for the CI run that 113 (d) requires.**
+
+**(a) Fixes.**
+- ROLE4, `f4dca71`:
+  - R5-142: a single pass rule, `scn01_mapc_pass`, with three boundary tests;
+  - R5-144: the verdict is taken on the unrounded value. The log is unchanged, byte for byte;
+  - R5-143: the wording of the seed selection, recorded in 111 (b);
+  - R5-141: ERROR_CONFIG_LOGGING line 126.
+- ROLE3, `49edb70`: the R5-141 note part.
+
+**(b) Re-checks by ROLE5, all PASS.**
+- **At `79d1113`:**
+  - six findings: R5-91, R5-135, R5-141, R5-142, R5-143 and R5-144;
+  - the `>=` mutant of R5-142 is killed, and all 11 G-review mutants are killed;
+  - suite on a clean `f4dca71` export: `685 passed, 1 skipped`.
+- **At `f33faee`:** eight findings: R5-108, R5-110, R5-114, R5-122, R5-123, R5-124, R5-130 and R5-132.
+
+**(c) Register.**
+- ROLE6 entered every P3 finding at `87e485e`, `399c647` and `74b1094`. The register now has no gap from R5-1 onward, which closes CONSISTENCY_AUDIT E83.
+- The R5-145 close is by decision: 111 (c).
+
+**(d) New findings, Low, carried to P4.**
+- R5-146: row 7a change note wording.
+- R5-147: the rule that leaves out the truncated round is stated only in code. ROLE4 states it in the §4.2 `truncated` field. The orchestrator then copies it into the next CL-17 record.
+- R5-148: the remainder of R5-132, the content-bidder clause of `writer_connected`. It is owed when M22 rounds carry content tasks.
+
+**(e) The P3 count at `731cf0d`, R5-16 to R5-148: 133 findings.**
+
+| Severity | Total | Closed | Open | Carried (labelled) |
+|---|---|---|---|---|
+| Critical | 0 | 0 | 0 | 0 |
+| Major | 9 | 9 | 0 | 0 |
+| Minor | 50 | 39 | 11 | 0 |
+| Low | 74 | 33 | 38 | 3 |
+
+- Every finding still open at the P3 close is carried into P4 with the owner named in its register row: the 49 open rows and the 3 labelled carried. Five of the open rows are partly closed: R5-28, R5-37, R5-53, R5-66 and R5-75.
+- None of them is Critical or Major, so none blocks the close. | ROLE5 re-checks; ROLE6 register | [P3 close re-checks](docs/qa/P3_CLOSE_RECHECKS_2026-12-11.md); [FINDINGS_REGISTER](docs/qa/FINDINGS_REGISTER.md) |
 
 New entries are appended. Entries are never edited after the fact. A reversal gets its own new entry.

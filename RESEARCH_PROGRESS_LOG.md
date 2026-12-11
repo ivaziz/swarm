@@ -109,6 +109,7 @@
 | 2026-12-11 | P3 rows 7 and 8 | R5-125 option A; CAL-MAPC-1 | Option A recorded at `3921eb6` (L_occ 0.85; ROLE5 PASS `2bb7365`). M-MAPC (a) level 0.99225 from B1 runs, `train`/0 seeds 1–3 (ROLE4 `6bba419`, `d68e50a`; ROLE5 PASS `c523758`). B2/B3 score 1.000 at zero drift and 0.600–0.855 at ENG-0 drift; the gate is judged at zero drift, ENG-0 reported beside it (DECISION_LOG 111) |
 | 2026-12-11 | P3 rows 7 and 8 | Closure | CI run 48788333133 on `2aaa958` green on all six jobs; the repository is now public and reference-platform ran for real for the first time; rows 7 and 8 closed (DECISION_LOG 112) |
 | 2026-12-11 | P3 close | Owner decisions (DECISION_LOG 113) | The comparison route is final, with ENG-0 as an explicit limitation. The class R values are approved as final; the owner saw the values, the ranges and the reasoning, but not the options report. The d_f calibration and count (3) move to P4 as an entry condition |
+| 2026-12-11 | P3 close | Last fix and re-check round (DECISION_LOG 114) | ROLE4 `f4dca71`, ROLE3 `49edb70`. The ROLE5 re-checks `79d1113` and `f33faee` close 14 findings. The register is complete through R5-148. R5-146 to R5-148 (Low) are carried to P4 |
 
 ## Verification Method for References
 
