@@ -35,13 +35,13 @@ Same seeds and scenario. ENG-0 drift is the shipped configuration (harness varia
 
 | Baseline | Regime | M-MAPC (a), seeds 1 / 2 / 3 | Above 0.99225 |
 |---|---|---|---|
-| B2 | ENG-0 drift | 0.614 / 0.728 / 0.811 | no, on every seed |
-| B3 | ENG-0 drift | 0.840 / 0.810 / 0.697 | no, on every seed |
+| B2 | ENG-0 drift | 0.798 / 0.727 / 0.805 | no, on every seed |
+| B3 | ENG-0 drift | 0.683 / 0.855 / 0.600 | no, on every seed |
 | B2 | zero drift | 1.000 / 1.000 / 1.000 | yes, on every seed |
 | B3 | zero drift | 1.000 / 1.000 / 1.000 | yes, on every seed |
 
 - **At the ENG-0 drift rates, B2 and B3 fail SCN-01's M-MAPC (a) level on all three seeds.** This is a finding. Nothing was tuned in response.
-- The figures equal those of the row 7b note §3.4, so the row 7b result reproduces.
+- The runs use the shipped L_occ = 0.85 of `3921eb6` (R5-125 option A). A first run of this runner at `d102f6b`, with L_occ = 0.05, gave ENG-0 values B2 0.614 / 0.728 / 0.811 and B3 0.840 / 0.810 / 0.697, equal to row 7b note §3.4, and the same zero-drift values. The verdict is the same under both thresholds. The stored log is the `3921eb6` run.
 
 ## 4. Limits and departures
 
@@ -49,6 +49,6 @@ Same seeds and scenario. ENG-0 drift is the shipped configuration (harness varia
 - **Unequal class rules.** B1 classes every seen cell by the sign of its log-odds and has no uncertain class. M03 leaves L_free < L_W < L_occ uncertain. The metric counts only classed cells, so the two are scored on different cell sets.
 - **Three seeds, one scenario.** The minimum of three runs is a small-sample statistic. It must be re-run whenever B1, the map generator or the sensor model changes.
 - **Seed list.** P1's committed command covers seed 1 only. Seeds 2 and 3 come from the row 7a pinned list, not from P1.
-- **L_occ in the B2 and B3 runs.** The runs used the committed L_occ = 0.05 (CAL-LTHR-1 as at `d102f6b`). A change of L_occ to 0.85 under R5-125 option A was in the working tree but not committed when this note was written. If it lands, section 3 must be re-run. The level is not affected, because B1 does not read the M03 thresholds.
+- **L_occ.** Section 3 must be re-run whenever L_occ or L_free change. The level is not affected, because B1 does not read the M03 thresholds.
 - **Fixture location.** No scenario fixtures existed. `code/configs/scenarios/` is new, and SCN-01 is its only file. `run_episode` does not read it.
 - **Logs and board not updated.** The row 8 brief excludes DECISION_LOG, PHASE-STATUS, STATE and the findings register. CAL-MAPC-1 needs a DECISION_LOG entry from the orchestrator before it counts as recorded.
